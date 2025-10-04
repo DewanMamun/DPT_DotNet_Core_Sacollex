@@ -1,0 +1,233 @@
+﻿@model WebHAPSAcc01.Models.MultipleInvtViewModel
+
+
+@* @ViewData["Ck"];  *@
+
+@{
+
+    string MyID = Context.Request.Query["Id"];  // <- declaration
+
+    string myItemName = null;
+    string myChGroup = null;
+    int myTypeID = 0;
+
+    int GrpID = 0;
+
+
+    if (MyID == null)
+    {
+        GrpID = 0;
+    }
+    else
+    {
+        GrpID = Convert.ToInt32(MyID);
+        myItemName = Model.myInvtGroupByID[0].ItemName;
+        myTypeID = Model.myInvtGroupByID[0].TypeID;
+        myChGroup = Model.myInvtGroupByID[0].ChGroup;
+
+    }
+
+
+
+
+}
+
+
+
+
+
+<div class="row">
+
+    <div class="col-12 col-lg-6">
+        <div class="card">
+            <div class="card-body">
+
+
+                <div class="container-md">
+                    <!-- Div stat -->
+                    @*  <div class="card" >
+                    <a class="btn btn-success" href="/Accounts/AccGroupList"><i class="fa-solid fa-list-ul"></i> List of Accounts Group</a>
+                    </div> *@
+
+
+                    <div class="border p-3 rounded">
+                        <h3> Add Invt. Group &nbsp &nbsp<a style="font-size:15px;" href="/Inventory/InventoryGroupList">List of Group</a></h3>
+
+
+                        <hr>
+
+
+
+                        <form method="post" action="StoreInvtGroup">
+
+                            <input hidden id="gID" Name="gID" type="text" asp-for="InvtMaster.Id" value="@GrpID">
+
+                            <div class="mb-3">
+                                <label class="form-label">Group Name</label>
+
+                                <input id="myItemName"  value="@myItemName" autofocus type="text" asp-for="InvtMaster.ItemName" placeholder="" class="form-control form-control-sm"
+                                       required maxlength="50">
+
+
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label"> Type</label>
+
+                                <select asp-for="InvtMaster.TypeID"  class="form-select form-select-sm mb-3" required>
+                                    @if (GrpID == 0)
+                                    {
+                                        <option value="1"> Finished Goods </option>
+                                        <option value="2"> Raw Materials </option>
+                                    }else{
+                                        if(myTypeID == 1)
+                                        {
+                                            <option value="1" selected='selected'> Finished Goods </option>
+                                            <option value="2"> Raw Materials </option>
+                                        }
+                                        if (myTypeID == 2)
+                                        {
+                                            <option value="1" > Finished Goods </option>
+                                            <option value="2" selected='selected' > Raw Materials </option>
+                                        }
+                                    }
+                                    
+
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Under Group</label>
+                                <div class="select">
+
+                                    <select id="grp_name" name="grp_name" asp-for="InvtMaster.PrId" class="form-select form-select-sm mb-3" required>
+
+                                       @*  <option value="NULL:Primary"> Primary </option> *@
+
+                                       @*  @foreach (var item in Model.myInvtMaster)
+                                        {
+                                            @if (@item.ItemName == @myChGroup) ///***** For update purpose
+                                            {
+                                                <option value="@item.Id:@item.ItemName" selected='selected'> @item.ItemName </option>
+                                            }
+                                            else
+                                            {
+                                                
+                                                <option value="@item.Id:@item.ItemName"> @item.ItemName </option>
+                                            }
+
+
+                                        } *@
+
+                                       @if (GrpID == 0)
+                                        {
+                                             <option value="NULL:Primary"> Primary </option> 
+
+                                            @foreach (var item in Model.myInvtMaster)
+                                            {
+                                                <option value="@item.Id:@item.ItemName"> @item.ItemName </option>
+
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <option value="@GrpID:@myChGroup"> @myChGroup </option>
+                                        } 
+
+                                    </select>
+
+
+
+                                </div>
+                            </div>
+
+
+
+
+                            <div class="mb-3">
+
+
+                                @if (GrpID == 0)
+                                {
+                                    <button type="submit" class="btn btn-primary"><i class="fa-regular fa-floppy-disk"></i> Create</button>
+
+                                }
+                                else
+                                {
+
+                                    <button type="submit" class="btn btn-secondary"><i class="fa-regular fa-floppy-disk"></i> Update </button>
+
+                                }
+
+
+                            </div>
+
+                        </form>
+
+                    </div>
+
+
+
+
+                </div>  <!-- Div End -->
+            </div>
+        </div>
+    </div>
+
+
+
+    <div class="col-12 col-lg-6">
+        <div class="card shadow-none border">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <!-- Div stat -->
+
+                    <h5> Inventory Group</h5>
+                    <hr>
+
+                    <ul style="list-style-type: none;">
+                        @foreach (var node in Model.myTreeNode)
+                        {
+                            <li style="list-style-type: none;">
+                                @Html.Partial("_TreeNodeInvt", node)
+                            </li>
+                        }
+                    </ul>
+
+
+
+
+
+
+
+                </div> <!-- Div End -->
+
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+
+@if (ViewData["Msg"] != null)
+{
+    <script>
+        window.onload = function () {
+
+            alert("@ViewData["Msg"]");
+        }
+
+    </script>
+}
+
+<script>
+
+    //******** This Fuction is for select Text at the begining of Text while editing*/
+    $(function () {
+        var input = $("#myItemName");
+        var len = input.val().length;
+        input[0].focus();
+        input[0].setSelectionRange(len, len);
+    });
+</script>

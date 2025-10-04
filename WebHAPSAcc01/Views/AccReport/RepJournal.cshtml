@@ -1,0 +1,245 @@
+﻿@model WebHAPSAcc01.Models.MultipleJournalReportViewModel
+
+@{
+	string myFDate = Context.Request.Query["f_date"];  // Get Parameter
+	string myTDate = Context.Request.Query["t_date"];  // Get Parameter
+	string myOption = Context.Request.Query["option"];  // Get Parameter
+	string myBranch = Context.Request.Query["branch"];  // Get Parameter
+
+	string myComName = Model.myCompany[0].ComName;
+
+	DateTime dt_from = DateTime.Parse(myFDate);
+	DateTime dt_to = DateTime.Parse(myTDate);
+
+
+	DateTime first_dt = DateTime.Now;
+	string first_ref = null;
+
+	if (Model.myAccDetails.Count > 0 )
+	{
+		first_dt = Model.myAccDetails[0].TDate;
+		first_ref = Model.myAccDetails[0].Ref;
+
+	}
+
+
+	
+	decimal sub_t_amount = 0;
+
+	decimal grand_t_amount = 0;
+	
+}
+
+
+
+	<div class="card"  style="padding:5px;" >
+		<table id ="myTable_01" >
+			<tbody>
+
+				<tr >
+					<td>
+						<button class="btn btn-outline-dark" name="print" id="print" onClick="printdiv('printable_div_id');">   Print  </button> 
+						<button  class="btn btn-outline-dark" name="btnExport" id="btnExport" onClick="exportTableToExcel('example4'); return false;">  Excel  </button> 
+						<button  class="btn btn-outline-dark" name="btnCopy" id="btnCopy">  Copy </button>
+					</td>
+					<td width="30%">
+						<div class="input-group rounded">
+							<input onkeyup='searchSname()' id="mySearch" type="search" class="form-control rounded" placeholder="Search" aria-label="Search" aria-describedby="search-addon" />
+						</div>
+					</td>
+				</tr>
+			</tbody>
+		</table>
+	
+	</div>
+
+
+
+	<div id='printable_div_id' class="card"  style="padding:20px">  <!-- Printing Area Start -->
+
+
+		
+
+
+		<table id="example4" class="table caption-top">
+
+
+		<caption style="text-align:center"> <font size="4"> <b>@myComName</b> </font> <br> <font size="3">Journal Entry - @myOption - @myBranch </font><br>( Period from @dt_from.ToString("dd-MMM-yyyy") to @dt_to.ToString("dd-MMM-yyyy") )</caption>
+				
+
+		
+				<thead style="display: table-header-group;" >
+
+					<tr>
+						<th></th>
+						<th></th>
+						<th></th>
+						<th></th>
+						<th></th>
+						<th></th>
+						
+					</tr>
+
+	
+					<tr>
+						<th>Date</th>
+						<th>Ref</th>
+						<th>Accounts Head</th>
+						<th>Narration</th>
+						<th style="text-align:right">Debit</th>
+						<th style="text-align:right">Credit</th>
+						
+					</tr>
+					
+				</thead>
+
+				<tbody id="myBody">
+
+								@if(Model.myAccDetails.Count > 0){
+
+									@foreach (var item in Model.myAccDetails)
+									{
+									
+										@if(item.TDate == first_dt && item.Ref == first_ref ){
+											<tr>
+												<td>@item.TDate.ToString("dd-MM-yyyy")</td>
+												<td>@item.Ref</td>
+												<td>@item.AHead</td>
+												<td>@item.Narration</td>
+												@if (@item.Amount > 0)
+												{
+													<td style="text-align:right">@Convert.ToInt64(@item.Amount).ToString("#,###.00##")</td>
+
+													sub_t_amount = sub_t_amount + @Convert.ToInt64(@item.Amount);
+												}
+												else
+												{
+													<td style="text-align:right">0</td>
+												}
+
+												@if (@item.Amount < 0)
+												{
+													<td style="text-align:right"> @Convert.ToInt64(@Math.Abs(@item.Amount)).ToString("#,###.00##")</td>
+												}
+												else
+												{
+													<td style="text-align:right">0</td>
+												}
+											</tr>
+
+											
+										}
+										else
+										{
+
+											
+
+											<tr>
+												<td></td>
+												<td></td>
+												<td style="font-weight:bold;">Sub Total:</td>
+												<td></td>
+												<td style="text-align:right; font-weight:bold;"> @sub_t_amount.ToString("#,###.00##") </td>
+												<td style="text-align:right; font-weight:bold;"> @sub_t_amount.ToString("#,###.00##")</td>
+
+
+											</tr>
+
+											first_dt = item.TDate;
+											first_ref = item.Ref;
+											sub_t_amount = 0;
+
+											<tr>
+												<td>@item.TDate.ToString("dd-MM-yyyy")</td>
+												<td>@item.Ref</td>
+												<td>@item.AHead</td>
+												<td>@item.Narration</td>
+												@if (@item.Amount > 0)
+												{
+													<td style="text-align:right">@Convert.ToInt64(@item.Amount).ToString("#,###.00##")</td>
+													sub_t_amount = sub_t_amount + @Convert.ToInt64(@item.Amount);
+												}
+												else
+												{
+													<td style="text-align:right">0</td>
+												}
+
+												@if (@item.Amount < 0)
+												{
+													<td style="text-align:right"> @Convert.ToInt64(@Math.Abs(@item.Amount)).ToString("#,###.00##")</td>
+												}
+												else
+												{
+													<td style="text-align:right">0</td>
+												}
+											</tr>
+
+											
+										}
+										
+										@if (@item.Amount > 0){
+
+											grand_t_amount = grand_t_amount + @Convert.ToInt64(@item.Amount);
+										}
+										
+									
+										
+
+									
+									}
+
+					
+								}
+								
+							
+								<tr>
+									<td></td>
+									<td></td>
+									<td style="font-weight:bold;">Sub Total</td>
+									<td></td>
+									<td style="text-align:right; font-weight:bold;">@sub_t_amount.ToString("#,###.00##")</td>
+									<td style="text-align:right; font-weight:bold;">@sub_t_amount.ToString("#,###.00##")</td>
+								
+									
+								</tr>
+						
+
+								<tr>
+									<td></td>
+									<td></td>
+									<td style="font-weight:bold;">Grand Total</td>
+									<td></td>
+									<td style="text-align:right; font-weight:bold;">@grand_t_amount.ToString("#,###.00##")</td>
+									<td style="text-align:right; font-weight:bold;">@grand_t_amount.ToString("#,###.00##")</td>
+					
+								</tr>
+				
+				</tbody>
+
+			@* 	<tfoot >
+
+					<tr>
+						<th> </th>
+						<th></th>
+						<th></th>
+						<th></th>
+						<th></th>
+						<th></th>
+						
+					</tr>
+				</tfoot> *@
+				
+
+		 </table>
+		
+		
+	</div>                <!-- *********************Printing Area End -->
+
+
+
+<script>
+
+	
+
+
+</script>

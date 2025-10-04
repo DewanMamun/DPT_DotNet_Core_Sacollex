@@ -1,0 +1,113 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+}
+
+
+
+
+
+<main>
+
+
+
+    <div class="col-12 col-lg-6">
+        <div class="card">
+            <div class="card-body">
+                <div class="border p-3 rounded">
+                    <h5 class="mb-0 text-uppercase">Company Info</h5>
+                    <hr>
+                    <form class="row g-3" action="{{url('mnc_company_info')}}" method="post">
+
+                        <div class="col-12">
+                            <label class="form-label form-label-sm">Company Name</label>
+                            <input id="com_name" type="text" class="form-control form-control-sm" name="com_name" maxlength="50" required autofocus>
+
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label form-label-sm">Address</label>
+                            <input id="com_add" type="text" class="form-control form-control-sm" name="com_add" maxlength="50">
+
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label form-label-sm">Factory Address</label>
+                            <input id="fac_add" type="text" class="form-control form-control-sm" name="fac_add" maxlength="50">
+
+                        </div>
+
+                        <div class="col-6">
+                            <label class="form-label form-label-sm">Country</label>
+                            <input id="country" type="text" class="form-control form-control-sm" name="country" maxlength="50">
+
+                        </div>
+
+                        <div class="col-6">
+                            <label class="form-label form-label-sm">Telephone</label>
+                            <input id="tel" type="text" class="form-control form-control-sm" name="tel" maxlength="50">
+
+                        </div>
+
+                        <div class="col-6">
+                            <label class="form-label form-label-sm">Fax</label>
+                            <input id="fax" type="text" class="form-control form-control-sm" name="fax" maxlength="50">
+
+                        </div>
+
+                        <div class="col-6">
+                            <label class="form-label form-label-sm">Email</label>
+                            <input id="email" type="text" class="form-control form-control-sm" name="email" maxlength="50">
+
+                        </div>
+
+                        <div class="col-6">
+                            <label class="form-label form-label-sm">TIN Number</label>
+                            <input id="tin" type="text" class="form-control form-control-sm" name="tin" maxlength="50">
+
+                        </div>
+
+                        <div class="col-6">
+                            <label class="form-label form-label-sm">VAT Registration</label>
+                            <input id="vat_reg" type="text" class="form-control form-control-sm" name="vat_reg" maxlength="50">
+
+                        </div>
+
+
+
+                        <div class="col-6">
+                            <label class="form-label form-label-sm">Opening Date</label>
+                            <input id="op_date" type="date" class="form-control form-control-sm" name="op_date">
+
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label form-label-sm">Closing Date</label>
+                            <input id="cl_date" type="date" class="form-control form-control-sm" name="cl_date">
+                        </div>
+
+
+                        <div class="col-12">
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary">Update</button>
+                            </div>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+
+
+
+
+
+
+
+
+
+</main>

@@ -1,0 +1,212 @@
+﻿@model WebHAPSAcc01.Models.SalesOrderModel
+
+
+@{
+    Layout = null;
+
+    double TotalQty = 0;
+    double TotalDis = 0;
+    double TotalAmount = 0;
+    double TotalVAT = 0;
+    double GrandTotal = 0;
+
+
+   
+    double GrossDis = 0;
+
+  
+
+}
+
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+    <link rel="shortcut icon" type="image/png" href="/media/images/favicon.png">
+
+
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
+
+    <title>Sales Voucher</title>
+
+    <script src="~/js/convertword.js"></script>
+
+    <script type="text/javascript">
+        function ConvertToWord() {
+
+           
+
+
+        }
+
+    </script>
+
+
+</head>
+
+
+<body onload="ConvertToWord()">
+
+
+    <div class="container-md" id="accounts_voucher">
+
+
+
+        <hr>
+
+        <table id="example" class="display nowrap" style="width:100%">
+
+            <thead>
+            </thead>
+            <tbody>
+
+                <tr></tr>
+                <tr></tr>
+                <tr align="center"> <th style="font-size: 22px;"> @Model.myCompany[0].ComName</th>  </tr>
+                <tr align="center"> <th style="font-size: 18px;"> @Model.myCompany[0].Address1, @Model.myCompany[0].Address2</th>  </tr>
+
+            </tbody>
+
+        </table>
+
+        <table id="myTable_02" class="table table-striped ">
+
+            <thead>
+            </thead>
+            <tbody>
+
+                <tr align="center"> <th style="text-transform:uppercase"> FIELD COLLECTION : @Model.myFieldCollVoucher[0].Ref </th>  </tr>
+
+            </tbody>
+
+        </table>
+
+        <table id="myTable_03" class="table ">
+
+            <thead>
+            </thead>
+            <tbody>
+
+               
+
+               
+            </tbody>
+
+        </table>
+
+
+        <table id="myTable_04" class="table table-sm table-bordered">
+            <thead>
+                <tr>
+                    
+                    <th>Date</th>
+                    <th> @Model.myFieldCollVoucher[0].TDate.ToString("dd-MMM-yyyy") </th>
+                
+                </tr>
+                <tr>
+
+                    <th>Sales Person</th>
+                    <td>@Model.myFieldCollVoucher[0].SrName</td>
+               
+                </tr>
+
+                <tr>
+                    <th>Control A/C</th>
+                    <td>@Model.myFieldCollVoucher[0].ControlAcc</td>
+                </tr>
+
+               
+
+                <tr>
+                    <th>Customer ID</th>
+                    <td>@Model.myFieldCollVoucher[0].CustID</td>
+                </tr>
+
+                <tr>
+                    <th>Amount</th>
+                    <td style="text-align:justify"> @Convert.ToDecimal(@Model.myFieldCollVoucher[0].Amount).ToString("#,##0.00")</td>
+                </tr>
+
+                <tr>
+                    <th style="width: 10%">Ch No/Ref</th>
+                    <td>@Model.myFieldCollVoucher[0].ChNo</td>
+                </tr>
+
+                <tr>
+                    <th style="width: 25%">Cash/Bank</th>
+                    <td>@Model.myFieldCollVoucher[0].CashBank</td>
+                </tr>
+
+               
+
+                <tr>
+                    <th style="width: 10%">Notes</th>
+                    <td>@Model.myFieldCollVoucher[0].Notes</td>
+                </tr>
+
+                <tr>
+                    <th style="width: 10%">Status</th>
+                    <td>@Model.myFieldCollVoucher[0].Status</td>
+                </tr>
+
+                <tr>
+                    <th style="width: 10%">Created At</th>
+                    <td>@Model.myFieldCollVoucher[0].CreatedAt.ToString("dd-MMM-yyyy HH:mm:ss")</td>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+            </tbody>
+
+   
+            <tr style="font-weight:bold">
+
+              
+               
+                
+               
+     
+
+            </tr>
+
+           
+
+
+        </table>
+        
+       
+
+        <br />
+        <br />
+
+        <table id="myTable_05" class="table">
+
+            <tbody>
+               
+
+
+            </tbody>
+
+        </table>
+
+       
+
+
+
+
+    </div>
+
+
+
+</body>
+</html>
+
+

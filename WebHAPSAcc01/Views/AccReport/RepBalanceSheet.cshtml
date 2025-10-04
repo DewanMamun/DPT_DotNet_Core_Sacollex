@@ -1,0 +1,125 @@
+﻿@model WebHAPSAcc01.Models.MultipleJournalReportViewModel
+
+@{
+	string myFDate = Context.Request.Query["f_date"];  // Get Parameter
+	string myTDate = Context.Request.Query["t_date"];  // Get Parameter
+	string myOption = Context.Request.Query["option"];  // Get Parameter
+	string myBranch = Context.Request.Query["branch"];  // Get Parameter
+	string myWithZero = Context.Request.Query["withzero"];  // Get Parameter
+
+	string myComName = Model.myCompany[0].ComName;
+
+	DateTime dt_from = DateTime.Parse(myFDate);
+	DateTime dt_to = DateTime.Parse(myTDate);
+
+
+	DateTime first_dt = DateTime.Now;
+	string first_ref = null;
+
+	double t_opbal = Model.myAccMaster[0].OpBal;
+	double t_debit = Model.myAccMaster[0].Debit;
+	double t_credit = Model.myAccMaster[0].Credit;
+	double t_clbal = @Convert.ToInt64(Model.myAccMaster[0].OpBal + Model.myAccMaster[0].Debit - Model.myAccMaster[0].Credit);
+
+}
+
+
+
+<div class="card" style="padding:5px;">
+	<table id="myTable_01">
+		<tbody>
+
+			<tr>
+				<td>
+					<button class="btn btn-outline-dark" name="print" id="print" onClick="printdiv('printable_div_id');">   Print  </button>
+					<button class="btn btn-outline-dark" name="btnExport" id="btnExport" onClick="exportTableToExcel('example4'); return false;">  Excel  </button>
+					<button class="btn btn-outline-dark" name="btnCopy" id="btnCopy">  Copy </button>
+				</td>
+				<td width="30%">
+					<div class="input-group rounded">
+						<input onkeyup='searchSname()' id="mySearch" type="search" class="form-control rounded" placeholder="Search" aria-label="Search" aria-describedby="search-addon" />
+					</div>
+				</td>
+			</tr>
+		</tbody>
+	</table>
+
+</div>
+
+
+
+<div id='printable_div_id' class="card" style="padding:20px">
+	<!-- Printing Area Start -->
+
+
+
+
+
+	<table id="example4" class="table caption-top table table-sm">
+
+
+		<caption style="text-align:center"> <font size="4"> <b>@myComName</b> </font> <br> <font size="3">Balance Sheet - @myOption - @myBranch </font><br> As on: @dt_to.ToString("dd-MMM-yyyy") )</caption>
+
+
+
+		<thead style="display: table-header-group;">
+
+		
+			<tr>
+				<th>Particulars</th>
+				<th>Code</th>
+				<th style="text-align:right">Amount</th>
+
+			</tr>
+
+		</thead>
+
+		<tbody id="myBody">
+
+			@foreach (var node in Model.myTreeNode)
+			{
+
+				@Html.Partial("_TreeNodeBS", node)
+
+				
+
+			}
+
+		</tbody>
+
+		<tr>
+
+				<td>&nbsp &nbsp &nbsp &nbsp -Profit/Loss:</td>
+				<td style="font-weight:bold;"></td>
+				<td style="text-align:right; font-weight:bold;"> @Convert.ToInt64(-t_clbal).ToString("#,###.00##") </td>
+			
+
+		</tr>
+
+		@* 	<tfoot >
+
+		<tr>
+		<th> </th>
+		<th></th>
+		<th></th>
+		<th></th>
+		<th></th>
+		<th></th>
+
+		</tr>
+		</tfoot> *@
+
+
+	</table>
+
+
+</div>                <!-- *********************Printing Area End -->
+
+
+
+<script>
+
+
+
+
+</script>

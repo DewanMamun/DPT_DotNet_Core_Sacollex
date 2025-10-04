@@ -1,0 +1,104 @@
+﻿
+@model WebHAPSAcc01.Models.AccMaster
+
+
+@{
+    string myFDate = Context.Request.Query["f_date"];  // Get Parameter
+    string myTDate = Context.Request.Query["t_date"];  // Get Parameter
+    string myBranch = Context.Request.Query["branch"];  // Get Parameter
+
+
+}
+
+
+<tr >
+    @if (@Model.GStatus == "GR")
+    {
+        <td style="font-weight:bold;">
+            @Model.AHead
+
+        </td>
+    }
+    else
+    {
+        <td>
+            &nbsp &nbsp &nbsp &nbsp <a href="RepLedger?f_date=@myFDate&t_date=@myTDate&branch=@myBranch&account=@Model.AHead" target="_self"> @Model.AHead</a>
+
+        </td>
+
+    }
+
+    <td>
+        @Model.Id
+    </td>
+
+    @if (@Model.GStatus == "GR")
+    {
+        <td style="text-align:right; font-weight:bold;">
+            @Convert.ToInt64(@Model.OpBal).ToString("#,###.00##")
+        </td>
+    }else{
+        <td style="text-align:right;">
+            @Convert.ToInt64(@Model.OpBal).ToString("#,###.00##")
+        </td>
+    }
+   
+    @if (@Model.GStatus == "GR")
+    {
+        <td style="text-align:right; font-weight:bold;">
+            @Convert.ToInt64(@Model.Debit).ToString("#,###.00##")
+        </td>
+
+    }else{
+
+        <td style="text-align:right;">
+            @Convert.ToInt64(@Model.Debit).ToString("#,###.00##")
+        </td>
+    }
+
+    @if (@Model.GStatus == "GR")
+    {
+        <td style="text-align:right; font-weight:bold;">
+            @Convert.ToInt64(@Model.Credit).ToString("#,###.00##")
+        </td>
+    }else{
+
+        <td style="text-align:right;">
+            @Convert.ToInt64(@Model.Credit).ToString("#,###.00##")
+        </td>
+    }
+
+    @if (@Model.GStatus == "GR")
+    {
+        <td style="text-align:right; font-weight:bold">
+            @Convert.ToInt64(@Model.OpBal + @Model.Debit - @Model.Credit).ToString("#,###.00##")
+        </td>
+        
+    }else{
+        <td style="text-align:right;">
+            @Convert.ToInt64(@Model.OpBal + @Model.Debit - @Model.Credit).ToString("#,###.00##")
+        </td>
+
+    }
+ 
+
+</tr>
+
+
+
+
+
+@if (Model.Children != null && Model.Children.Count > 0)
+{
+    
+        @foreach (var child in Model.Children)
+        {
+            
+                @Html.Partial("_TreeNode3", child)
+
+                
+
+        }
+    
+}
+

@@ -1,0 +1,474 @@
+﻿@model WebHAPSAcc01.Models.SalesOrderModel
+
+
+@*@ViewData["Ck"] *@
+
+@{
+
+    string dateNow = DateTime.Now.ToString("yyyy-MM-dd");
+
+    if (@Model.myFCVoucherDetails != null)
+    {
+        dateNow = @Model.myFCVoucherDetails[0].TDate.ToString("yyyy-MM-dd");
+        // myNarration2 = Model.myVoucherDetails[0].Narration2;
+       
+    }
+
+}
+
+
+
+<br />
+
+<h4> Field Collection &nbsp &nbsp <a style="font-size:15px;" href="/Sales/FieldCollectionList"> List of Collection</a> </h4>
+
+<hr>
+
+
+<form asp-controller="Sales" asp-action="StoreFieldCollection" method="post" enctype="multipart/form-data" id="uploadForm">
+
+
+    <div class="col-12">
+
+
+    @if (Model.myFCVoucherDetails == null)
+    {
+        <input hidden type="Text" name="editRef" id="editRef" value="" class="form-control form-control-sm">
+    }
+    else
+    {
+        <input hidden type="Text" name="editRef" id="editRef" value="@Model.myFCVoucherDetails[0].Ref" class="form-control form-control-sm">
+    }
+
+    <label class="form-label">Ref:</label>
+
+    @if (Model.myFCVoucherDetails == null)
+    {
+        <td><input autofocus readonly type="Text" name="voucherRef" id="voucherRef" value="@Model.myRefFieldColl" class="form-control form-control-sm" required></td>
+    }
+    else
+    {
+        <td><input autofocus readonly type="Text" name="voucherRef" id="voucherRef" value="@Model.myFCVoucherDetails[0].Ref" class="form-control form-control-sm" required></td>
+
+    }
+
+
+
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Date:</label>
+        <input type="Date" name="trnDate" id="trnDate" value="@dateNow" class="form-control form-control-sm" required>
+    </div>
+
+
+    <div class="col-12">
+        <label class="form-label">Product:</label>
+        <select name="Product" id="Product" class="form-select form-select-sm" required asp-for="myProductEdit">
+
+            <option value="">-- Select Product --</option>
+            @foreach (var item in Model.Product)
+
+            {
+                <option value="@item.ProductName"> @item.ProductName </option>
+            }
+
+
+
+        </select>
+    </div>
+    <div class="col-12">
+        <label class="form-label">Area/Zone Ref:</label>
+        <select required name="areaZone" id="areaZone" class="form-select form-select-sm">
+
+            <option value="">--Select Area Ref--</option>
+
+            @foreach (var item in Model.areaZoneRef)
+
+            {
+                <option value="@item.AreaRef"> @item.AreaRef </option>
+            }
+        </select>
+    </div>
+
+
+
+    <div class="col-12">
+        <label class="form-label">Control A/c:</label>
+            @* <select name="ControlAcc" id="ControlAcc" class="form-select form-select-sm" required> *@
+            <input autocomplete="off" name="ControlAcc" id="ControlAcc" type="text" placeholder="Enter control A/C ..." class="form-control form-control-sm">
+
+        @* </select> *@
+
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Control A/c Balance:</label>
+        <input disabled id="ControlAcBal" name="ControlAcBal" type="text" class="form-control form-control-sm" maxlength="50">
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Customer Name:</label>
+        <select name="CustName" id="CustName" class="form-select form-select-sm" required>
+        </select>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Customer Balance:</label>
+        <input disabled id="CustBal" name="CustBal" type="text" class="form-control form-control-sm" maxlength="50">
+    </div>
+
+
+    <div class="col-12">
+        <label class="form-label">Cash/Bank:</label>
+        
+    
+        <select required name="cashBank" id="cashBank" class="form-select form-select-sm" asp-for="myFCVoucherDetails[0].CashBank">
+
+            <option value="">--Select Cash/Bank--</option>
+
+            @foreach (var item in Model.cashBank)
+
+            {
+                <option value="@item.CashBank"> @item.CashBank </option>
+            }
+
+        </select>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Cheque No/Ref:</label>
+        <input id="chNo" name="chNo" type="text" class="form-control form-control-sm" maxlength="50" required asp-for="myFCVoucherDetails[0].ChNo">
+    </div>
+
+    <div class="col-12">
+        
+         @*      <label class="form-label">Collection Amount</label>
+        <input  id="collAmt" name="collAmt" type="number"  class="form-control form-control-sm" maxlength="50" required>
+        <input type="file" name="file" accept="image/*" capture="camera" required />
+         *@
+
+        <label class="form-label">Collection Amount</label>
+        <input id="collAmt" name="collAmt" type="number" class="form-control form-control-sm" maxlength="50" required asp-for="myFCVoucherDetails[0].Amount">
+
+        <input type="file" name="file" id="fileInput" accept="image/*"  required />
+      
+     
+        <!-- Preview Image -->
+        <img id="previewImg" src="#" alt="Image Preview"
+             style="display:none;max-width:300px;border:1px solid #ccc;margin-top:10px;" />
+        
+
+        <!-- Clear Button -->
+        <button class="btn btn-link" type="button" id="clearBtn" style="display:none;">Clear Image</button>
+        <br /><br />
+
+   
+
+    </div>
+
+
+    
+    <div class="col-12">
+        @* <label class="form-label">Notes:</label> *@
+        <input placeholder="Enter notes..." id="myNote" name="myNote" type="text" class="form-control form-control-sm" maxlength="200"  asp-for="myFCVoucherDetails[0].Notes">
+    </div>
+
+    <br />
+
+ 
+    <button type="submit" class="btn btn-primary">Submit</button>
+
+
+
+ </form>
+
+
+
+
+@if (ViewData["Msg"] != null)
+{
+    <script>
+        window.onload = function () {
+
+            alert("@ViewData["Msg"]");
+            window.location = '/Sales/FieldCollection';
+        }
+
+    </script>
+}
+
+
+
+<script>
+
+    // This code will reduce the seize of image 
+
+    document.getElementById("uploadForm").addEventListener("submit", async function (e) {
+        e.preventDefault(); // stop form from submitting immediately
+
+        const fileInput = document.getElementById("fileInput");
+        if (fileInput.files.length === 0) {
+            this.submit();
+            return;
+        }
+
+        const file = fileInput.files[0];
+        const img = document.createElement("img");
+        const reader = new FileReader();
+
+        reader.onload = e2 => {
+            img.src = e2.target.result;
+            img.onload = () => {
+                const canvas = document.createElement("canvas");
+                const ctx = canvas.getContext("2d");
+
+                const MAX_WIDTH = 800;
+                const scaleSize = MAX_WIDTH / img.width;
+                canvas.width = MAX_WIDTH;
+                canvas.height = img.height * scaleSize;
+
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                canvas.toBlob(blob => {
+                    const compressedFile = new File([blob], file.name, { type: "image/jpeg" });
+
+                    const dt = new DataTransfer();
+                    dt.items.add(compressedFile);
+                    fileInput.files = dt.files; // replace original file with compressed one
+
+                    e.target.submit(); // now submit the form
+                }, "image/jpeg", 0.7);
+            };
+        };
+        reader.readAsDataURL(file);
+    });
+</script>
+
+
+<script>
+
+
+    const fileInput = document.getElementById("fileInput");
+    const previewImg = document.getElementById("previewImg");
+    const clearBtn = document.getElementById("clearBtn");
+
+    // Show preview when file selected
+    fileInput.addEventListener("change", function (event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                previewImg.src = e.target.result;
+                previewImg.style.display = "block";
+                clearBtn.style.display = "inline-block";
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+
+    // Clear image and reset file input
+    clearBtn.addEventListener("click", function () {
+        fileInput.value = "";
+        previewImg.src = "#";
+        previewImg.style.display = "none";
+        clearBtn.style.display = "none";
+    });
+
+
+</script>
+
+<script>
+
+    //** Get Scheme Info from DB****/
+
+
+    $("#Product").change(function () {
+        var productName = $(this).val();
+        var priceType = $("#PriceType").val();
+        $("#Scheme").empty().append('<option value="">-- Select Scheme --</option>');
+
+        if (productName && priceType) {
+            $.getJSON('/Sales/GetSchemes', { productName: productName, priceType: priceType }, function (data) {
+                //console.log(data);
+                $.each(data, function (i, item) {
+                    $("#Scheme").append('<option value="' + item.schemeName + '">' + item.schemeName + '</option>');
+                });
+            });
+        }
+    });
+
+
+    //** Get Control A/C Info from DB****/
+
+    // $(document).ready(function () {
+    //     // Assign server-side ViewBag.User value into JS variable
+    //     var userName = "@ViewBag.User";
+
+
+
+    //     $("#areaZone").change(function () {
+    //         var areaRef = $(this).val();
+    //         var productName = $("#Product").val();
+
+    //         $("#CustName").empty();
+    //         $("#CustContact").val("");
+    //         $("#CustAddress").val("");
+
+    //         $("#ControlAcc").empty().append('<option value="">-- Select Control A/C --</option>');
+
+    //         if (productName && userName) {
+    //             $.getJSON('/Sales/GetControlAcc',
+    //                 { srName: userName, productName: productName, refNo: areaRef },
+    //                 function (data) {
+    //                     $.each(data, function (i, item) {
+    //                         //console.log(data);
+    //                         $("#ControlAcc").append('<option value="' + item.aHead + '">' + item.aHead + '</option>');
+    //                     });
+    //                 }
+    //             );
+    //         }
+    //     });
+    // });
+
+
+    $("#areaZone").change(function () {
+
+        var userName = "@ViewBag.User";
+        var areaRef = $(this).val();
+        var productName = $("#Product").val();
+
+        // Clear text input when dropdown changes
+
+
+        $("#CustName").empty();
+        $("#CustContact").val("");
+        $("#CustAddress").val("");
+
+
+
+        if (areaRef) {
+            $.ajax({
+                url: '/Sales/GetControlAcc',
+                type: 'GET',
+                data: { srName: userName, productName: productName, refNo: areaRef },
+                success: function (data) {
+
+                    var availableTags = [];
+
+                    // data should be JSON array from controller
+                    $.each(data, function (i, item) {
+                        availableTags.push(item.aHead);
+                    });
+
+                    $("#ControlAcc").autocomplete({
+                        source: availableTags,
+                        minlength: 1,
+                        change: function (event, ui) {
+                            if (!ui.item) {
+                                event.currentTarget.value = '';
+                                event.currentTarget.focus();
+                            }
+                        }
+                    });
+                }
+            });
+        }
+    });
+
+
+
+    //** Get control A/C Balance from DB****/
+
+    $(document).ready(function () {
+        $('#ControlAcc').change(function () {
+
+            var inputValue = $(this).val();
+            $('#ControlAcBal').val(0);
+
+            if (inputValue) {
+                $.ajax({
+                    url: '/Sales/GetControlAccBalance',
+                    type: 'GET',
+                    data: { debitAC: inputValue },
+                    success: function (data) {
+                        // Use the property name returned from controller
+                        $('#ControlAcBal').val(data.balance);
+                    },
+                    error: function (xhr, status, error) {
+                        console.error("Error fetching balance: " + error);
+                    }
+                });
+            }
+        });
+    });
+
+
+    //** Get Customer Info from DB****/
+
+
+    $(document).ready(function () {
+        $('#ControlAcc').change(function () {
+            var inputValue = $(this).val();
+            var myProductName = $("#Product").val();
+
+            $("#CustName").empty()
+
+            $("#CustBal").val(0)
+            $("#CustContact").val("");
+            $("#CustAddress").val("");
+
+            $("#CustName").empty().append('<option value="">-- Select Customer --</option>');
+
+            if (inputValue) {
+                $.ajax({
+                    url: '/Sales/GetCustomers',
+                    type: 'GET',
+                    data: { ControlAcc: inputValue, ProductName: myProductName },
+                    success: function (data) {
+                        //console.log(data);
+                        $.each(data, function (i, customer) {
+                            $('#CustName').append('<option value="' + customer.custID + '">' + customer.custID + ' - ' + customer.businessName + '</option>');
+
+                        });
+
+                        //$('#CustContact').val(customer.custContact);
+                    }
+
+                });
+            }
+        });
+    });
+
+
+    $(document).ready(function () {
+        $('#CustName').change(function () {
+            var subID = $(this).val();
+
+            var debitAC = $("#ControlAcc").val();
+
+
+
+            // ✅ Fix: check extractedPart, not undefined inputValue
+            if (subID) {
+                $.ajax({
+                    url: '/Sales/GetCustomerBalance',
+                    type: 'GET',
+                    data: { subID: subID, debitAC: debitAC },
+                    success: function (data) {
+                        //console.log(data);
+
+
+                        $('#CustBal').val(data.balance);
+
+                    },
+                    error: function (xhr, status, error) {
+                        console.error("AJAX Error:", status, error);
+                    }
+                });
+            }
+        });
+    });
+
+
+</script>

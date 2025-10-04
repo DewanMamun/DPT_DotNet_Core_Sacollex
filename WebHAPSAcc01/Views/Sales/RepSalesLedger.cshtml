@@ -1,0 +1,172 @@
+﻿@model WebHAPSAcc01.Models.SalesOrderModel
+
+
+@{
+    
+    Layout = null;
+
+    string myFDate = Context.Request.Query["f_date"];  // Get Parameter
+	string myTDate = Context.Request.Query["t_date"];  // Get Parameter
+	string myAccount = Context.Request.Query["account"];  // Get Parameter
+	string myBranch = Context.Request.Query["branch"];  // Get Parameter
+
+	string myComName = Model.myCompany[0].ComName;
+
+	DateTime dt_from = DateTime.Parse(myFDate);
+	DateTime dt_to = DateTime.Parse(myTDate);
+
+
+
+
+	//decimal myOpBalance = Model.myOpeningBalance;
+	//decimal myBalance = myOpBalance;
+
+	
+
+    string myNote = "";
+
+    double GrossDis = 0;
+
+    if (Model.myVoucherDetails != null)
+    {
+        GrossDis = Convert.ToDouble(Model.myVoucherDetails[0].GrossDiscount);
+        myNote = Model.myVoucherDetails[0].RemarksDC;
+    }
+
+    decimal totalQty = 0;
+    decimal totalDiscount = 0;
+    decimal totalAmount = 0;
+    decimal totalGrossDiscount = 0;
+    decimal totalVAT = 0;
+    decimal totalNet = 0;
+
+
+}
+
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+    <link rel="shortcut icon" type="image/png" href="/media/images/favicon.png">
+
+
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
+
+    <title>Customer Ledger</title>
+
+    <script src="~/js/convertword.js"></script>
+
+    <script type="text/javascript">
+        function ConvertToWord() {
+
+
+
+
+        }
+
+    </script>
+
+
+</head>
+
+
+
+
+
+<div id='printable_div_id' class="card" style="padding:20px">
+
+
+        <!-- Report Header (only shows once, not repeated) -->
+        <div style="text-align:center; margin-bottom:10px;">
+            <div style="font-size:20px; font-weight:bold;">@myComName</div>
+            <div style="font-size:16px; font-weight:bold;">@Model.myCompany[0].Address1, @Model.myCompany[0].Address2</div>
+            <div style="font-size:16px;"> CUSTOMER LEDGER </div>
+            <div style="font-size:16px;">@Model.myCustomerLedger[0].CustID-@Model.myCustomerLedger[0].CustName-@Model.myCustomerLedger[0].ControlAcc </div>
+            <div style="font-size:16px;">
+                Period from @dt_from.ToString("dd-MMM-yyyy") to @dt_to.ToString("dd-MMM-yyyy")
+            </div>
+        </div>
+
+
+
+        <table id="example4" class="table caption-top table-sm table-bordered">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Ref</th>
+                    <th>Item Code</th>
+                    <th>Item Name</th>
+                    <th class="text-end">Qty</th>
+                    <th class="text-end">Rate</th>
+                    <th class="text-end">Discount</th>
+                    <th class="text-end">Amount</th>
+                    <th class="text-end">Gross Dis.</th>
+                    <th class="text-end">VAT</th>
+                    <th class="text-end">Total</th>
+                    <th></th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var item in Model.myCustomerLedger)
+                {
+                    <tr>
+                        <td>@item.TDate.ToString("dd-MMM-yyyy")</td>
+                        <td>@item.Ref</td>
+                        <td>@item.ItemCode</td>
+                        <td>@item.ItemName</td>
+                        <td class="text-end">@item.Qty.ToString("N0")</td>
+                        <td class="text-end">@item.Rate.ToString("N0")</td>
+                        <td class="text-end">@item.Discount.ToString("N0")</td>
+                        <td class="text-end">@item.Amount.ToString("N0")</td>
+                        <td class="text-end">@item.GrossDiscount.ToString("N0")</td>
+                        <td class="text-end">@item.VAT.ToString("N0")</td>
+                        <td class="text-end">@((item.Amount - item.GrossDiscount + item.VAT).ToString("N0"))</td>
+                        <td></td>
+                    </tr>
+
+                    @* accumulate totals *@
+                    totalQty += item.Qty;
+                    totalDiscount += item.Discount;
+                    totalAmount += item.Amount;
+                    totalGrossDiscount += item.GrossDiscount;
+                    totalVAT += item.VAT;
+                    totalNet += (item.Amount - item.GrossDiscount + item.VAT);
+                }
+
+                <!-- Totals row -->
+                <tr >
+                    <td colspan="4" class="text-end"><b>TOTAL:</b></td>
+                    <td class="text-end"><b>@totalQty.ToString("N0")</b></td>
+                    <td></td> <!-- Rate total not required -->
+                    <td class="text-end"><b>@totalDiscount.ToString("N0")</b></td>
+                    <td class="text-end"><b>@totalAmount.ToString("N0")</b></td>
+                    <td class="text-end"><b>@totalGrossDiscount.ToString("N0")</b></td>
+                    <td class="text-end"><b>@totalVAT.ToString("N0")</b></td>
+                    <td class="text-end"><b>@totalNet.ToString("N0")</b></td>
+                    <td></td>
+                </tr>
+
+            </tbody>
+        </table>
+
+
+
+
+
+
+
+
+    </div>
+
+
+
+</html>
+
+

@@ -1,0 +1,82 @@
+﻿@model WebHAPSAcc01.Models.Business
+
+
+@{
+
+
+    string MyID = Context.Request.Query["id"];  // <- declaration
+
+
+    if (MyID == null)
+    {
+        MyID = "0";
+    }
+
+
+
+
+}
+
+
+
+
+
+
+
+
+<div class="col-12 col-lg-5">
+    <div class="card">
+        <div class="card-body">
+            <div class="border p-3 rounded">
+
+                <h3> Add Business &nbsp &nbsp<a style="font-size:15px;" href="/Setup/BusinessList">List of Business</a></h3>
+                <hr />
+                <form method="Post" action="StoreBusiness">
+
+                    <div hidden class="mb-3">
+                        <label class="form-label">ID </label>
+                        <input type="text" class="form-control form-control-sm" asp-for="BusID" value=@(MyID)>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Name </label>
+                        <input type="text" class="form-control form-control-sm" asp-for="BusName" maxlength="50" required autofocus>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Address </label>
+                        <input type="text" class="form-control form-control-sm" asp-for="BusAddress" maxlength="50">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Type </label>
+                        <input type="text" class="form-control form-control-sm" asp-for="BusType" maxlength="50">
+                    </div>
+
+                    @if (MyID == "0")
+                    {
+
+                        <button type="submit" class="btn btn-primary">Submit</button>
+                    }
+                    else
+                    {
+                        <button type="submit" class="btn btn-secondary">Update</button>
+
+                    }
+
+
+                </form>
+
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (ViewData["Msg"] != null)
+{
+    <script>
+        window.onload = function () {
+
+            alert("@ViewData["Msg"]");
+        }
+
+    </script>
+}

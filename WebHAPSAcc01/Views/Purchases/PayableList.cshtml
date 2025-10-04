@@ -1,0 +1,88 @@
+﻿@model WebHAPSAcc01.Models.MultiplePurchasesViewModel
+
+
+
+
+@{
+
+}
+
+<br />
+
+<h3> List of Supllier &nbsp &nbsp<a style="font-size:15px;" href="/Purchases/Payable">Add Supplier</a></h3>
+
+<table class="table table-sm">
+
+	<thead>
+
+		<tr>
+			<th> Edit </th>
+			<th> Delete </th>
+			<th> ID </th>
+			<th> Supplier Name </th>
+			<th> Address </th>
+			<th> Phone</th>
+			<th> Email</th>
+		</tr>
+
+	</thead>
+
+	<tbody>
+
+
+		@foreach (var item in Model.mySupplier)
+		{
+			<tr>
+
+				<td>
+
+					<a class="btn btn-sm" style="background-color:transparent;" href="@Url.Action("Pyable", "Purchases", new { @id= item.SupID } )" onclick="return confirm('Are you sure you want to edit?')">
+
+						<i style="color:blue;" class="bi bi-pencil-square"></i>
+
+					</a>
+
+
+				<td>
+
+					<form method="Post" action="DeletePayable">
+
+
+						<button style="color:red;" class="btn btn-sm" style="background-color:transparent;" asp-route-SupID="@(item.SupID)" onclick="return confirm('Are you sure you want to delete?')">
+
+							<i class="bi bi-x-square"></i>
+						</button>
+
+
+					</form>
+
+				</td>
+				<td> @Html.DisplayFor(model => item.SupID)</td>
+				<td> @Html.DisplayFor(model => item.BusinessName)</td>
+				<td> @Html.DisplayFor(model => item.SupAddress)</td>
+				<td> @Html.DisplayFor(model => item.SupContact)</td>
+				<td> @Html.DisplayFor(model => item.SupEmail)</td>
+
+			</tr>
+		}
+
+
+
+
+
+	</tbody>
+</table>
+
+
+@if (ViewData["Msg"] != null)
+{
+	<script>
+		window.onload = function () {
+
+			alert("@ViewData["Msg"]");
+
+			window.location = '/Purchases/PayableList';
+		}
+
+	</script>
+}

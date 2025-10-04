@@ -1,0 +1,260 @@
+﻿@model WebHAPSAcc01.Models.SalesOrderModel
+
+
+@{
+    Layout = null;
+
+    double TotalQty = 0;
+    double TotalDis = 0;
+    double TotalAmount = 0;
+    double TotalVAT = 0;
+    double GrandTotal = 0;
+
+    string myNote = "";
+
+    double GrossDis = 0;
+
+    if (Model.myVoucherDetails != null)
+    {
+        GrossDis = Convert.ToDouble(Model.myVoucherDetails[0].GrossDiscount);
+        myNote = Model.myVoucherDetails[0].RemarksDC;
+    }
+
+
+}
+
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+    <link rel="shortcut icon" type="image/png" href="/media/images/favicon.png">
+
+
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
+
+    <title>Sales Voucher</title>
+
+    <script src="~/js/convertword.js"></script>
+
+    <script type="text/javascript">
+        function ConvertToWord() {
+
+           
+
+
+        }
+
+    </script>
+
+
+</head>
+
+
+<body onload="ConvertToWord()">
+
+
+    <div class="container-md" id="accounts_voucher">
+
+
+
+        <hr>
+
+        <table id="example" class="display nowrap" style="width:100%">
+
+            <thead>
+            </thead>
+            <tbody>
+
+                <tr></tr>
+                <tr></tr>
+                <tr align="center"> <th style="font-size: 22px;"> @Model.myCompany[0].ComName</th>  </tr>
+                <tr align="center"> <th style="font-size: 18px;"> @Model.myCompany[0].Address1, @Model.myCompany[0].Address2</th>  </tr>
+
+            </tbody>
+
+        </table>
+
+        <table id="myTable_02" class="table table-striped ">
+
+            <thead>
+            </thead>
+            <tbody>
+
+                <tr align="center"> <th style="text-transform:uppercase"> SALES ORDER</th>  </tr>
+
+            </tbody>
+
+        </table>
+
+        <table id="myTable_03" class="table ">
+
+            <thead>
+            </thead>
+            <tbody>
+
+                <tr>
+                    <th> 
+                        Invoice No  : @Model.myVoucherDetails[0].Ref <br />
+                        Invoice Date & Time : @Model.myVoucherDetails[0].TDate.ToString("dd-MMM-yyyy HH:mm:ss")<br />
+                        Destination  : @Model.myVoucherDetails[0].Designation <br />
+                        Vehicle No  : @Model.myVoucherDetails[0].VechileNo
+                    </th>
+                    
+                    <th style="text-align:right"> 
+                        Control A/C:  @Model.myVoucherDetails[0].ControlAC <br />
+                        Name  :  @Model.myVoucherDetails[0].CustID @Model.myVoucherDetails[0].CustName <br />
+                        Contact :  @Model.myVoucherDetails[0].CustContact
+
+                    </th>
+
+                </tr>
+
+               
+            </tbody>
+
+        </table>
+
+
+        <table id="myTable_04" class="table table-sm table-bordered">
+            <thead>
+                <tr>
+                    <th style="width: 10%">Item Code</th>
+                    <th style="width: 25%">Item Name</th>
+                    <th style="width: 5%">Unit</th>
+                    <th style="text-align:right; width: 10%">Qty</th>
+                    <th style="text-align:right; width: 10%">Rate</th>
+                    
+                    <th style="text-align:right; width: 10%">Discount</th>
+                    <th style="text-align:right; width: 10%">Dis(%)</th>
+                    <th style="text-align:right; width: 10%">Amount</th>
+                    
+                
+                </tr>
+            </thead>
+
+            <tbody>
+
+
+
+                @foreach (var item in Model.myVoucherDetails)
+                {   
+                    <tr>
+                        <td>@item.ItemCode</td>
+                        <td>@item.ItemName</td>
+                        <td>@item.Unit</td>
+                        <td style="text-align:right"> @Convert.ToDecimal(@item.Qty).ToString("#,##0.00")</td>
+                        <td style="text-align:right"> @Convert.ToDecimal(item.Rate).ToString("#,##0.00")</td>
+                        <td style="text-align:right"> @Convert.ToDecimal(@item.Discount * @item.Qty).ToString("#,##0.00")</td>
+                        <td style="text-align:right"> @Convert.ToDecimal( (@item.Discount / @item.Rate) * 100).ToString("#,##0.00")</td>
+                        <td style="text-align:right"> @Convert.ToDecimal(@item.Amount).ToString("#,##0.00")</td>
+                   
+                     
+                    </tr>
+
+                    TotalQty = TotalQty + @Convert.ToInt64(@item.Qty);
+
+                    TotalDis = TotalDis + @Convert.ToInt64(@item.Discount * @item.Qty);
+                    
+                    TotalAmount = TotalAmount + @Convert.ToInt64(@item.Amount);
+                }
+
+
+
+            </tbody>
+
+   
+            <tr style="font-weight:bold">
+
+                <td></td>
+                <td  >Total: </td>
+
+                <td  id="message"></td>
+
+
+                <td style="text-align:right"> @Convert.ToDecimal(TotalQty).ToString("#,##0.00")</td>
+
+                <td></td>
+                <td style="text-align:right"> @Convert.ToDecimal(TotalDis).ToString("#,##0.00") </td>
+                <td></td>
+               
+                <td style="text-align:right"> @Convert.ToDecimal(TotalAmount).ToString("#,##0.00") </td>
+
+                
+            </tr>
+
+             <tr>
+
+                <td colspan="7" style="text-align:right"> Gross Discount:</td>
+
+                <td style="text-align:right"> @Convert.ToInt64(GrossDis).ToString("#,###.00##") </td>
+
+             </tr>
+
+            <tr style="font-weight:bold">
+
+                <td colspan="7" style="text-align:right"> Net Amount:</td>
+
+                <td style="text-align:right"> @Convert.ToInt64(TotalAmount  - GrossDis).ToString("#,###.00##") </td>
+
+            </tr>
+
+            <tr>
+
+                <td colspan="7" style="text-align:left"> Notes: @myNote </td>
+
+              
+
+            </tr>
+
+
+        </table>
+        
+       
+
+        <br />
+        <br />
+
+        <table id="myTable_05" class="table">
+
+            <tbody>
+                <tr align="center">
+                    
+                    <td align="left"> Prepared By </td>
+
+                    <td></td>
+
+                    <td> Checked By</td>
+                    <td></td>
+                    <td></td>
+                    <td> Approved By</td>
+                    <td></td>
+                    <td></td>
+                    <td align="right"> Customer Signature</td>
+
+
+                </tr>
+
+
+            </tbody>
+
+        </table>
+
+       
+
+
+
+
+    </div>
+
+
+
+</body>
+</html>
+
+

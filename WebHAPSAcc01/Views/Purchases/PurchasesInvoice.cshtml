@@ -1,0 +1,1060 @@
+﻿@model WebHAPSAcc01.Models.MultiplePurchasesViewModel
+
+
+
+@*@ViewData["Ck"] *@
+
+@{
+
+    string dateNow = DateTime.Now.ToString("yyyy-MM-dd");
+
+    string myNarration = null;
+    string myCustomerID = null;
+    string myCustomerAddress = null;
+    string myCustomerContact = null;
+    string myDestination = null;
+    string myVehicleNo = null;
+
+  
+
+
+}
+
+
+
+<br />
+
+
+
+<div class="container-md" id="myID">
+
+
+
+    <form id="Form01" autocomplete="off" class="row g-3" action="StorePurchasesInvoice" method="post">
+
+
+
+
+        <div class="container-md">
+
+            @if (Model.myVoucherDetails == null)
+            {
+                <input hidden type="Text" name="editRef" id="editRef" value="" class="form-control form-control-sm">
+            }
+            else
+            {
+                <input hidden type="Text" name="editRef" id="editRef" value="@Model.myVoucherDetails[0].Ref" class="form-control form-control-sm">
+            } 
+
+
+            <table class="table table-striped table-bordered table-sm">
+                <tbody>
+                    <tr class="table-danger text-dark">
+                        <td>
+                            <h4> Purchases Invoice &nbsp &nbsp <a style="font-size:15px;" href="/Purchases/PurchasesInvoiceList"> List of Voucher</a> </h4>
+                        </td>
+                     
+
+
+
+                        <td>
+                            <!-- Button trigger modal -->
+                            <button type="button" class="btn btn-primary btn btn-sm" data-bs-toggle="modal" data-bs-target="#exampleModal_01">
+                                Supplier
+                            </button>
+
+                            <!-- Button trigger modal -->
+                            <button type="button" class="btn btn-primary btn btn-sm" data-bs-toggle="modal" data-bs-target="#exampleModal_02">
+                                Accounts
+                            </button>
+                            <!-- Button trigger modal -->
+                            <button type="button" class="btn btn-primary btn btn-sm" data-bs-toggle="modal" data-bs-target="#exampleModal_03">
+                                Invoice
+                            </button>
+
+
+
+                        </td>
+
+                        <td>Ref</td>
+
+                         
+
+                        @if (Model.myVoucherDetails == null)
+                        {
+                            <td><input readonly type="Text" name="voucherRef" id="voucherRef" value="@Model.myReferance_PI" class="form-control form-control-sm" required></td>
+                        }
+                        else
+                        {
+                            <td><input readonly type="Text" name="voucherRef" id="voucherRef" value="@Model.myVoucherDetails[0].Ref" class="form-control form-control-sm" required></td>
+                        } 
+
+
+
+                        <td>
+                            <label class="form-label"> Stock </label>
+                        </td>
+                        <td>
+                            <input disabled type="Text" name="editRef" id="editRef" value="0" class="form-control form-control-sm">
+                        </td>
+
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+
+
+            <table class="table table-danger table-striped table-sm" id="myTable_01">
+
+                <tbody>
+
+                    <tr class="table-info text-dark">
+
+                        <td> Date </td>
+                        <td><input type="Date" name="trnDate" id="trnDate" value="@dateNow" class="form-control form-control-sm" required></td>
+                        <td><input type="text" placeholder="Total Qty : 0" disabled name="t_qty" id="t_qty" class="form-control form-control-sm"></td>
+                        <td><input type="text" placeholder="Total Amt. : 0" disabled name="t_amount" id="t_amount" class="form-control form-control-sm"></td>
+                        <td><input type="text" placeholder="Total VAT : 0" disabled name="t_vat" id="t_vat" class="form-control form-control-sm"></td>
+                        <td><input type="text" placeholder="Total TDS. : 0" disabled name="t_tds" id="t_tds" class="form-control form-control-sm"></td>
+                        <td><input type="text" placeholder="Total VDS. : 0" disabled name="t_vds" id="t_vds" class="form-control form-control-sm"></td>
+                        <td><input type="text" placeholder="G. Total : 0" disabled name="t_total" id="t_total" class="form-control form-control-sm"></td>
+
+                    </tr>
+
+                  
+
+                    <tr hidden >
+
+                        <td><input type="number" name="t_qty_2" id="t_qty_2" value="0" class="form-control form-control-sm"></td>
+                        <td><input type="number" name="t_amount_2" id="t_amount_2" value="0" class="form-control form-control-sm"></td>
+                        <td><input type="number" name="t_vat_2" id="t_vat_2" value="0" class="form-control form-control-sm"></td>
+                        <td><input type="number" name="t_tds_2" id="t_tds_2" value="0" class="form-control form-control-sm"></td>
+                        <td><input type="number" name="t_vds_2" id="t_vds_2" value="0" class="form-control form-control-sm"></td>
+                        <td><input type="number" name="t_total_2" id="t_total_2" value="0" class="form-control form-control-sm"></td>
+
+
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+
+
+        </div>
+
+        <div class="container-md">
+
+
+            <table class="table table-sm" id="myTable_02">
+
+                <thead class="thead-dark">
+                    <tr>
+                        <th style="width: 25%">Item Name</th>
+                        <th style="width: 10%">UoM</th>
+                        <th style="width: 5%">Qty</th>
+                        <th style="width: 10%">Rate</th>
+                        <th style="width: 10%">Amount</th>
+                        <th style="width: 10%">VAT</th>
+                        <th id="tds" style="width: 10%">TDS</th>
+                        <th id="vds"  style="width: 10%">VDS</th>
+                        <th style="width: 10%">Total</th>
+                        <th></th>
+                        <th></th>
+                    </tr>
+
+                    <tr>
+
+                        <th>
+                            <input autofocus autocomplete="false" name="myItemName" id="myItemName" asp-for="Invt_Master.ItemName" type="text" placeholder="Enter item name ..." class="form-control form-control-sm">
+
+                        </th>
+                        <th><input type="text" disabled name="myUom" id="myUom" maxlength="50" class="form-control form-control-sm"> </th>
+                        <th><input type="number" value="0" name="myQty" id="myQty" class="form-control form-control-sm"></th>
+                        <th><input type="number" value="0" name="myRate" id="myRate" class="form-control form-control-sm"></th>
+
+                        <th><input type="number" disabled value="0" name="myAmount" id="myAmount" class="form-control form-control-sm"></th>
+
+                        <th><input type="number"  value="0" name="myVat" id="myVat" class="form-control form-control-sm"></th>
+
+                        <th><input type="number"  value="0" name="myTds" id="myTds" class="form-control form-control-sm"></th>
+
+                        <th><input type="number" value="0" name="myVds" id="myVds" class="form-control form-control-sm"></th>
+
+                        
+                        <th><input type="number" disabled value="0" name="myTotal" id="myTotal" class="form-control form-control-sm"></th>
+
+                        <th colspan="2" id="myTHead_01"><a href="javascript:;" class="btn btn-info btn-sm addRow" onclick="focusItemName()">+</a></th>
+
+
+
+
+                    </tr>
+
+
+
+                </thead>
+
+
+                <tbody id="myTbody_02">
+                </tbody>
+
+                <tr>
+                    <td colspan="9">
+                        <input id="my_narration" name="my_narration" type="text" placeholder="Enter narration..."
+                               class="form-control form-control-sm" maxlength="250" value="@myNarration">
+                    </td>
+
+
+
+
+
+                </tr>
+
+                <tr>
+
+                    
+                    @if (Model.Purchases_Voucher_Details == null)
+                    {
+                        <td> <button type="button" class="btn btn-success btn-sm" onclick="return DataVerification();"> <i class="fa-regular fa-floppy-disk"></i> Create  </button></td>
+
+                    }
+                    else
+                    {
+                        <td> <button type="button" class="btn btn-secondary btn-sm" onclick="return DataVerification();"> <i class="fa-regular fa-floppy-disk"></i> Update  </button></td>
+
+
+                    } 
+
+                    <td>  </td>
+                    <td> </td>
+                    <td> <input hidden type="number" value="-1" name="myRowIndex" id="myRowIndex" class="form-control form-control-sm"> </td>
+                    <td> </td>
+                    <td> </td>
+                    <td> </td>
+                    <td> </td>
+                    <td> </td>
+
+                </tr>
+
+            </table>
+
+
+
+        </div>
+
+
+
+        <!-------Modal Form 01 : Supplier Setup ------------------>
+        <div class="modal" tabindex="-1" id="exampleModal_01" >
+            <div class="modal-dialog"  >
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Supplier Setup</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <label class="form-label"> Supplier : </label>
+                        <select autofocus   name="sup_Name" id="sup_Name" class="form-select form-select-sm" required>
+
+                           @foreach (var item in Model.mySupplier)
+
+                            {
+                                @if (@item.SupID == @myCustomerID) ///***** For update purpose
+                                {
+
+                                    <option value="@item.SupID:@item.BusinessName:@item.SupAddress:@item.SupContact" selected='selected'> @item.SupID : @item.BusinessName </option>
+                                }
+                                else
+                                {
+                                    <option value="@item.SupID:@item.BusinessName:@item.SupAddress:@item.SupContact"> @item.SupID : @item.BusinessName </option>
+                                }
+
+
+                            } 
+
+
+                        </select>
+
+                      
+                        <label class="form-label"> Contact : </label>
+                        <input readonly type="text" name="Sup_Contact" id="Sup_Contact" value="@myCustomerContact" maxlength="50" class="form-control form-control-sm">
+
+                        <label  class="form-label"> Address : </label>
+                        <input readonly type="text" name="Sup_Address" id="Sup_Address" value="@myCustomerAddress" maxlength="50" class="form-control form-control-sm">
+
+                     
+                       
+
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" data-bs-dismiss="modal" class="btn btn-primary btn btn-sm">Save changes</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!----------------Modal Form 02 : Accounts Setup --------------------->
+        <div class="modal" tabindex="-1" id="exampleModal_02">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Accounts Setup</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+
+                       
+                        <label class="form-label"> Purchases A/C : </label>
+                        <select name="Pur_Acc" id="Pur_Acc" class="form-select form-select-sm" required>
+                            @foreach (var item in Model.myPurchasesAcc)
+
+                            {
+                                <option value="@item.AHead"> @item.AHead </option>
+                            }
+                        </select>
+
+                        <label class="form-label"> Credit A/C : </label>
+                        <select name="Credit_Acc" id="Credit_Acc" class="form-select form-select-sm" required>
+                            @foreach (var item in Model.myCreditAcc)
+
+                            {
+                                <option value="@item.AHead"> @item.AHead </option>
+                            }
+                        </select>
+                      
+                        <label class="form-label"> VAT A/C : </label>
+                        <select name="Vat_Acc" id="Vat_Acc" class="form-select form-select-sm" required>
+
+                            @foreach (var item in Model.myVATAcc)
+
+                            {
+                                <option value="@item.AHead"> @item.AHead </option>
+                            }
+
+                        </select>
+
+                        <label class="form-label"> TDS A/C : </label>
+                        <select name="Tds_Acc" id="Tds_Acc" class="form-select form-select-sm" required>
+                            @foreach (var item in Model.myTDSAcc)
+
+                            {
+                                <option value="@item.AHead"> @item.AHead </option>
+                            }
+                        </select>
+
+                        <label class="form-label"> VDS A/C : </label>
+                        <select name="Vds_Acc" id="Vds_Acc" class="form-select form-select-sm" required>
+                            @foreach (var item in Model.myVDSAcc)
+
+                            {
+                                <option value="@item.AHead"> @item.AHead </option>
+                            }
+                        </select>
+
+                        <label class="form-label"> AIT A/C : </label>
+                        <select name="Ait_Acc" id="Ait_Acc" class="form-select form-select-sm" required>
+                            @foreach (var item in Model.myAITAcc)
+
+                            {
+                                <option value="@item.AHead"> @item.AHead </option>
+                            }
+                        </select>
+
+                        <label class="form-label"> AT A/C : </label>
+                        <select name="At_Acc" id="At_Acc" class="form-select form-select-sm" required>
+                            @foreach (var item in Model.myATAcc)
+
+                            {
+                                <option value="@item.AHead"> @item.AHead </option>
+                            }
+                        </select>
+
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" data-bs-dismiss="modal" class="btn btn-primary btn btn-sm">Save changes</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!----------------Modal Form 03 : Invoice Setup--------------------->
+        <div class="modal" tabindex="-1" id="exampleModal_03">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Invoice Setup</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+
+
+                        <label class="form-label"> Branch : </label>
+                        <select name="Br_Id" id="Br_Id" class="form-select form-select-sm" required>
+                            @foreach (var item in Model.myBranchList)
+
+                            {
+                            <option value="@item.BrID"> @item.BrName </option>
+                            } 
+                        </select>
+
+                        <label class="form-label"> Product Type : </label>
+                        <select name="ProductType" id="ProductType" class="form-select form-select-sm" required>
+                            <option value="FG"> Finsihed Goods </option>
+                            <option value="RM"> Raw Materials </option>
+                        </select>
+
+                        <label class="form-label"> VAT Rate : </label>
+                        <select name="myVatRate" id="myVatRate" class="form-select form-select-sm" required>
+                            <option value="15"> 15 </option>
+                            <option value="10"> 10 </option>
+                            <option value="7.5"> 7.5 </option>
+                            <option value="5"> 5 </option>
+                            <option value="0"> 0 </option>
+                        </select>
+
+                        <label class="form-label"> Purchases Type : </label>
+                        <select name="purType" id="purType" class="form-select form-select-sm" required>
+
+                            
+                            <option value="Local Purchases"> Goods/Service-Local Purchases </option>
+                            <option value="Import Purchases"> Goods/Service-Import Purchases </option>
+                            
+                        </select>
+
+                        
+
+
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" data-bs-dismiss="modal" class="btn btn-primary btn btn-sm">Save changes</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!----------------END--------------------->
+
+
+    </form>
+</div>
+
+
+
+
+
+
+@if (ViewData["Msg"] != null)
+{
+    <script>
+        window.onload = function () {
+
+            alert("@ViewData["Msg"]");
+
+            window.location = '/Purchases/PurchasesInvoice';
+        }
+
+    </script>
+}
+
+
+<script src="~/js/acc_voucher.js"></script>
+
+<script src="~/js/jquery-3.6.0.js"></script>
+
+<script src="~/js/jquery-ui.js"></script>
+
+<script>
+
+
+
+
+
+    function addRow() {
+
+
+        let arrItemName = {};
+        arrItemName = JSON.stringify(document.getElementById("myItemName").value);
+
+        let arrUom = {};
+        arrUom = JSON.stringify(document.getElementById("myUom").value);
+
+        let arrQty = {};
+        arrQty = JSON.stringify(document.getElementById("myQty").value);
+
+        let arrRate = {};
+        arrRate = JSON.stringify(document.getElementById("myRate").value);
+
+        let arrAmount = {};
+        arrAmount = JSON.stringify(document.getElementById("myAmount").value);
+
+        let arrVat = {};
+        arrVat = JSON.stringify(document.getElementById("myVat").value);
+
+        let arrTds = {};
+        arrTds = JSON.stringify(document.getElementById("myTds").value);
+
+        let arrVds = {};
+        arrVds = JSON.stringify(document.getElementById("myVds").value);
+
+        let arrTotal = {};
+        arrTotal = JSON.stringify(document.getElementById("myTotal").value);
+
+
+        var tr = '<tr>' +
+
+            '<td><input type="text" readonly  value=' + arrItemName + '  name="ItemName[]" id="ItemName"  class="form-control form-control-sm"> </td>' +
+            '<td><input type="text"  readonly value=' + arrUom + '  name="Uom[]" id="Uom"  class="form-control form-control-sm"> </td>' +
+            '<td><input  type="number" readonly value=' + arrQty + ' name="Qty[]" id="Qty"  class="form-control form-control-sm" > </td>' +
+            '<td><input  type="number"  readonly value=' + arrRate + ' name="Rate[]" id="Rate" class="form-control form-control-sm" > </td>' +
+            '<td><input  type="number" readonly  value=' + arrAmount + ' name="Amount[]" id="Amount" class="form-control form-control-sm" > </td>' +
+            '<td><input  type="number"  readonly value=' + arrVat + '  name="Vat[]" id="Vat" class="form-control form-control-sm" > </td>' +
+            '<td><input  type="number"  readonly value=' + arrTds + ' name="Tds[]" id="Tds" class="form-control form-control-sm" > </td>' +
+            '<td><input  type="number"  readonly value=' + arrVds + ' name="Vds[]" id="Vds" class="form-control form-control-sm" > </td>' +
+            '<td><input  type="number"  readonly value=' + arrTotal + '  name="Total[]" id="Total" class="form-control form-control-sm" > </td>' +
+            '<td><a href="javascritp:;" class="btn btn-warning btn-sm editRow"><</a></td>' +
+            '<td><a href="javascritp:;" class="btn btn-danger btn-sm deleteRow">-</a></td>' +
+
+            '</tr>';
+
+        $("#myTbody_02").append(tr);
+
+    }
+
+
+
+
+
+    $('#myTHead_01').on('click', function () {
+
+
+        if (document.getElementById("myItemName").value == "") {
+
+            alert('Please select a item name !');
+            document.getElementById("myItemName").focus();
+            return;
+
+        }
+
+        if (document.getElementById("myQty").value == "" || document.getElementById("myQty").value == 0) {
+
+            alert('Please Insert qty !');
+            document.getElementById("myQty").focus();
+            return;
+
+        }
+
+        if (document.getElementById("myRate").value == "" || document.getElementById("myRate").value == 0) {
+
+            alert('Please Insert rate !');
+            document.getElementById("myRate").focus();
+            return;
+
+        }
+
+        var ckIndex = document.getElementById("myRowIndex").value;
+
+        if (ckIndex == -1) {
+
+            addRow();
+            document.getElementById("myItemName").value = "";
+
+        } else {
+
+            UpdateRowData();
+
+        }
+
+
+
+        getTotalQty();
+
+
+        getTotalAmount();
+
+        getTotalVat();
+
+        getTotalTds()
+
+        getTotalVds()
+
+        getTotalGrandTotal();
+
+
+        document.getElementById("myQty").value = 0;
+        document.getElementById("myRate").value = 0;
+        document.getElementById("myAmount").value = 0;
+        document.getElementById("myVat").value = 0;
+        document.getElementById("myTds").value = 0;
+        document.getElementById("myVds").value = 0;
+        document.getElementById("myTotal").value = 0;
+
+
+    });
+
+
+
+
+    $('tbody').on('click', '.deleteRow', function () {
+
+        var ckIndex = document.getElementById("myRowIndex").value;
+
+        if (ckIndex == -1) {
+
+            $(this).parent().parent().remove();
+
+            getTotalQty();
+
+            getTotalAmount();
+
+            getTotalVat();
+
+            getTotalTds()
+
+            getTotalVds()
+
+            getTotalGrandTotal();
+
+        }
+
+
+
+    });
+
+
+    $('tbody').on('click', '.editRow', function () {
+
+        var ckIndex = document.getElementById("myRowIndex").value;
+
+
+     
+  
+
+        if (ckIndex == -1) {
+
+
+            var index = $(this).parent().parent().index();
+
+            //alert (index);
+
+            document.getElementById("myRowIndex").value = index;
+
+           
+            document.getElementById("myItemName").value = document.getElementsByName("ItemName[]")[index].value;
+            document.getElementById("myUom").value = document.getElementsByName("Uom[]")[index].value;
+            document.getElementById("myQty").value = document.getElementsByName("Qty[]")[index].value;
+            document.getElementById("myRate").value = document.getElementsByName("Rate[]")[index].value;
+            document.getElementById("myAmount").value = document.getElementsByName("Amount[]")[index].value;
+            document.getElementById("myVat").value = document.getElementsByName("Vat[]")[index].value;
+            document.getElementById("myTds").value = document.getElementsByName("Tds[]")[index].value;
+            document.getElementById("myVds").value = document.getElementsByName("Vds[]")[index].value;
+            document.getElementById("myTotal").value = document.getElementsByName("Total[]")[index].value;
+
+
+
+            document.getElementsByName("ItemName[]")[index].style.backgroundColor = "orange";
+            document.getElementsByName("Uom[]")[index].style.backgroundColor = "orange";
+            document.getElementsByName("Qty[]")[index].style.backgroundColor = "orange";
+            document.getElementsByName("Rate[]")[index].style.backgroundColor = "orange";
+            document.getElementsByName("Amount[]")[index].style.backgroundColor = "orange";
+            document.getElementsByName("Vat[]")[index].style.backgroundColor = "orange";
+            document.getElementsByName("Tds[]")[index].style.backgroundColor = "orange";
+            document.getElementsByName("Vds[]")[index].style.backgroundColor = "orange";
+            document.getElementsByName("Total[]")[index].style.backgroundColor = "orange";
+
+
+        }
+
+
+
+
+    });
+
+
+
+ 
+
+    function UpdateRowData() {
+
+        var index = document.getElementById("myRowIndex").value;
+
+        //alert (index);
+
+        //document.getElementsByName("accHead[]")[index].value = document.getElementById("My_accHead").value;
+
+        document.getElementsByName("ItemName[]")[index].value = document.getElementById("myItemName").value;
+        document.getElementsByName("Uom[]")[index].value = document.getElementById("myUom").value;
+        document.getElementsByName("Qty[]")[index].value = document.getElementById("myQty").value;
+        document.getElementsByName("Rate[]")[index].value = document.getElementById("myRate").value;
+        document.getElementsByName("Amount[]")[index].value = document.getElementById("myAmount").value;
+        document.getElementsByName("Vat[]")[index].value = document.getElementById("myVat").value;
+        document.getElementsByName("Tds[]")[index].value = document.getElementById("myTds").value;
+        document.getElementsByName("Vds[]")[index].value = document.getElementById("myVds").value;
+        document.getElementsByName("Total[]")[index].value = document.getElementById("myTotal").value;
+
+        document.getElementsByName("ItemName[]")[index].style.backgroundColor = "#E8E8E8";
+        document.getElementsByName("Uom[]")[index].style.backgroundColor = "#E8E8E8";
+        document.getElementsByName("Qty[]")[index].style.backgroundColor = "#E8E8E8";
+        document.getElementsByName("Rate[]")[index].style.backgroundColor = "#E8E8E8";
+        document.getElementsByName("Amount[]")[index].style.backgroundColor = "#E8E8E8";
+        document.getElementsByName("Vat[]")[index].style.backgroundColor = "#E8E8E8";
+        document.getElementsByName("Tds[]")[index].style.backgroundColor = "#E8E8E8";
+        document.getElementsByName("Vds[]")[index].style.backgroundColor = "#E8E8E8";
+        document.getElementsByName("Total[]")[index].style.backgroundColor = "#E8E8E8";
+
+
+
+
+        document.getElementById("myRowIndex").value = -1;
+
+    }
+
+
+
+
+    $(function () {
+
+
+    var availableTags = [];
+    @foreach (var items in Model.myInvtItemList)
+    {
+        @:availableTags.push("@items.ItemCode : @items.ItemName");
+    }
+
+            $("#myItemName").autocomplete({
+                source: availableTags,
+
+                // This code will disallow free text entry
+                minlength: 1,
+                change: function (event, ui) {
+                    if (ui.item == null) {
+                        event.currentTarget.value = '';
+                        event.currentTarget.focus();
+                    }
+                }
+            });
+
+    });
+
+
+    
+
+</script>
+
+
+
+
+@if (Model.myVoucherDetails != null)
+{
+
+    <script>
+
+        window.onload = function () {
+
+
+            var users = @Html.Raw(Json.Serialize(@Model.myVoucherDetails));
+
+            @* alert("Ok123"); *@
+
+                @* alert(JSON.stringify(users));   *@
+
+                let grosstotal = 0;
+
+
+            const tableBody = document.getElementById('myTbody_02');
+            for (const user of users) {
+
+                grosstotal = user.amount + user.vat - user.tds -user.vds
+
+
+                const tr = document.createElement('tr');
+                const content = `
+                            <td><input  type="text" readonly  name="ItemName[]" id="ItemName" class="form-control form-control-sm" value= "${user.itemCode} : ${user.itemName}"> </td>
+                            <td><input  type="text" readonly  name="Uom[]" id="Uom" class="form-control form-control-sm" value= "${user.unit}"> </td>
+                            <td><input  type="text" readonly  name="Qty[]" id="Qty" class="form-control form-control-sm" value= "${user.qty}"> </td>
+                            <td><input  type="text" readonly  name="Rate[]" id="Rate" class="form-control form-control-sm" value= "${user.rate}"> </td>
+                            <td><input  type="text" readonly  name="Amount[]" id="Amount" class="form-control form-control-sm" value= "${user.amount}"> </td>
+                            <td><input  type="text" readonly  name="Vat[]" id="Vat" class="form-control form-control-sm" value= "${user.vat}"> </td>
+                            <td><input  type="text" readonly  name="Tds[]" id="Tds" class="form-control form-control-sm" value= "${user.tds}"> </td>
+                            <td><input  type="text" readonly  name="Vds[]" id="Vds" class="form-control form-control-sm" value= "${user.vds}"> </td>
+
+
+                            <td><input  type="text" readonly  name="Total[]" id="Total" class="form-control form-control-sm" value= "${grosstotal}"> </td>
+
+                            <td><a href="javascritp:;" class="btn btn-warning btn-sm editRow"><</a></td>
+                            <td><a href="javascritp:;" class="btn btn-danger btn-sm deleteRow">-</a></td>`;
+
+
+                tr.innerHTML = content;
+                tableBody.appendChild(tr)
+
+            }
+
+
+            getTotalQty();
+
+
+            getTotalAmount();
+
+            getTotalVat();
+
+            getTotalTds()
+
+            getTotalVds()
+
+            getTotalGrandTotal();
+          
+
+
+        }
+
+
+
+    </script>
+
+
+}
+
+
+<script>
+
+
+    function DataVerification() {
+
+     
+        document.getElementById("Form01").submit(); //******This code is use to submit form when button type is button*/
+      
+
+    }
+
+
+
+    //***** Multiplication ********/
+    $('#myQty, #myRate, #myVat,#myTds,#myVds, #myTotal').keyup(function () {
+        var qty = parseFloat($('#myQty').val()) || 0;
+        var rate = parseFloat($('#myRate').val()) || 0;
+        var vat = parseFloat($('#myVat').val()) || 0;
+        var tds = parseFloat($('#myTds').val()) || 0;
+        var vds = parseFloat($('#myVds').val()) || 0;
+        var total = parseFloat($('#myTotal').val()) || 0;
+        var vat_rate = parseFloat($('#myVatRate').val()) || 0;
+
+        $('#myAmount').val(qty * rate);
+
+        $('#myVat').val((qty * rate) * vat_rate / 100);
+
+        var t_vat = parseFloat($('#myVat').val()) || 0;
+
+        var pType = $("#purType").val();
+
+        if (pType == "Local Purchases") {
+
+            $('#myTotal').val((qty * rate) + t_vat - tds - vds);
+        } else {
+            $('#myTotal').val((qty * rate) + t_vat + tds + vds);
+        }
+       
+    });
+
+
+    ///***** Sum of Total Value ********/
+    function getTotalQty() {
+
+        var sum = 0;
+        var amts = document.getElementsByName("Qty[]");
+
+        for (let index = 0; index < amts.length; index++) {
+
+            var total_qty = amts[index].value;
+
+            sum = + (sum) + +(total_qty);
+
+        }
+
+        document.getElementById("t_qty").value = 'Total Qty : ' + formatNumber(sum);
+        document.getElementById("t_qty_2").value = sum;
+
+    }
+
+
+
+    function getTotalAmount() {
+
+        var sum = 0;
+        var amts = document.getElementsByName("Amount[]");
+
+        for (let index = 0; index < amts.length; index++) {
+
+            var total_amt = amts[index].value;
+
+            sum = + (sum) + +(total_amt);
+
+        }
+
+        document.getElementById("t_amount").value = 'Total Amt. : ' + formatNumber(sum);
+        document.getElementById("t_amount_2").value = sum;
+
+    }
+
+
+    function getTotalVat() {
+
+        var sum = 0;
+        var amts = document.getElementsByName("Vat[]");
+
+        for (let index = 0; index < amts.length; index++) {
+
+            var total_vat = amts[index].value;
+
+            sum = + (sum) + +(total_vat);
+
+        }
+
+        document.getElementById("t_vat").value = 'Total VAT : ' + formatNumber(sum);
+        document.getElementById("t_vat_2").value = sum;
+
+    }
+
+    function getTotalTds() {
+
+        var sum = 0;
+        var amts = document.getElementsByName("Tds[]");
+
+        for (let index = 0; index < amts.length; index++) {
+
+            var total_tds = amts[index].value;
+
+            sum = + (sum) + +(total_tds);
+
+        }
+
+        document.getElementById("t_tds").value = 'Total TDS : ' + formatNumber(sum);
+        document.getElementById("t_tds_2").value = sum;
+
+    }
+
+    function getTotalVds() {
+
+        var sum = 0;
+        var amts = document.getElementsByName("Vds[]");
+
+        for (let index = 0; index < amts.length; index++) {
+
+            var total_vds = amts[index].value;
+
+            sum = + (sum) + +(total_vds);
+
+        }
+
+        document.getElementById("t_vds").value = 'Total VDS : ' + formatNumber(sum);
+        document.getElementById("t_vds_2").value = sum;
+
+    }
+
+    function getTotalGrandTotal() {
+
+        var sum = 0;
+        var amts = document.getElementsByName("Total[]");
+
+        for (let index = 0; index < amts.length; index++) {
+
+            var total_amt = amts[index].value;
+
+            sum = + (sum) + +(total_amt);
+
+        }
+
+        document.getElementById("t_total").value = 'G. Total : ' + formatNumber(sum);
+        document.getElementById("t_total_2").value = sum;
+
+    }
+
+    //********** Set Focus *****/
+
+    function focusItemName() {
+
+        document.getElementById("myItemName").focus();
+
+    }
+
+
+    //***** Focus on Modal form ***/
+
+    $('#exampleModal_01').on('shown.bs.modal', function () {
+        $('#supName').focus();
+    })
+
+    $('#exampleModal_02').on('shown.bs.modal', function () {
+        $('#purAcc').focus();
+    })
+
+    $('#exampleModal_03').on('shown.bs.modal', function () {
+        $('#brID').focus();
+    })
+
+
+    //** Get UOM from DB****/
+
+    $(document).ready(function () {
+        // Event listener for input field losing focus
+        $("#myItemName").blur(function () {
+            var inputValue = $(this).val();
+            if (inputValue) {
+                $.ajax({
+                    url: '/Sales/GetInvtUOMInfo',  // API endpoint
+                    method: 'GET',
+                    data: { itemname: inputValue },  // Send input value
+                    success: function (response) {
+                        // Display returned data in a div
+                        $("#myUom").val(response);
+                    },
+                    error: function () {
+                        $("#myUom").val('Error');
+                    }
+                });
+            }
+        });
+    });
+
+
+    //** Change Table Header base on selection****/
+
+
+    $('#purType').change(function () {
+        
+        if ($(this).val() == 'Local Purchases') {
+
+            $("#tds").html("TDS");
+            $("#vds").html("VDS");
+
+        }
+
+        if ($(this).val() == 'Import Purchases') {
+
+            $("#tds").html("AIT");
+            $("#vds").html("AT");
+
+        }
+            
+    });
+
+
+
+
+    //** Get the address & Contact base on selection****/
+
+ 
+    $("#sup_Name").change(function () {
+
+        var data = $(this).val().split(':');
+
+        $("#Sup_Address").val(data[2]);
+
+        $("#Sup_Contact").val(data[3]);
+    });
+
+
+
+
+</script>

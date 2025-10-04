@@ -1,0 +1,85 @@
+﻿@model IEnumerable<WebHAPSAcc01.Models.Business>
+
+@{
+
+
+}
+
+
+<br/>
+
+<h3> List of Business &nbsp &nbsp<a style="font-size:15px;" href="/Setup/Business">Add Business</a></h3>
+
+<table class="table table-sm">
+
+	<thead>
+
+		<tr>
+			<th> Edit </th>
+			<th> Delete </th>
+			<th> ID </th>
+			<th> Name </th>
+			<th> Address</th>
+			<th> Type</th>
+		</tr>
+
+	</thead>
+
+	<tbody>
+
+	
+		@foreach (var item in Model)
+		{
+			<tr>
+				
+				<td>
+
+					<a class="btn btn-sm" style="background-color:transparent;" href="@Url.Action("Business", "Setup", new { @id= item.BusID } )" onclick="return confirm('Are you sure you want to edit?')">
+
+						<i style="color:blue;" class="bi bi-pencil-square"></i>
+
+					</a>
+
+
+				<td>
+
+					<form method="Post" action="BusinessList">
+
+			
+						<button style="color:red;" class="btn btn-sm" style="background-color:transparent;" asp-route-id="@(item.BusID)" onclick="return confirm('Are you sure you want to delete?')">
+
+							<i class="bi bi-x-square"></i>
+						</button>
+
+
+					</form>
+
+				</td>
+				<td> @Html.DisplayFor(model => item.BusID)</td>
+				<td> @Html.DisplayFor(model => item.BusName)</td>
+				<td> @Html.DisplayFor(model => item.BusAddress)</td>
+				<td> @Html.DisplayFor(model => item.BusType)</td>
+
+
+			</tr>
+		}
+		
+
+
+
+
+	</tbody>
+</table>
+
+@if (ViewData["Msg"] != null)
+{
+	<script>
+		window.onload = function () {
+
+			alert("@ViewData["Msg"]");
+		}
+
+	</script>
+}
+
+

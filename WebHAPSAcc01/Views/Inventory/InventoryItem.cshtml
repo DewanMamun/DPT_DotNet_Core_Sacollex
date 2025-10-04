@@ -1,0 +1,474 @@
+﻿@model WebHAPSAcc01.Models.MultipleInvtViewModel
+
+
+@if ((string)ViewData["Msg"] == "Save")
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @* <strong>Success!</strong> Inventory item saved sucessfully!. *@
+        <strong></strong> Inventory item saved sucessfully!.
+        <button onclick="location.href='/Inventory/InventoryItem'" type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+
+}
+
+@if ((string)ViewData["Msg"] == "Update")
+{
+    <div class="alert alert-warning alert-dismissible fade show" role="alert">
+        @* <strong>Success!</strong> Inventory item saved sucessfully!. *@
+        <strong></strong> Inventory item updated sucessfully!.
+        <button onclick="location.href='/Inventory/InventoryItem'" type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+
+}
+
+@if ((string)ViewData["Msg"] == "Duplicate")
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @* <strong>Danger!</strong> Duplicate inventory item code can not save!. *@
+        <strong></strong> Duplicate inventory item code can not save!
+        <button onclick="location.href='/Inventory/InventoryItem'" type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+
+}
+
+
+@*Message for Ckecking Data*@
+<span id="data-check"></span>
+    
+
+
+
+
+
+@* @ViewData["Ck"]; *@
+
+@{
+
+    string MyID = Context.Request.Query["Id"];  // <- declaration
+
+    string myItemCode = null;
+    string myItemName = null;
+    string myChGroup = null;
+    string myUnit = null;
+    string myItemDes = null;
+    string myBin = null;
+    int myMinLevel = 0;
+    int myMaxLevel = 0;
+    int myROLevel = 0;
+    int myAit = 0;
+    int myVat = 0;
+
+    int myTypeID = 0;
+    int GrpID = 0;
+
+    string myTxtTrace = null;
+
+    if (MyID == null)
+    {
+        GrpID = 0;
+    }
+    else
+    {
+        GrpID = Convert.ToInt32(MyID);
+        myItemCode = Model.myInvtGroupByID[0].ItemCode;
+        myItemName = Model.myInvtGroupByID[0].ItemName;
+        myTypeID = Model.myInvtGroupByID[0].TypeID;
+        myChGroup = Model.myInvtGroupByID[0].ChGroup;
+        myUnit = Model.myInvtGroupByID[0].Unit;
+        myItemDes = Model.myInvtGroupByID[0].ItemDes;
+        myBin = Model.myInvtGroupByID[0].BinNo;
+        myMinLevel = Model.myInvtGroupByID[0].MinLevel;
+        myMaxLevel = Model.myInvtGroupByID[0].MaxLevel;
+        myROLevel = Model.myInvtGroupByID[0].ROLevel;
+        myAit = Model.myInvtGroupByID[0].AITper;
+        myVat = Model.myInvtGroupByID[0].VATPer;
+
+        myTxtTrace = Model.myInvtGroupByID[0].ItemName;
+
+    }
+
+
+
+
+}
+
+
+
+
+
+<div class="row">
+
+   
+
+    <div class="col-12 col-lg-6">
+        <div class="card">
+            <div class="card-body">
+
+
+                <div class="container-md">
+                    <!-- Div stat -->
+                    @*  <div class="card" >
+                    <a class="btn btn-success" href="/Accounts/AccGroupList"><i class="fa-solid fa-list-ul"></i> List of Accounts Group</a>
+                    </div> *@
+
+
+                    <div class="border p-3 rounded">
+                        <h3> Add Invt. Item &nbsp &nbsp<a style="font-size:15px;" href="/Inventory/InventoryItemList">List of Item</a></h3>
+
+
+                        <hr>
+
+
+
+                        <form class="row g-3"  method="post" action="StoreInvtItem">
+
+                            <input hidden id="gID" Name="gID" type="text" asp-for="InvtMaster.Id" value="@GrpID" >
+                            <input hidden id="txt_trace" Name="txt_trace" type="text" asp-for="InvtMaster.Id" value="@myTxtTrace">
+                         
+
+                            <div class="col-6">
+                                <label class="form-label">Item Code</label>
+                                <input id="Item_Code" value="@myItemCode" asp-for="InvtMaster.ItemCode" type="text" class="form-control form-control-sm" required autofocus>
+                            </div>
+
+                            <div class="col-6">
+                                <label class="form-label">Item Name</label>
+                                 <input  id="Item_Name" value="@myItemName" type="text" asp-for="InvtMaster.ItemName" class="form-control form-control-sm" required>
+                              </div>
+
+                            <div class="col-6">
+                                <label class="form-label">UoM</label>
+                                <input id="uom" value="@myUnit" asp-for="InvtMaster.Unit" type="text" class="form-control form-control-sm" required>
+                            </div>
+
+                            <div class="col-6">
+                                
+                                <label class="form-label">Under Group</label>
+                                <div class="select">
+
+                                    <select id="grp_name" name="grp_name" asp-for="InvtMaster.PrId" class="form-select form-select-sm " required>
+
+
+
+                                            @foreach (var item in Model.myInvtMaster)
+                                            {
+                                                @if (@item.ItemName == @myChGroup) ///***** For update purpose
+                                                {
+                                                <option value="@item.Id:@item.ItemName:@item.TypeID" selected='selected'> @item.ItemName </option>
+                                                }
+                                                else
+                                                {
+
+                                                <option value="@item.Id:@item.ItemName:@item.TypeID"> @item.ItemName </option>
+                                                }
+
+
+                                            }
+
+                                 
+
+                                    </select>
+
+                                </div>
+
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Item Description</label>
+                                <input id="ItemDs" value="@myItemDes"  asp-for="InvtMaster.ItemDes" type="text" class="form-control form-control-sm">
+                            </div>
+
+                            <div class="col-12">
+                                <center><label class="form-label"><h5><u> Store Information </u> </h5></label></center>
+                       
+                            </div>
+
+
+                            <div class="col-6">
+                                <label class="form-label">BIN</label>
+                                <input disabled id="bin" value="@myBin" asp-for="InvtMaster.BinNo" type="text" class="form-control form-control-sm">
+                            </div>
+
+                            <div class="col-6">
+                                <label class="form-label">Minimum Level</label>
+                                <input disabled id="minLevel" value="@myMinLevel" asp-for="InvtMaster.MinLevel" type="number" class="form-control form-control-sm" >
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Maximum Level</label>
+                                <input disabled id="maxLevel" value="@myMaxLevel" asp-for="InvtMaster.MaxLevel" type="number" class="form-control form-control-sm" >
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Reorder Level</label>
+                                <input disabled id="reorderLevel" value="@myROLevel" asp-for="InvtMaster.ROLevel" type="number" class="form-control form-control-sm" >
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Input AIT %</label>
+                                <input disabled id="ait" value="@myAit"  asp-for="InvtMaster.AITper" type="number" class="form-control form-control-sm" >
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Input VAT %</label>
+                                <input disabled id="vat" value="@myVat" asp-for="InvtMaster.VATPer" type="number" class="form-control form-control-sm" >
+                            </div>
+                          
+                            <br />
+
+                            <div class="col-12">
+                                <div class="form-check d-flex justify-content-center gap-2">
+                                    <input class="form-check-input" type="checkbox" id="gridCheck1" onclick="enableDisable();">
+                                    <label class="form-check-label" for="gridCheck3-c" required>
+                                        Enable store Info
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="d-grid">
+                                    @if (GrpID == 0)
+                                    {
+                                        <button type="submit" class="btn btn-primary"><i class="fa-regular fa-floppy-disk"></i> Create</button>
+
+                                    }
+                                    else
+                                    {
+
+                                        <button type="submit" class="btn btn-secondary"><i class="fa-regular fa-floppy-disk"></i> Update </button>
+
+                                    }
+
+                                </div>
+                            </div>
+
+                          
+
+                        </form>
+
+                    </div>
+
+
+
+
+                </div>  <!-- Div End -->
+            </div>
+        </div>
+    </div>
+
+
+
+    <div class="col-12 col-lg-6">
+        <div class="card shadow-none border">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <!-- Div stat -->
+
+                    <h5> Inventory Item</h5>
+                    <hr>
+
+                    <ul style="list-style-type: none;">
+                        @foreach (var node in Model.myTreeNode)
+                        {
+                            <li style="list-style-type: none;">
+                                @Html.Partial("_TreeNodeInvt", node)
+                            </li>
+                        }
+                    </ul>
+
+
+
+
+
+
+
+                </div> <!-- Div End -->
+
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+
+
+
+@*  @if (ViewData["Msg"] != null)
+{
+   <script>
+        window.onload = function () {
+
+            alert("@ViewData["Msg"]");
+        }
+
+    </script> 
+
+   
+}  *@
+
+
+
+<script>
+
+
+
+    function enableDisable() {
+
+        //alert(1);
+        if (document.getElementById('bin').disabled == true) {
+
+            document.getElementById('bin').disabled = false;
+        } else {
+            document.getElementById('bin').disabled = true;
+        }
+
+        if (document.getElementById('minLevel').disabled == true) {
+
+            document.getElementById('minLevel').disabled = false;
+        } else {
+            document.getElementById('minLevel').disabled = true;
+        }
+
+        if (document.getElementById('maxLevel').disabled == true) {
+
+            document.getElementById('maxLevel').disabled = false;
+        } else {
+            document.getElementById('maxLevel').disabled = true;
+        }
+
+        if (document.getElementById('reorderLevel').disabled == true) {
+
+            document.getElementById('reorderLevel').disabled = false;
+        } else {
+            document.getElementById('reorderLevel').disabled = true;
+        }
+
+        if (document.getElementById('ait').disabled == true) {
+
+            document.getElementById('ait').disabled = false;
+        } else {
+            document.getElementById('ait').disabled = true;
+        }
+
+        if (document.getElementById('vat').disabled == true) {
+
+            document.getElementById('vat').disabled = false;
+        } else {
+            document.getElementById('vat').disabled = true;
+        }
+
+        document.getElementById('bin').select();
+
+    }
+
+
+</script>
+
+<script>
+
+    //** Item Code Duplicate Check*/
+    $(document).ready(function () {
+        $('#Item_Code').on('blur', function () {
+            let itemcode = $(this).val();
+            let myid = $('#gID').val();
+            if (itemcode !== '' && myid == 0) {
+                $.ajax({
+                    url: '/Inventory/CheckItemCode',  // .NET Croe Controller method
+                    type: 'GET',
+                    data: { itemcode: itemcode },
+                    success: function (response) {
+                        if (response.isAvailable) {
+                            $('#data-check').text(itemcode + ' Item code already exists; it cannot be saved.').css('color', 'red');
+                        } else {
+                            $('#data-check').text('');
+                        }
+                    },
+                    error: function () {
+                        $('#data-check').text('Error checking data').css('color', 'orange');
+                    }
+                });
+            } else {
+                $('#data-check').text('');
+            }
+        });
+    });
+
+    //** Item Name Duplicate Check*/
+    $(document).ready(function () {
+        $('#Item_Name').on('blur', function () {
+            let itemname = $(this).val();
+            let myid = $('#gID').val();
+            if (itemname !== '' && myid == 0) {
+                $.ajax({
+                    url: '/Inventory/CheckItemName',  // .NET Croe Controller method
+                    type: 'GET',
+                    data: { itemname: itemname },
+                    success: function (response) {
+                        if (response.isAvailable) {
+                            $('#data-check').text(itemname + ' Item name already exists; it cannot be saved.').css('color', 'red');
+                        } else {
+                            $('#data-check').text('');
+                        }
+                    },
+                    error: function () {
+                        $('#data-check').text('Error checking data').css('color', 'orange');
+                    }
+                });
+            } else {
+                $('#data-check').text('');
+            }
+        });
+    });
+
+    //** Item Name Duplicate Check for TxtTrace*/
+    $(document).ready(function () {
+        $('#Item_Name').on('blur', function () {
+            let itemname = $(this).val();
+            let myid = $('#gID').val();
+            let mytrace = $('#txt_trace').val();
+
+            if (itemname !== '' && myid > 0) {
+                $.ajax({
+                    url: '/Inventory/CheckItemName',  // .NET Croe Controller method
+                    type: 'GET',
+                    data: { itemname: itemname },
+                    success: function (response) {
+                        if (response.isAvailable && mytrace !== itemname) {
+                            $('#data-check').text(itemname + ' Item name already exists; it cannot be saved.').css('color', 'red');
+                            $('#Item_Name').val(''); // Upon get the duplicate name making it empty
+                        } else {
+                            $('#data-check').text('');
+                        }
+                    },
+                    error: function () {
+                        $('#data-check').text('Error checking data').css('color', 'orange');
+                    }
+                });
+            } else {
+                $('#data-check').text('');
+            }
+        });
+    });
+
+</script>
+
+<script>
+    
+    var mySL = document.getElementById('gID').value;
+            
+    if (mySL == 0) {
+
+        document.getElementById('Item_Code').readOnly = false;
+        document.getElementById('Item_Code').style.backgroundColor = "white";
+        //document.getElementById('Item_Code').focus();
+
+    } else {
+
+        document.getElementById('Item_Code').readOnly = true;
+        document.getElementById('Item_Code').style.backgroundColor = "#F0F0F0"; //** grey Color Code ***/
+        //******** This Fuction is for select Text at the begining of Text while editing*/
+        $(function () {
+            var input = $("#Item_Name");
+            var len = input.val().length;
+            input[0].focus();
+            input[0].setSelectionRange(len, len);
+        });
+    }
+
+</script>

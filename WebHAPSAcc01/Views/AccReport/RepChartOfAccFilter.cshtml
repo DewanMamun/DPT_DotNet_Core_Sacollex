@@ -1,0 +1,71 @@
+﻿@model WebHAPSAcc01.Models.MultipleJournalReportViewModel
+
+@{
+
+  
+
+
+}
+
+
+<br />
+
+<div class="container-md">
+    <div class="col-8 col-lg-4">
+        <div class="card">
+            <div class="card-body">
+                <h6 style="text-align:center; font-weight:bold;" class="mb-0 text-uppercase"><u>CHART OF ACCOUNTS</u> </h6>
+                <br>
+                <br>
+
+                <div id="journal" class="col-12">
+                    <label class="form-label">Options:</label>
+
+                    <select name="s_Option" id="s_Option" class="form-select form-select-sm">
+                        <option value="Accountswise">Accountswise</option>
+                        <option value="Groupwise">Groupwise</option>
+                        
+                    </select>
+
+                </div>
+
+                <br>
+                <div class="col-12">
+                    
+                        <button href="" onclick=openPage() type="submit" class="btn btn-primary">Preview</button>
+                   
+                </div>
+
+                <br>
+                <br>
+                <br>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+
+<script>
+
+
+
+    function openPage() {
+
+
+       
+        var myOption = document.getElementById('s_Option').value
+       
+
+        var page = 'RepChartOfAcc?option=' + myOption;
+
+        var myWindow = window.open(page, "_self");
+
+
+
+    }
+
+</script>

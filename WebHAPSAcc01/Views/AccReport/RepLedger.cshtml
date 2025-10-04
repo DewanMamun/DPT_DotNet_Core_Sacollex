@@ -1,0 +1,171 @@
+﻿@model WebHAPSAcc01.Models.MultipleJournalReportViewModel
+
+@{
+	string myFDate = Context.Request.Query["f_date"];  // Get Parameter
+	string myTDate = Context.Request.Query["t_date"];  // Get Parameter
+	string myAccount = Context.Request.Query["account"];  // Get Parameter
+	string myBranch = Context.Request.Query["branch"];  // Get Parameter
+
+	string myComName = Model.myCompany[0].ComName;
+
+	DateTime dt_from = DateTime.Parse(myFDate);
+	DateTime dt_to = DateTime.Parse(myTDate);
+
+
+	
+
+	decimal myOpBalance = Model.myOpeningBalance;
+	decimal myBalance = myOpBalance;
+
+	decimal t_debit = 0;
+	decimal t_credit = 0;
+
+}
+
+
+
+<div class="card" style="padding:5px;">
+	<table id="myTable_01">
+		<tbody>
+
+			<tr>
+				<td>
+					<button class="btn btn-outline-dark" name="print" id="print" onClick="printdiv('printable_div_id');">   Print  </button>
+					<button class="btn btn-outline-dark" name="btnExport" id="btnExport" onClick="exportTableToExcel('example4'); return false;">  Excel  </button>
+					<button class="btn btn-outline-dark" name="btnCopy" id="btnCopy">  Copy </button>
+				</td>
+				<td width="30%">
+					<div class="input-group rounded">
+						<input onkeyup='searchSname()' id="mySearch" type="search" class="form-control rounded" placeholder="Search" aria-label="Search" aria-describedby="search-addon" />
+					</div>
+				</td>
+			</tr>
+		</tbody>
+	</table>
+
+</div>
+
+
+
+
+<div id='printable_div_id' class="card" style="padding:20px">
+	<!-- Printing Area Start -->
+
+
+
+
+
+	<table id="example4" class="table caption-top table table-sm">
+
+
+		<caption style="text-align:center"> <font size="4"> <b>@myComName</b> </font> <br> <font size="3">A/C Name : @myAccount - @myBranch </font><br>( Period from @dt_from.ToString("dd-MMM-yyyy") to @dt_to.ToString("dd-MMM-yyyy") )</caption>
+
+
+
+		<thead style="display: table-header-group;">
+
+			<tr>
+				<th></th>
+				<th></th>
+				<th></th>
+				<th></th>
+				<th></th>
+				<th></th>
+				<th></th>
+
+			</tr>
+			<tr>
+				<th>Date</th>
+				<th>Ref</th>
+				<th>Offset A/C</th>
+				<th>Narration</th>
+				<th style="text-align:right">Debit</th>
+				<th style="text-align:right">Credit</th>
+				<th style="text-align:right">Balance</th>
+
+			</tr>
+
+		</thead>
+
+		<tbody id="myBody">
+
+				<tr>
+					<td> @dt_from.ToString("dd-MM-yyyy")</td>
+					<td> Opening </td>
+					<td> </td>
+					<td> </td>
+					<td style="text-align:right"> 0 </td>
+					<td style="text-align:right"> 0 </td>
+					<td style="text-align:right"> @Convert.ToInt64(@Model.myOpeningBalance).ToString("#,###.00##") </td>
+				</tr>
+
+				@foreach (var item in Model.myAccDetails)
+				{
+						myBalance = myBalance + @Convert.ToInt64(@item.Amount);
+
+						<tr>
+								<td> @item.TDate.ToString("dd-MM-yyyy")</td>
+								<td> <a href="RepAccountVoucher2?Ref=@item.Ref" target="_blank"> @item.Ref</td>
+								<td> @item.OpositeHead</td>
+								<td> @item.Narration</td>
+								@if (@item.Amount > 0)
+								{
+									t_debit = t_debit+@Convert.ToInt64(@item.Amount);
+									<td style="text-align:right">@Convert.ToInt64(@item.Amount).ToString("#,###.00##")</td>
+								}
+								else
+								{
+
+									<td style="text-align:right">0</td>
+								}
+
+								@if (@item.Amount < 0)
+								{
+									t_credit = t_credit+@Convert.ToInt64(@Math.Abs(@item.Amount));
+									<td style="text-align:right"> @Convert.ToInt64(@Math.Abs(@item.Amount)).ToString("#,###.00##")</td>
+								}
+								else
+								{
+									<td style="text-align:right">0</td>
+								}
+
+								<td style="text-align:right">@Convert.ToInt64(@myBalance).ToString("#,###.00##")</td>
+
+						</tr>
+				}
+				
+						
+						<tr>
+							<td></td>
+							<td></td>
+							<td></td>
+							<td style="font-weight:bold;">Total:</td>
+
+							<td style="text-align:right; font-weight:bold;">@Convert.ToInt64(t_debit).ToString("#,###.00##")</td>
+							<td style="text-align:right; font-weight:bold;">@Convert.ToInt64(t_credit).ToString("#,###.00##")</td>
+							
+							<td ></td>
+						</tr>
+			
+						
+		</tbody>
+
+		@* <tfoot>
+
+			<tr>
+				<th> </th>
+				<th></th>
+				<th></th>
+				<th></th>
+				<th></th>
+				<th></th>
+				<th></th>
+
+			</tr>
+		</tfoot> *@
+
+
+	</table>
+
+
+</div>                <!-- *********************Printing Area End -->

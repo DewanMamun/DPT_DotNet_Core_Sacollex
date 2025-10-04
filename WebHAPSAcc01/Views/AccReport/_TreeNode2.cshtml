@@ -1,0 +1,40 @@
+﻿
+@model WebHAPSAcc01.Models.AccMaster
+
+<tr>
+    @if (@Model.GStatus == "GR")
+    {
+        <td>
+            @Model.AHead
+
+        </td>
+    }
+    else
+    {
+        <td>
+            &nbsp &nbsp &nbsp &nbsp <a style="color:blue;"> @Model.AHead</a>
+
+        </td>
+
+    }
+
+    <td>
+        @Model.Id
+    </td>
+
+</tr>
+
+
+
+@if (Model.Children != null && Model.Children.Count > 0)
+{
+    
+        @foreach (var child in Model.Children)
+        {
+            
+                @Html.Partial("_TreeNode2", child)
+            
+        }
+    
+}
+

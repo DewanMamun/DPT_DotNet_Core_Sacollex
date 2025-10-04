@@ -1,0 +1,122 @@
+﻿@model List<WebHAPSAcc01.Models.InvtMaster>
+
+
+@if ((string)ViewData["Msg"] == "Delete")
+{
+	<div class="alert alert-danger alert-dismissible fade show" role="alert">
+		@* <strong>Success!</strong> Inventory item saved sucessfully!. *@
+		<strong></strong> Inventory item deleted sucessfully.
+		<button onclick="location.href='/Inventory/InventoryItemList'" type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+	</div>
+
+}
+
+
+<br>
+
+
+<div>
+
+	<h3> List of Invt. Item &nbsp &nbsp<a style="font-size:15px;" href="/Inventory/InventoryItem">Add Item</a></h3>
+
+
+	<div class="input-group rounded">
+		<input autofocus onkeyup='searchSname()' id="mySearch" type="search" class="form-control form-control-sm rounded" placeholder="Search" aria-label="Search" aria-describedby="search-addon" />
+	</div>
+
+
+</div>
+
+
+<table class="table table-sm">
+
+	<thead>
+
+		<tr>
+			<th> Edit </th>
+			<th> Delete </th>
+			<th> ID </th>
+			<th> Item Code </th>
+			<th> Item Name </th>
+			<th> UoM </th>
+			<th> Default Group</th>
+			<th> Description</th>
+		</tr>
+
+	</thead>
+
+	<tbody id="myBody">
+
+
+		@foreach (var item in Model)
+		{
+			<tr>
+
+				<td>
+
+					<a class="btn btn-sm" style="background-color:transparent;" href="@Url.Action("InventoryItem", "Inventory", new { @Id= item.Id } )" onclick="return confirm('Are you sure you want to edit?')">
+
+						<i style="color:blue;" class="bi bi-pencil-square"></i>
+
+					</a>
+
+
+				<td>
+
+					<form method="Post" action="DeleteInvItem">
+
+
+						<button style="color:red;" class="btn btn-sm" style="background-color:transparent;" asp-route-Id="@(item.Id)" onclick="return confirm('Are you sure you want to delete?')">
+
+							<i class="bi bi-x-square"></i>
+						</button>
+
+
+					</form>
+
+				</td>
+				<td> @Html.DisplayFor(model => item.Id)</td>
+				<td> @Html.DisplayFor(model => item.ItemCode)</td>
+				<td> @Html.DisplayFor(model => item.ItemName)</td>
+				<td> @Html.DisplayFor(model => item.Unit)</td>
+				<td> @Html.DisplayFor(model => item.ChGroup)</td>
+				<td> @Html.DisplayFor(model => item.ItemDes)</td>
+
+
+			</tr>
+		}
+
+
+
+
+
+	</tbody>
+</table>
+
+
+
+<script>
+
+	function searchSname() {
+		var input, filter, found, table, tr, td, i, j;
+		input = document.getElementById("mySearch");
+		filter = input.value.toUpperCase();
+		table = document.getElementById("myBody");
+		tr = table.getElementsByTagName("tr");
+		for (i = 0; i < tr.length; i++) {
+			td = tr[i].getElementsByTagName("td");
+			for (j = 0; j < td.length; j++) {
+				if (td[j].innerHTML.toUpperCase().indexOf(filter) > -1) {
+					found = true;
+				}
+			}
+			if (found) {
+				tr[i].style.display = "";
+				found = false;
+			} else {
+				tr[i].style.display = "none";
+			}
+		}
+	}
+</script>
+
