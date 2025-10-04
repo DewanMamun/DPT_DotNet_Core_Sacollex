@@ -3435,6 +3435,84 @@ namespace WebHAPSAcc01.Controllers
 
 
 
+        public JsonResult GetControlAccByBusiness(string srName, int busID, string refNo)
+        {
+            var username = HttpContext.Session.GetString("Username");
+
+            var contrlacc = new List<ControlAccModel>();
+
+            if (username == "Admin")
+            {
+                using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+                {
+                    conn.Open();
+
+
+                    SqlCommand cmd = new SqlCommand(@"SELECT DISTINCT TOP (100) PERCENT dbo.TBLSTCAREAALLO.ControlAcc AS AHead, dbo.TBLSTCBUYDETLS7.Bus_ID, dbo.TBLSTCAREAALLO.SrID, dbo.TBLSTC7000253622.SrName
+                                                    FROM         dbo.TBLSTCAREAALLO INNER JOIN
+                                                                          dbo.TBLSTCBUYDETLS7 ON dbo.TBLSTCAREAALLO.ControlAcc = dbo.TBLSTCBUYDETLS7.ControlAC INNER JOIN
+                                                                          dbo.TBLSTC7000253622 ON dbo.TBLSTCAREAALLO.SrID = dbo.TBLSTC7000253622.SrID
+                                                    WHERE     (dbo.TBLSTCAREAALLO.Ref = @RefNo) AND (dbo.TBLSTCBUYDETLS7.Bus_ID = @busID)
+                                                    ORDER BY AHead", conn);
+
+                    cmd.Parameters.AddWithValue("@SrName", srName);
+                    cmd.Parameters.AddWithValue("@busID", busID);
+                    cmd.Parameters.AddWithValue("@RefNo", refNo);
+
+                    SqlDataReader reader = cmd.ExecuteReader();
+                    while (reader.Read())
+                    {
+                        contrlacc.Add(new ControlAccModel
+                        {
+                            AHead = reader["AHead"].ToString(),
+
+
+                        });
+                    }
+
+
+
+                }
+            }
+            else
+            {
+                using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+                {
+                    conn.Open();
+
+
+                    SqlCommand cmd = new SqlCommand(@"SELECT DISTINCT TOP (100) PERCENT dbo.TBLSTCAREAALLO.ControlAcc AS AHead, dbo.TBLSTCBUYDETLS7.Bus_ID, dbo.TBLSTCAREAALLO.SrID, dbo.TBLSTC7000253622.SrName
+                                                    FROM         dbo.TBLSTCAREAALLO INNER JOIN
+                                                                          dbo.TBLSTCBUYDETLS7 ON dbo.TBLSTCAREAALLO.ControlAcc = dbo.TBLSTCBUYDETLS7.ControlAC INNER JOIN
+                                                                          dbo.TBLSTC7000253622 ON dbo.TBLSTCAREAALLO.SrID = dbo.TBLSTC7000253622.SrID
+                                                    WHERE     (dbo.TBLSTCAREAALLO.Ref = @RefNo) AND (dbo.TBLSTCBUYDETLS7.Bus_ID = @BusID) AND (dbo.TBLSTC7000253622.SrName = @SrName)
+                                                    ORDER BY AHead", conn);
+
+                    cmd.Parameters.AddWithValue("@SrName", srName);
+                    cmd.Parameters.AddWithValue("@busID", busID);
+                    cmd.Parameters.AddWithValue("@RefNo", refNo);
+
+                    SqlDataReader reader = cmd.ExecuteReader();
+                    while (reader.Read())
+                    {
+                        contrlacc.Add(new ControlAccModel
+                        {
+                            AHead = reader["AHead"].ToString(),
+
+
+                        });
+                    }
+
+
+
+                }
+            }
+
+
+            return Json(contrlacc);
+        }
+
+
         public List<CustomerLedger> LoadCustomerLedgerReport(string CustID, DateTime fromDate, DateTime toDate)
         {
             List<CustomerLedger> ListOfCustomer = new List<CustomerLedger>();
@@ -3491,7 +3569,7 @@ namespace WebHAPSAcc01.Controllers
 
         [HttpGet("Sales/RepSalesPosition")]
         public IActionResult RepSalesPosition(int businessId, string areaRef,
-                                                  DateTime f_date, DateTime t_date, DateTime comOPDate)
+                                                  DateTime f_date, DateTime t_date, DateTime comOPDate, string controlAcc)
         {
             //**** This code is for session user name carry ****
             var username = HttpContext.Session.GetString("Username");
@@ -3503,12 +3581,22 @@ namespace WebHAPSAcc01.Controllers
             ViewBag.User = username;
 
 
-
+          
 
             var myCom = GetComapnyInfo();
             //var myVch = GetSalesVoucherDetails(Ref);
-            var myCustPos = LoadCustomerPositionReport(businessId, areaRef, f_date, t_date, comOPDate, username);
-            
+            //var myCustPos = LoadCustomerPositionReport(businessId, areaRef, f_date, t_date, comOPDate, username);
+
+            var myCustPos = new List<CustomerPosition>();
+
+            if (controlAcc == null)
+            {
+                myCustPos = LoadCustomerPositionReport(businessId, areaRef, f_date, t_date, comOPDate, username);
+            }
+            else
+            {
+                myCustPos = LoadCustomerPositionReport2(businessId, areaRef, f_date, t_date, comOPDate, username, controlAcc);
+            }
 
 
             SalesOrderModel VchDetails = new SalesOrderModel()
@@ -3588,6 +3676,68 @@ namespace WebHAPSAcc01.Controllers
             return ListOfCustomer;
         }
 
+
+
+        public List<CustomerPosition> LoadCustomerPositionReport2(int businessId, string areaRef,
+                                          DateTime fromDate, DateTime toDate, DateTime comOPDate, string myUser, string controlAcc)
+        {
+            List<CustomerPosition> ListOfCustomer = new List<CustomerPosition>();
+
+
+
+
+
+            using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                using (SqlCommand cmd = new SqlCommand("SPSALE76650356", con))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.Add("@BrID", SqlDbType.Int).Value = 0;
+                    cmd.Parameters.Add("@Bus_ID", SqlDbType.Int).Value = businessId;
+                    cmd.Parameters.Add("@ControlAcc", SqlDbType.NChar).Value = controlAcc;
+                    cmd.Parameters.Add("@Ref", SqlDbType.NChar).Value = areaRef;
+
+                    if (myUser == "Admin")
+                    { cmd.Parameters.Add("@SalesPerson", SqlDbType.NChar).Value = "XX"; }
+                    else
+                    { cmd.Parameters.Add("@SalesPerson", SqlDbType.NChar).Value = myUser; }
+
+                    cmd.Parameters.Add("@YearOpDate", SqlDbType.DateTime).Value = comOPDate;
+                    cmd.Parameters.Add("@OpeningDate", SqlDbType.DateTime).Value = fromDate;
+                    cmd.Parameters.Add("@ClosingDate", SqlDbType.DateTime).Value = toDate;
+
+                    con.Open();
+
+                    using (SqlDataReader rdr = cmd.ExecuteReader())
+                    {
+                        while (rdr.Read())
+                        {
+                            CustomerPosition myCustomer = new CustomerPosition();
+
+                            myCustomer.Bus_ID = rdr["Bus_ID"] != DBNull.Value ? Convert.ToInt32(rdr["Bus_ID"]) : 0;
+                            myCustomer.Bus_Name = rdr["Bus_Name"]?.ToString();
+                            myCustomer.SalesPerson = rdr["SalesPerson"]?.ToString();
+                            myCustomer.SPDesignation = rdr["SPDesignation"]?.ToString();
+                            myCustomer.ZoneName = rdr["ZoneName"]?.ToString();
+                            myCustomer.ControlAcc = rdr["ControlAcc"]?.ToString();
+                            myCustomer.CustID = rdr["CustID"]?.ToString();
+                            myCustomer.CustName = rdr["CustName"]?.ToString();
+
+                            myCustomer.Qty = rdr["Qty"] != DBNull.Value ? Convert.ToSingle(rdr["Qty"]) : 0;
+                            myCustomer.Opening = rdr["Opening"] != DBNull.Value ? Convert.ToSingle(rdr["Opening"]) : 0;
+                            myCustomer.Sales = rdr["Sales"] != DBNull.Value ? Convert.ToSingle(rdr["Sales"]) : 0;
+                            myCustomer.Coll = rdr["Coll"] != DBNull.Value ? Convert.ToSingle(rdr["Coll"]) : 0;
+                            myCustomer.YTD = rdr["YTD"] != DBNull.Value ? Convert.ToSingle(rdr["YTD"]) : 0;
+
+                            ListOfCustomer.Add(myCustomer);
+                        }
+                    }
+                }
+            }
+
+            return ListOfCustomer;
+        }
 
 
         //***************************************************//

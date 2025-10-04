@@ -29,128 +29,232 @@
 
 <br />
 
-<div class="container-md">
-    <div class="col-12 col-lg-5">
-        <div class="card">
-            <div class="card-body">
-                <h6 style="text-align:center; font-weight:bold;" class="mb-0 text-uppercase"><u>CUSTOMER REPORT</u> </h6>
 
 
-                <div hidden class="col-12">
-                    <label class="form-label">Company Oening Date:</label>
-                    <input type="Date" name="comOpDate" id="comOpDate" value="@dateNow" class="form-control form-control-sm">
-                </div>
+<ul class="nav nav-tabs" id="myTab" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="Invoice-tab" data-bs-toggle="tab" data-bs-target="#CustLedger" type="button" role="tab" aria-controls="CustLedger" aria-selected="true">Ledger</button>
+    </li>
 
-                <div autofocus id="Options" class="col-12">
-                    <label class="form-label">Report Options</label>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="SalesOrderAdd-tab" data-bs-toggle="tab" data-bs-target="#CustPosition" type="button" role="tab" aria-controls="CustPosition" aria-selected="false"> Position</button>
+    </li>
+  
+</ul>
 
-                    <select required name="myOption" id="myOption" class="form-select form-select-sm">
-                        <option value="">--Select Report--</option>
-                        <option value="Customer Ledger">Customer Ledger</option>
-                        <option value="Customer Position">Customer Position</option>
-                    </select>
 
-                </div>
+<div class="tab-content" id="myTabContent">
 
-                <div id="divProduct" class="col-12">
-                    <label class="form-label">Product:</label>
-                    <select  name="Product" id="Product" class="form-select form-select-sm" required>
+    <div class="tab-pane fade show active" id="CustLedger" role="tabpanel" aria-labelledby="CustLedger-tab">
 
-                        <option value="">-- Select Product --</option>
-                        @foreach (var item in Model.Product)
+        @* This is the content for the Customer Ledger. *@
 
-                        {
-                            <option value="@item.ProductName"> @item.ProductName </option>
 
-                            @*  <option value="@item.Bus_ID" data-name="@item.ProductName">
+        <div class="container-md">
+            <div class="col-12 col-lg-5">
+                <div class="card">
+                    <div class="card-body">
+                        <h6 style="text-align:center; font-weight:bold;" class="mb-0 text-uppercase"><u>CUSTOMER LEDGER</u> </h6>
+
+
+                        <div id="divProduct" class="col-12">
+                            <label class="form-label">Product:</label>
+                            <select name="Product" id="Product" class="form-select form-select-sm" required>
+
+                                <option value="">-- Select Product --</option>
+                                @foreach (var item in Model.Product)
+
+                                {
+                                    <option value="@item.ProductName"> @item.ProductName </option>
+
+                                    @*  <option value="@item.Bus_ID" data-name="@item.ProductName">
                                 @item.ProductName
                             </option> *@
-                        }
+                                }
 
-                    </select>
+                            </select>
 
-                </div>
+                        </div>
 
-                <div id="divBusiness" class="col-12">
-                    <label class="form-label">Business:</label>
-                    <select name="myBusiness" id="myBusiness" class="form-select form-select-sm" required>
+                     
 
-                        <option value="">-- Select Business --</option>
-                        @foreach (var item in Model.myLineOfBusiness)
+                        <div class="col-12">
+                            <label class="form-label">Area/Zone Ref:</label>
+                            <select required name="areaZone" id="areaZone" class="form-select form-select-sm">
 
-                        {
-                            <option value="@item.Bus_ID"> @item.Bus_Name </option> 
-
-                              
-                            
-                        }
-
-                    </select>
-
-                </div>
-
-              
-
-               
-
-                <div class="col-12">
-                    <label class="form-label">Area/Zone Ref:</label>
-                    <select  required name="areaZone" id="areaZone" class="form-select form-select-sm">
-
-                        <option value="">--Select Area Ref--</option>
-
-                       
-                    </select>
-                </div>
-
-              
-
-               
-
-                <div id="Customer" class="col-12">
-                    <label class="form-label">Customer</label>
-
-                    <input autocomplete="off" disabled name="CustName" id="CustName" type="text" placeholder="Enter a customer name ..." class="form-control form-control-sm">
+                                <option value="">--Select Area Ref--</option>
 
 
-                </div>
-
-                <div class="col-12">
-                    <label class="form-label">Date Range</label>
-                    <select name="date_range" id="date_range" class="form-select form-select-sm">
-                        <option value="Customs">Customs</option>
-                        <option value="Yearly">Yearly</option>
-                        <option value="Current Month">Current Month</option>
-                        <option value="Previous Month">Previous Month</option>
-                    </select>
-                </div>
-
-                <div class="col-12">
-                    <td>Form: </td>
-                    <td><input type="date" value="@DateTime.Now.ToString("yyyy-MM-dd")" class="form-control form-control-sm" name="myOpDate" id="myOpDate" required></td>
-                </div>
-
-                <div class="col-12">
-                    <td>To: </td>
-                    <td><input type="date" value="@DateTime.Now.ToString("yyyy-MM-dd")" class="form-control form-control-sm" name="myClDate" id="myClDate" required></td>
-                </div>
+                            </select>
+                        </div>
 
 
-                <br>
 
-                <div class="col-12">
-                    <div class="d-grid">
-                        <button href="" onclick=openPage() type="submit" class="btn btn-primary">Preview</button>
+
+
+                        <div id="Customer" class="col-12">
+                            <label class="form-label">Customer</label>
+
+                            <input autocomplete="off"  name="CustName" id="CustName" type="text" placeholder="Enter a customer name ..." class="form-control form-control-sm">
+
+
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label">Date Range</label>
+                            <select name="date_range" id="date_range" class="form-select form-select-sm">
+                                <option value="Customs">Customs</option>
+                                <option value="Yearly">Yearly</option>
+                                <option value="Current Month">Current Month</option>
+                                <option value="Previous Month">Previous Month</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <td>Form: </td>
+                            <td><input type="date" value="@DateTime.Now.ToString("yyyy-MM-dd")" class="form-control form-control-sm" name="myOpDate" id="myOpDate" required></td>
+                        </div>
+
+                        <div class="col-12">
+                            <td>To: </td>
+                            <td><input type="date" value="@DateTime.Now.ToString("yyyy-MM-dd")" class="form-control form-control-sm" name="myClDate" id="myClDate" required></td>
+                        </div>
+
+
+                        <br>
+
+                        <div class="col-12">
+                            <div class="d-grid">
+                                <button href="" onclick=openPageCustLedger() type="submit" class="btn btn-primary">Preview</button>
+                            </div>
+                        </div>
+
+                        <br>
+
+
                     </div>
                 </div>
-
-                <br>
-
-
             </div>
         </div>
+
+
+
+
     </div>
+
+
+
+
+    <div class="tab-pane fade" id="CustPosition" role="tabpanel" aria-labelledby="CustPosition-tab">
+        @* This is the content for the Customer Position. *@
+
+        <div class="container-md">
+            <div class="col-12 col-lg-5">
+                <div class="card">
+                    <div class="card-body">
+                        <h6 style="text-align:center; font-weight:bold;" class="mb-0 text-uppercase"><u>CUSTOMER POSITION</u> </h6>
+
+
+                        <div hidden class="col-12">
+                            <label class="form-label">Company Opening Date:</label>
+                            <input type="Date" name="comOpDate" id="comOpDate" value="@dateNow" class="form-control form-control-sm">
+                        </div>
+
+                     
+
+                        <div id="divBusiness" class="col-12">
+                            <label class="form-label">Business:</label>
+                            <select name="myBusiness" id="myBusiness" class="form-select form-select-sm" required>
+
+                                <option value="">-- Select Business --</option>
+                                @foreach (var item in Model.myLineOfBusiness)
+
+                                {
+                                    <option value="@item.Bus_ID"> @item.Bus_Name </option>
+
+
+
+                                }
+
+                            </select>
+
+                        </div>
+
+
+                        <div class="col-12">
+                            <label class="form-label">Area/Zone Ref:</label>
+                            <select required name="areaZone2" id="areaZone2" class="form-select form-select-sm">
+
+                                <option value="">--Select Area Ref--</option>
+
+
+                            </select>
+                        </div>
+
+
+                        <div class="col-12">
+                            <label class="form-label">Control A/c:</label>
+                            @* <select name="ControlAcc" id="ControlAcc" class="form-select form-select-sm" required> *@
+                            <input autocomplete="off" name="ControlAcc" id="ControlAcc" type="text" placeholder="Select a control A/C ..." class="form-control form-control-sm">
+                            </select>
+
+                        </div>
+
+
+                        <div class="col-12">
+                            <label class="form-label">Date Range</label>
+                            <select name="date_range2" id="date_range2" class="form-select form-select-sm">
+                                <option value="Customs">Customs</option>
+                                <option value="Yearly">Yearly</option>
+                                <option value="Current Month">Current Month</option>
+                                <option value="Previous Month">Previous Month</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <td>Form: </td>
+                            <td><input type="date" value="@DateTime.Now.ToString("yyyy-MM-dd")" class="form-control form-control-sm" name="myOpDate2" id="myOpDate2" required></td>
+                        </div>
+
+                        <div class="col-12">
+                            <td>To: </td>
+                            <td><input type="date" value="@DateTime.Now.ToString("yyyy-MM-dd")" class="form-control form-control-sm" name="myClDate2" id="myClDate2" required></td>
+                        </div>
+
+
+                        <br>
+
+                        <div class="col-12">
+                            <div class="d-grid">
+                                <button href="" onclick=openPageCustPosition() type="submit" class="btn btn-primary">Preview</button>
+                            </div>
+                        </div>
+
+                        <br>
+
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+
+
+    </div>
+
+
+
+
 </div>
+
+
+
+
+
+
+
+
 
 <div>  <input hidden type="text" id="op_date" name="op_date" value="@Model.myCompany[0].OpDate.ToString("yyyy-MM-dd")"></div>
 <div> <input hidden type="text" id="cl_date" name="cl_date" value="@Model.myCompany[0].ClDate.ToString("yyyy-MM-dd")"></div>
@@ -165,7 +269,7 @@
 <script>
     $(document).ready(function () {
        
-        $("#divBusiness").hide();  // hide div on load
+        //$("#divBusiness").hide();  // hide div on load
     });
 </script>
 
@@ -201,7 +305,38 @@
 
     });
 
-    function openPage() {
+
+     document.getElementById('date_range2').addEventListener('change', function () {
+
+        //alert(this.value);
+
+        if (this.value == "Yearly") {
+            document.getElementById("myOpDate2").value = document.getElementById("op_date").value;
+            document.getElementById("myClDate2").value = document.getElementById("cl_date").value;
+
+        }
+
+        if (this.value == "Current Month") {
+
+            document.getElementById("myOpDate2").value = document.getElementById("op_date_m").value;
+            document.getElementById("myClDate2").value = document.getElementById("cl_date_m").value;
+
+        }
+
+        if (this.value == "Previous Month") {
+
+            document.getElementById("myOpDate2").value = document.getElementById("op_date_pm").value;
+            document.getElementById("myClDate2").value = document.getElementById("cl_date_pm").value;
+
+        }
+
+
+
+    });
+
+
+
+    function openPageCustLedger() {
 
 
         //****** Check before reporting ****/
@@ -226,26 +361,15 @@
             return false; // prevent submission
         }
 
-        var myoptionElement = document.getElementById("myOption");
-        var myoption = myoptionElement.value;
+     
 
-        if (myoption === "") {
-            alert("Please select a option.");
-            myoptionElement.focus(); // move cursor back to the select
-            return false; // prevent submission
-        }
+        //******* Report-Customer Ledger*******/
 
-
-
-    
-
-        //******* Report-1*******/
-
-        var option = document.getElementById('myOption').value;
+        //var option = document.getElementById('myOption').value;
         var customer = document.getElementById('CustName').value;
         var custID = customer.split("-")[0];
 
-        if (option === 'Customer Ledger' && (!customer || customer.trim() === "")) {
+        if ( (!customer || customer.trim() === "")) {
             alert("Please select a customer.");
             return;
         }
@@ -254,49 +378,95 @@
         var myTo_Date = document.getElementById('myClDate').value;
 
 
-        if (option === 'Customer Ledger') {
-            var page = 'RepSalesLedger?f_date=' + encodeURIComponent(myFr_Date) +
-                '&t_date=' + encodeURIComponent(myTo_Date) +
-                '&CustID=' + encodeURIComponent(custID);
+        var page = 'RepSalesLedger?f_date=' + encodeURIComponent(myFr_Date) +
+            '&t_date=' + encodeURIComponent(myTo_Date) +
+            '&CustID=' + encodeURIComponent(custID);
 
-            var myWindow = window.open(page, '_blank');
-            if (myWindow) {
-                myWindow.focus();
-            }
+        var myWindow = window.open(page, '_blank');
+        if (myWindow) {
+            myWindow.focus();
+        }
+      
+
+
+    }
+
+
+
+
+    function openPageCustPosition() {
+
+
+        //****** Check before reporting ****/
+
+        var productElement = document.getElementById("Product");
+        var product = productElement.value;
+
+        // check if value is empty AND element is visible
+        if (product === "" && productElement.offsetParent !== null) {
+            alert("Please select a product.");
+            productElement.focus(); // move cursor back to the select
+            return false; // prevent submission
         }
 
 
+        var areazoneElement = document.getElementById("areaZone2");
+        var areazone = areazoneElement.value;
 
-        //******* Report-2*******/
-      
+        if (areazone === "") {
+            alert("Please select a Area/Zone.");
+            areazoneElement.focus(); // move cursor back to the select
+            return false; // prevent submission
+        }
+
+         
+        
+
+
+        var controlaccElement = document.getElementById("ControlAcc");
+        var controlacc = controlaccElement.value;
+
+
+
+        var myFr_Date2 = document.getElementById('myOpDate2').value;
+        var myTo_Date2 = document.getElementById('myClDate2').value;
+
+        //******* Report-Customer Position*******/
+
 
         var myComOpDate = document.getElementById('comOpDate').value;
         var myBusID = document.getElementById('myBusiness').value;
 
-        if (option === 'Customer Position') {
-            var page = 'RepSalesPosition?f_date=' + encodeURIComponent(myFr_Date) +
-                '&t_date=' + encodeURIComponent(myTo_Date) +
-                '&comOPDate=' + encodeURIComponent(myComOpDate) +
-                '&businessId=' + encodeURIComponent(myBusID) +
-                '&areaRef=' + encodeURIComponent(areazone);
 
-            var myWindow = window.open(page, '_blank');
-            if (myWindow) {
-                myWindow.focus();
-            }
+        var page = 'RepSalesPosition?f_date=' + encodeURIComponent(myFr_Date2) +
+            '&t_date=' + encodeURIComponent(myTo_Date2) +
+            '&comOPDate=' + encodeURIComponent(myComOpDate) +
+            '&businessId=' + encodeURIComponent(myBusID) +
+            '&controlAcc=' + encodeURIComponent(controlacc) +
+            '&areaRef=' + encodeURIComponent(areazone);
+
+        var myWindow = window.open(page, '_blank');
+        if (myWindow) {
+            myWindow.focus();
         }
+
 
 
 
 
     }
 
+
+
+
+
+
     
       $("#myBusiness").change(function () {
         var business = $.trim($(this).val());
 
         $("#CustName").val("");
-        $("#areaZone").empty().append('<option value="">--Select Area Ref--</option>');
+        $("#areaZone2").empty().append('<option value="">--Select Area Ref--</option>');
         //$("#BusID").val(""); // clear Business ID
 
         if (business) {
@@ -304,7 +474,7 @@
             $.getJSON('/Sales/GetAreaZoneRef2', function (data) {
                 if (data && data.length > 0) {
                     $.each(data, function (i, item) {
-                        $("#areaZone").append(
+                        $("#areaZone2").append(
                             '<option value="' + item.areaRef + '">' + item.areaRef + '</option>'
                         );
                     });
@@ -388,21 +558,68 @@
     });
 
 
-    $("#myOption").change(function () {
-        var option = $(this).val();
-        $("#CustName").val(""); // clear textbox
+    // $("#myOption").change(function () {
+    //     var option = $(this).val();
+    //     $("#CustName").val(""); // clear textbox
 
-        if (option === "Customer Ledger") {
-              $("#divBusiness").hide();  // hide div
-              $("#divProduct").show();
-              $("#CustName").prop("disabled", false); // enable
-        } else {
-              $("#divBusiness").show();  // hide div
-              $("#divProduct").hide();
-              $("#CustName").prop("disabled", true);  // disable
+    //     if (option === "Customer Ledger") {
+    //           $("#divBusiness").hide();  // hide div
+    //           $("#divProduct").show();
+    //           $("#CustName").prop("disabled", false); // enable
+    //     } else {
+    //           $("#divBusiness").show();  // hide div
+    //           $("#divProduct").hide();
+    //           $("#CustName").prop("disabled", true);  // disable
             
+    //     }
+    // });
+
+
+
+      $("#areaZone2").change(function () {
+
+        var userName = "@ViewBag.User";
+        var areaRef = $(this).val();
+        var BusID = $("#myBusiness").val();
+
+        // Clear text input when dropdown changes
+
+
+        $("#CustName").empty();
+        $("#CustContact").val("");
+        $("#CustAddress").val("");
+
+
+
+        if (areaRef) {
+            $.ajax({
+                url: '/Sales/GetControlAccByBusiness',
+                type: 'GET',
+                data: { srName: userName, busID: BusID, refNo: areaRef },
+                success: function (data) {
+
+                    var availableTags = [];
+
+                    // data should be JSON array from controller
+                    $.each(data, function (i, item) {
+                        availableTags.push(item.aHead);
+                    });
+
+                    $("#ControlAcc").autocomplete({
+                        source: availableTags,
+                        minlength: 1,
+                        change: function (event, ui) {
+                            if (!ui.item) {
+                                event.currentTarget.value = '';
+                                event.currentTarget.focus();
+                            }
+                        }
+                    });
+                }
+            });
         }
     });
+
 
 
 
