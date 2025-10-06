@@ -11,7 +11,483 @@
 
 
 
-<h4> Tour Expenses is under construction </h4>
+
+<br />
+
+<h4> Tour Expenditure &nbsp &nbsp
+    <button type="button" class="btn btn-link" data-bs-toggle="modal" data-bs-target="#Modal_01">
+        Tour ID
+    </button>
+    &nbsp
+
+    <button type="button" class="btn btn-link">
+
+        List of Expenditure
+
+    </button>
+   @*  <a style="font-size:15px;" href="#"> List of Expenditure</a>    *@
+</h4>
 
 
 
+
+<!-------Modal Form 01 : Supplier Setup ------------------>
+<div class="modal" tabindex="-1" id="Modal_01">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Tour ID</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+
+                <label class="form-label"> Tour ID : </label>
+                <input readonly type="text" name="Sup_Contact" id="Sup_Contact" value="" maxlength="50" class="form-control form-control-sm">
+
+
+                <label class="form-label"> Status : </label>
+                <select autofocus name="sup_Name" id="sup_Name" class="form-select form-select-sm" required>
+
+                    <option value="Active"> Active </option>
+                    <option value="Close"> Close </option>
+
+                </select>
+
+            </div>
+            <div class="modal-footer">
+                <button type="button" data-bs-dismiss="modal" class="btn btn-primary btn btn-sm">Create</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@* Div-01 Header *@
+
+<div class="container p-3 mb-2 " id="div-01">
+
+
+    <div class="row mb-2">
+       
+        <select required name="tourID" id="tourID" class="form-select form-select-sm">
+
+            <option value="">--Select Tour ID--</option>
+
+          
+        </select>
+    </div>
+
+
+    <div class="row">
+        
+        <select required name="expType" id="expType" class="form-select form-select-sm">
+
+            <option value="">--Select Expenses Type--</option>
+            
+            <option value="Traveling"> Traveling </option>
+            <option value="Fooding"> Fooding </option>
+            <option value="Accomodation"> Accomodation </option>
+            <option value="Allowances"> Allowances </option>
+            <option value="Other Expenses"> Other Expenses </option>
+
+        </select>
+    </div>
+
+</div>
+
+
+
+
+
+
+@* Div-02 Traveling *@
+
+<div class="container border rounded p-3" id="div-02">
+
+    <div class="col-12">
+        <label class="form-label">Date:</label>
+        <input type="Date" name="trnDate" id="trnDate" value="@dateNow" class="form-control form-control-sm" required>
+    </div>
+
+
+    <div class="col-12">
+
+        <label class="form-label">Mode of transport:</label>
+
+        <select required name="expType" id="expType" class="form-select form-select-sm">
+
+            <option value="Rickshaw"> Rickshaw </option>
+            <option value="CNG"> CNG </option>
+            <option value="Uber/Pathao"> Uber/Pathao </option>
+            <option value="Two-Wheeler"> Two-Wheeler</option>
+            <option value="EV/ER"> EV/ER </option>
+            <option value="Bus-AC"> Bus-AC </option>
+            <option value="Bus-Non-AC"> Bus-Non-AC </option>
+            <option value="Train"> Train </option>
+            <option value="Train"> Car-Own </option>
+            <option value="Train"> Car-Rented </option>
+            <option value="Launch/steamer"> Launch/Steamer </option>
+            <option value="Air"> Air </option>
+
+        </select>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">From:</label>
+        <input placeholder="Enter place of start..." name="ControlAcc" id="ControlAcc" type="text" class="form-control form-control-sm">
+
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">To:</label>
+        <input placeholder="Enter place of end..." name="ControlAcc" id="ControlAcc" type="text" class="form-control form-control-sm">
+
+    </div>
+
+  
+
+    <div class="col-12 mb-2">
+        <label class="form-label">Transport fair:</label>
+        <input id="collAmt" name="collAmt" type="number" class="form-control form-control-sm" maxlength="50" required>
+
+        <input type="file" name="file" id="fileInput" accept="image/*" required />
+
+        <!-- Preview Image -->
+        <img id="previewImg" src="#" alt="Image Preview"
+             style="display:none;max-width:300px;border:1px solid #ccc;margin-top:10px;" />
+
+
+        <!-- Clear Button -->
+        <button class="btn btn-link" type="button" id="clearBtn" style="display:none;">Clear Image</button>
+
+    </div>
+
+    <div class="col-12 mb-3">
+
+        <input placeholder="Enter notes..." id="myNote" name="myNote" type="text" class="form-control form-control-sm" maxlength="200" asp-for="myFCVoucherDetails[0].Notes">
+    </div>
+
+
+    <button type="submit" class="btn btn-primary">Submit</button>
+
+
+</div>
+
+
+
+
+
+
+@* Div-03 Fooding *@
+
+<div class="container border rounded p-3" id="div-03">
+
+    <div class="col-12">
+        <label class="form-label">Date:</label>
+        <input type="Date" name="trnDate" id="trnDate" value="@dateNow" class="form-control form-control-sm" required>
+    </div>
+
+
+    <div class="col-12">
+
+        <label class="form-label">Meal Type:</label>
+
+        <select required name="expType" id="expType" class="form-select form-select-sm">
+
+            <option value="breakfast">Breakfast</option>
+            <option value="lunch">Lunch</option>
+            <option value="dinner">Dinner</option>
+
+        </select>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Meal Description:</label>
+        <input placeholder="Enter place of start..." name="ControlAcc" id="ControlAcc" type="text" class="form-control form-control-sm">
+
+    </div>
+
+   
+
+    <div class="col-12 mb-2">
+        <label class="form-label">Meal Price:</label>
+        <input id="collAmt" name="collAmt" type="number" class="form-control form-control-sm" maxlength="50" required>
+
+        <input type="file" name="file" id="fileInput" accept="image/*" required />
+
+        <!-- Preview Image -->
+        <img id="previewImg" src="#" alt="Image Preview"
+             style="display:none;max-width:300px;border:1px solid #ccc;margin-top:10px;" />
+
+
+        <!-- Clear Button -->
+        <button class="btn btn-link" type="button" id="clearBtn" style="display:none;">Clear Image</button>
+
+    </div>
+
+    <div class="col-12 mb-3">
+
+        <input placeholder="Enter notes..." id="myNote" name="myNote" type="text" class="form-control form-control-sm" maxlength="200" asp-for="myFCVoucherDetails[0].Notes">
+    </div>
+
+
+    <button type="submit" class="btn btn-primary">Submit</button>
+
+
+</div>
+
+
+
+
+
+@* Div-04 Accomodation *@
+
+<div class="container border rounded p-3" id="div-04">
+
+    <div class="col-12">
+        <label class="form-label">Date:</label>
+        <input type="Date" name="trnDate" id="trnDate" value="@dateNow" class="form-control form-control-sm" required>
+    </div>
+
+
+    <div class="col-12">
+
+        <label class="form-label">Accomodation type:</label>
+
+        <select required name="expType" id="expType" class="form-select form-select-sm">
+
+            <option value="Accomodation"> Hotel </option>
+            <option value="Traveling"> Motel </option>
+            <option value="Fooding"> Guest House </option>
+
+
+        </select>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Name of accomodation:</label>
+        <input placeholder="Enter hotel/motel/guesthouse name..." name="ControlAcc" id="ControlAcc" type="text" class="form-control form-control-sm">
+
+    </div>
+
+
+    <div class="col-12">
+        <label class="form-label">Check-in date:</label>
+        <input type="Date" name="trnDate" id="trnDate" value="@dateNow" class="form-control form-control-sm" required>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Check-out date:</label>
+        <input type="Date" name="trnDate" id="trnDate" value="@dateNow" class="form-control form-control-sm" required>
+    </div>
+
+
+    <div class="col-12 mb-2">
+        <label class="form-label">Hotel fair:</label>
+        <input id="collAmt" name="collAmt" type="number" class="form-control form-control-sm" maxlength="50" required>
+
+        <input type="file" name="file" id="fileInput" accept="image/*" required />
+
+        <!-- Preview Image -->
+        <img id="previewImg" src="#" alt="Image Preview"
+             style="display:none;max-width:300px;border:1px solid #ccc;margin-top:10px;" />
+
+
+        <!-- Clear Button -->
+        <button class="btn btn-link" type="button" id="clearBtn" style="display:none;">Clear Image</button>
+
+    </div>
+
+    <div class="col-12 mb-3">
+
+        <input placeholder="Enter notes..." id="myNote" name="myNote" type="text" class="form-control form-control-sm" maxlength="200" asp-for="myFCVoucherDetails[0].Notes">
+    </div>
+
+
+    <button type="submit" class="btn btn-primary">Submit</button>
+
+
+</div>
+
+
+
+@* Div-05 Daily Allowance *@
+<div class="container border rounded p-3" id="div-05">
+
+    <div class="col-12">
+        <label class="form-label">Date:</label>
+        <input type="date" name="trnDate05" id="trnDate05" value="@dateNow" class="form-control form-control-sm" required>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Allowance Type:</label>
+        <select required name="dailyAllowance" id="dailyAllowance" class="form-select form-select-sm">
+            <option value="Daily Allowance">Daily Allowance</option>
+        </select>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">From date:</label>
+        <input type="date" name="frmDate" id="frmDate" class="form-control form-control-sm" required>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">To date:</label>
+        <input type="date" name="toDate" id="toDate" class="form-control form-control-sm" required>
+        <small id="dateError" class="text-danger" style="display:none;">⚠️ To Date cannot be earlier than From Date.</small>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Number in Days:</label>
+        <input type="number" name="numDays" id="numDays" class="form-control form-control-sm" readonly>
+    </div>
+
+    <div class="col-12 mb-2">
+        <label class="form-label">Rate:</label>
+        <select required name="allRate" id="allRate" class="form-select form-select-sm">
+            <option value="500">500</option>
+            <option value="400">400</option>
+        </select>
+    </div>
+
+    <div class="col-12 mb-2">
+        <label class="form-label">Total Allowances:</label>
+        <input id="totalAll" name="totalAll" type="number" class="form-control form-control-sm" readonly>
+    </div>
+
+    <div class="col-12 mb-3">
+        <input placeholder="Enter notes..." id="myNote05" name="myNote05" type="text" class="form-control form-control-sm" maxlength="200">
+    </div>
+
+    <button type="submit" class="btn btn-primary">Submit</button>
+
+</div>
+
+
+
+@* Div-06 Other Expenses *@
+<div class="container border rounded p-3" id="div-06">
+
+    <div class="col-12">
+        <label class="form-label">Date:</label>
+        <input type="date" name="trnDate06" id="trnDate06" value="@dateNow" class="form-control form-control-sm" required>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Allowance Type:</label>
+        <select required name="dailyAllowance" id="dailyAllowance" class="form-select form-select-sm">
+            <option value="Daily Allowance">Related with Dealer</option>
+            <option value="Daily Allowance">Related with Guest</option>
+        </select>
+    </div>
+
+  
+    <div class="col-12 mb-2">
+        <label class="form-label">Expenses:</label>
+        <input id="totalAll" name="totalAll" type="number" class="form-control form-control-sm" readonly>
+    </div>
+
+    <div class="col-12 mb-3">
+        <input placeholder="Enter notes..." id="myNote06" name="myNote06" type="text" class="form-control form-control-sm" maxlength="200">
+    </div>
+
+    <button type="submit" class="btn btn-primary">Submit</button>
+
+</div>
+
+
+
+
+<script>
+    const frmDate = document.getElementById('frmDate');
+    const toDate = document.getElementById('toDate');
+    const numDays = document.getElementById('numDays');
+    const rate = document.getElementById('allRate');
+    const totalAll = document.getElementById('totalAll');
+    const dateError = document.getElementById('dateError');
+
+    function calculateAllowance() {
+        const from = new Date(frmDate.value);
+        const to = new Date(toDate.value);
+        const dailyRate = parseFloat(rate.value) || 0;
+
+        // Hide error by default
+        dateError.style.display = 'none';
+        toDate.classList.remove('is-invalid');
+
+        // Validate date range
+        if (frmDate.value && toDate.value && to < from) {
+            dateError.style.display = 'inline';
+            toDate.classList.add('is-invalid');
+            numDays.value = '';
+            totalAll.value = '';
+            return; // stop calculation
+        }
+
+        // Only calculate if both dates are valid
+        if (frmDate.value && toDate.value && to >= from) {
+            const diffTime = to.getTime() - from.getTime();
+            const days = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+            numDays.value = days;
+            totalAll.value = (days * dailyRate).toFixed(2);
+        } else {
+            numDays.value = '';
+            totalAll.value = '';
+        }
+    }
+
+    // Recalculate or validate when dates or rate change
+    frmDate.addEventListener('change', calculateAllowance);
+    toDate.addEventListener('change', calculateAllowance);
+    rate.addEventListener('change', calculateAllowance);
+</script>
+
+
+
+
+<script>
+
+    // Wait for the page to fully load
+    document.addEventListener('DOMContentLoaded', function () {
+
+        const selector = document.getElementById('expType');
+        const Traveling = document.getElementById('div-02');
+        const fooding = document.getElementById('div-03');
+        const accomodation = document.getElementById('div-04');
+        const allowance = document.getElementById('div-05');
+        const otherExp = document.getElementById('div-06');
+
+        // Hide both divs on page load (optional if already hidden via style)
+        accomodation.style.display = 'none';
+        Traveling.style.display = 'none';
+        fooding.style.display = 'none';
+        allowance.style.display = 'none';
+        otherExp.style.display = 'none';
+
+        // When user changes selection
+        selector.addEventListener('change', function () {
+            // Hide both first
+            accomodation.style.display = 'none';
+            Traveling.style.display = 'none';
+            fooding.style.display = 'none';
+            allowance.style.display = 'none';
+            otherExp.style.display = 'none';
+
+            // Show one based on selection
+            if (this.value === 'Accomodation') {
+                accomodation.style.display = 'block';
+            } else if (this.value === 'Traveling') {
+                Traveling.style.display = 'block';
+            } else if (this.value === 'Fooding') {
+                fooding.style.display = 'block';
+            } else if (this.value === 'Allowances') {
+                allowance.style.display = 'block';
+            }else if (this.value === 'Other Expenses') {
+                otherExp.style.display = 'block';
+            }
+        });
+    });
+
+
+
+</script>

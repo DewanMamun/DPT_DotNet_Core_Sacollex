@@ -90,25 +90,24 @@ namespace WebHAPSAcc01.Data
         public List<RepeatTask> GetRepaetTaskItem( string UserName)
         {
 
-            var foundUserName = FindUserName(UserName);
+            //var foundUserName = FindUserName(UserName);
+
+            var userLevel = FindUserLevel(UserName);
 
             var taskItems = new List<RepeatTask >();
 
 
 
-            if (!string.IsNullOrEmpty(foundUserName))
+            if (!string.IsNullOrEmpty(userLevel))
             {
-
-                var CommonUser = "Sales";
 
                 using (var connection = new SqlConnection(_connectionString))
                 {
-                    var command = new SqlCommand(@"
-                SELECT TDate, ItemName, PrId, GRType, Pages, Controller, UserName
-                FROM dbo.RepeatTask
-                WHERE UserName = @UserName", connection);
+                    var command = new SqlCommand(@"SELECT TDate, ItemName, PrId, GRType, Pages, Controller, UserName, UserLevel
+                                                FROM dbo.RepeatTask
+                                                WHERE UserLevel = @UserLevel", connection);
 
-                    command.Parameters.AddWithValue("@UserName", CommonUser);
+                    command.Parameters.AddWithValue("@UserLevel", userLevel);
 
                     connection.Open();
 
@@ -130,42 +129,7 @@ namespace WebHAPSAcc01.Data
                     }
                 }
             }
-            else
-            {
-                var CommonUser = "Admin";
-
-                using (var connection = new SqlConnection(_connectionString))
-                {
-                    var command = new SqlCommand(@"
-                SELECT TDate, ItemName, PrId, GRType, Pages, Controller, UserName
-                FROM dbo.RepeatTask
-                WHERE UserName = @UserName", connection);
-
-                    command.Parameters.AddWithValue("@UserName", CommonUser);
-
-                    connection.Open();
-
-                    using (var reader = command.ExecuteReader())
-                    {
-                        while (reader.Read())
-                        {
-                            taskItems.Add(new RepeatTask
-                            {
-                                TDate = reader.GetDateTime(0),
-                                ItemName = reader.GetString(1),
-                                PrId = reader.GetInt32(2),
-                                GRType = reader.GetString(3),
-                                Pages = reader.GetString(4),
-                                Controller = reader.GetString(5),
-                                UserName = reader.GetString(6) // include if RepeatTask has this property
-                            });
-                        }
-                    }
-                }
-
-            }
-
-           
+            
 
             return taskItems;
         }
@@ -197,6 +161,37 @@ namespace WebHAPSAcc01.Data
 
             return UserName;
         }
+
+
+        public string FindUserLevel(string myUser)
+        {
+            string UserLevel = "";
+
+            using (var conn = new SqlConnection(_connectionString))
+            {
+                conn.Open();
+
+                string query = @"SELECT     UserLevel
+                                FROM         dbo.TBLCOM110070300
+                                WHERE     (UserName = @myUser)";
+
+                using (SqlCommand cmd = new SqlCommand(query, conn))
+                {
+                    cmd.Parameters.AddWithValue("@myUser", myUser);
+
+                    object result = cmd.ExecuteScalar();
+
+                    if (result != DBNull.Value && result != null)
+                    {
+                        UserLevel = Convert.ToString(result);
+                    }
+                }
+            }
+
+            return UserLevel;
+        }
+
+
 
 
     }

@@ -27,7 +27,8 @@ namespace WebHAPSAcc01.Models
         public string GRType { get; set; }     
         public string Pages { get; set; }      
         public string Controller { get; set; } 
-        public string UserName { get; set; }   
+        public string UserName { get; set; }
+        public string UserLevel { get; set; }
     }
 
 

@@ -3236,6 +3236,72 @@ namespace WebHAPSAcc01.Controllers
 
 
 
+        //private string create_ref_tour_expenses(DateTime trnDate)
+        //{
+
+        //    var myYear = "";
+        //    var myMonth = "";
+        //    var myRef = "";
+           
+
+
+        //    if (trnDate != null)
+        //    {
+                
+        //        myYear = $"{trnDate:yyyy}";
+        //        myMonth = $"{trnDate:MM}";
+        //        myRef = "Tour-" + myYear + "/" + myMonth + "-";
+        //    }
+
+        //    using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+        //    {
+        //        con.Open();
+
+        //        using (SqlCommand command = new SqlCommand("SELECT MAX(Ref) AS Ref FROM  dbo.TBLSTC7000253755  WHERE Ref LIKE '%' + @Ref + '%'", con))
+        //        {
+        //            command.Parameters.AddWithValue("@Ref", myRef);
+
+        //            SqlDataReader reader = command.ExecuteReader();
+
+        //            while (reader.Read())
+        //            {
+        //                if (!reader.IsDBNull(0))
+        //                {
+        //                    //accID = reader.GetInt32(0);
+        //                    myDBRef = reader.GetString(0);
+        //                }
+
+
+        //            }
+
+        //        }
+
+        //        con.Close();
+
+        //    }
+
+
+        //    if (string.IsNullOrEmpty(myDBRef))
+        //    {
+        //        myRef_SO = myRef + "000";
+        //    }
+        //    else
+        //    {
+        //        myRef_SO = myDBRef;
+        //    }
+
+
+        //    return Incr(myRef_SO, 1);
+
+        //}
+
+
+
+
+
+
+
+
         //***************************************************//
         //******* 10- Sales Report Filter ********//
         //***************************************************//
@@ -3765,23 +3831,86 @@ namespace WebHAPSAcc01.Controllers
         }
 
 
+        //***************************************************//
+        //******* 13- Tour Confirmation ********//
+        //***************************************************//
+
+
+
+
+        [HttpGet("Sales/TourConfirmation")]
+        public IActionResult TourConfirmation()
+        {
+            //**** This code is for session user name carry ****
+            var username = HttpContext.Session.GetString("Username");
+            if (string.IsNullOrEmpty(username))
+            {
+                return RedirectToAction("Login"); // Redirect if not logged in
+            }
+
+            ViewBag.User = username;
+
+
+
+            return View();
+        }
+
+
+        //***************************************************//
+        //******* 14- Tour Authorization ********//
+        //***************************************************//
+
+
+
+
+        [HttpGet("Sales/TourAuthorization")]
+        public IActionResult TourAuthorization()
+        {
+            //**** This code is for session user name carry ****
+            var username = HttpContext.Session.GetString("Username");
+            if (string.IsNullOrEmpty(username))
+            {
+                return RedirectToAction("Login"); // Redirect if not logged in
+            }
+
+            ViewBag.User = username;
+
+
+
+            return View();
+        }
+
+
+
+        //***************************************************//
+        //******* 15- Tour Approval ********//
+        //***************************************************//
+
+
+
+
+        [HttpGet("Sales/TourApproval")]
+        public IActionResult TourApproval()
+        {
+            //**** This code is for session user name carry ****
+            var username = HttpContext.Session.GetString("Username");
+            if (string.IsNullOrEmpty(username))
+            {
+                return RedirectToAction("Login"); // Redirect if not logged in
+            }
+
+            ViewBag.User = username;
+
+
+
+            return View();
+        }
 
 
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
+       
 
 
 
