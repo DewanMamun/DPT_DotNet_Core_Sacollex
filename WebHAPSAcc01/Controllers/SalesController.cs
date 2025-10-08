@@ -3236,68 +3236,67 @@ namespace WebHAPSAcc01.Controllers
 
 
 
-        //private string create_ref_tour_expenses(DateTime trnDate)
-        //{
-
-        //    var myYear = "";
-        //    var myMonth = "";
-        //    var myRef = "";
-           
 
 
-        //    if (trnDate != null)
-        //    {
-                
-        //        myYear = $"{trnDate:yyyy}";
-        //        myMonth = $"{trnDate:MM}";
-        //        myRef = "Tour-" + myYear + "/" + myMonth + "-";
-        //    }
+        private string create_ref_tour_expenses(DateTime trnDate)
+        {
 
-        //    using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
-        //    {
-        //        con.Open();
-
-        //        using (SqlCommand command = new SqlCommand("SELECT MAX(Ref) AS Ref FROM  dbo.TBLSTC7000253755  WHERE Ref LIKE '%' + @Ref + '%'", con))
-        //        {
-        //            command.Parameters.AddWithValue("@Ref", myRef);
-
-        //            SqlDataReader reader = command.ExecuteReader();
-
-        //            while (reader.Read())
-        //            {
-        //                if (!reader.IsDBNull(0))
-        //                {
-        //                    //accID = reader.GetInt32(0);
-        //                    myDBRef = reader.GetString(0);
-        //                }
+            var myYear = "";
+            var myMonth = "";
+            var myRef = "";
+            var myDBRef = "";
+            var myRef_Tour = "";
 
 
-        //            }
+            if (trnDate != null)
+            {
+                //myYear = trnDate.Year.ToString().Substring(2);
+                myYear = $"{trnDate:yyyy}";
+                myMonth = $"{trnDate:MM}";
+                myRef = "Tour-" + myYear + "/" + myMonth + "-";
+            }
 
-        //        }
+            using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                con.Open();
 
-        //        con.Close();
+                using (SqlCommand command = new SqlCommand("SELECT MAX(Ref) AS Ref FROM  dbo.TBLTOUREXPENSES   WHERE Ref LIKE '%' + @Ref + '%'", con))
+                {
+                    command.Parameters.AddWithValue("@Ref", myRef);
 
-        //    }
+                    SqlDataReader reader = command.ExecuteReader();
 
-
-        //    if (string.IsNullOrEmpty(myDBRef))
-        //    {
-        //        myRef_SO = myRef + "000";
-        //    }
-        //    else
-        //    {
-        //        myRef_SO = myDBRef;
-        //    }
-
-
-        //    return Incr(myRef_SO, 1);
-
-        //}
+                    while (reader.Read())
+                    {
+                        if (!reader.IsDBNull(0))
+                        {
+                            //accID = reader.GetInt32(0);
+                            myDBRef = reader.GetString(0);
+                        }
 
 
+                    }
+
+                }
+
+                con.Close();
+
+            }
 
 
+            if (string.IsNullOrEmpty(myDBRef))
+            {
+                myRef_Tour = myRef + "000";
+            }
+            else
+            {
+                myRef_Tour = myDBRef;
+            }
+
+
+            return Incr(myRef_Tour, 1);
+
+        }
 
 
 
