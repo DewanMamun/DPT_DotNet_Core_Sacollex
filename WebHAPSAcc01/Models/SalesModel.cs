@@ -16,6 +16,8 @@ namespace WebHAPSAcc01.Models
 
         public string myRefFieldColl { get; set; }
 
+        public string myRefTourExp { get; set; }
+
 
         // For dropdown lists
         public List<BranchModel> Branches { get; set; } = new();
@@ -35,7 +37,6 @@ namespace WebHAPSAcc01.Models
         public List<SalesOrderCreateModel> Items { get; set; } = new List<SalesOrderCreateModel>();
 
 
-
         // For Editing SO
         public List<SalesOrderVoucherModel> mySOVoucher { get; set; }
 		public List<SalesOrderCreateModel> mySOVoucherDetails { get; set; }
@@ -45,7 +46,6 @@ namespace WebHAPSAcc01.Models
 
         public List<ProductEditModel> ProductEdit { get; set; }
 
-    
 
         // For Reporting
 
@@ -60,9 +60,47 @@ namespace WebHAPSAcc01.Models
 
         public List<BussinessIDModel> myLineOfBusiness { get; set; }
 
+        public List<TourExpense> myTourExpVoucher{ get; set; }
+
 
     }
 
+
+    public class TourExpense
+    {
+        internal List<TourExpense> myTourExplList;
+
+        public string? TourPerson { get; set; }
+
+        public string? ExpType { get; set; }
+
+        public int VrSL { get; set; } = 0;
+
+        public string? Ref { get; set; }
+
+        public DateTime TDate { get; set; }
+
+        public string? ModeType { get; set; }
+
+        public string? Description { get; set; }
+
+        public DateTime? FrmDate { get; set; }
+
+        public DateTime? ToDate { get; set; }
+
+        public int NoDays { get; set; } = 0;
+
+        public double Rate { get; set; } = 0;
+
+        public double Amount { get; set; } = 0;
+
+        public string? Narrations { get; set; }
+
+        public string? Status { get; set; }
+
+        public string? ImgName { get; set; }
+
+    }
 
 
     public class CustomerLedger

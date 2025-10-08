@@ -1,0 +1,238 @@
+﻿@model WebHAPSAcc01.Models.SalesOrderModel
+
+
+@{
+    Layout = null;
+
+   
+    decimal totalAmount = 0;
+
+
+
+}
+
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+    <link rel="shortcut icon" type="image/png" href="/media/images/favicon.png">
+
+
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
+
+    <title>Sales Voucher</title>
+
+    <script src="~/js/convertword.js"></script>
+
+    <script type="text/javascript">
+        function ConvertToWord() {
+
+           
+
+
+        }
+
+    </script>
+
+
+</head>
+
+
+<body onload="ConvertToWord()">
+
+
+    <div class="container-md" id="accounts_voucher">
+
+
+
+        <hr>
+
+        <table id="example" class="display nowrap" style="width:100%">
+
+            <thead>
+            </thead>
+            <tbody>
+
+                <tr></tr>
+                <tr></tr>
+                <tr align="center"> <th style="font-size: 22px;"> @Model.myCompany[0].ComName</th>  </tr>
+                <tr align="center"> <th style="font-size: 18px;"> @Model.myCompany[0].Address1, @Model.myCompany[0].Address2</th>  </tr>
+
+            </tbody>
+
+        </table>
+
+        <table id="myTable_02" class="table table-striped ">
+
+            <thead>
+            </thead>
+            <tbody>
+
+                <tr align="center"> <th style="text-transform:uppercase"> TOUR EXPENSES</th>  </tr>
+
+            </tbody>
+
+        </table>
+
+        <table id="myTable_03" class="table ">
+
+            <thead>
+            </thead>
+            <tbody>
+
+                <tr>
+                    <th> 
+                        Invoice No  : @Model.myTourExpVoucher[0].Ref <br />
+                      
+                       
+                    </th>
+                    
+                    <th style="text-align:right"> 
+                        
+                        Person   : @Model.myTourExpVoucher[0].TourPerson <br />
+
+                       
+                    </th>
+
+                </tr>
+
+               
+            </tbody>
+
+        </table>
+
+
+        <table id="myTable_04" class="table table-sm table-bordered">
+            <thead>
+                <tr>
+
+          
+                    <th>Exp Type</th>
+                    <th>Date</th>
+                    <th>Mode Type</th>
+                    <th>Description</th>
+                    <th>From Date</th>
+                    <th>To Date</th>
+                    <th class="text-end">Amount</th>
+                    <th>Narration</th>
+                    <th>Image</th>
+                    
+                    
+                
+                </tr>
+            </thead>
+
+            <tbody>
+
+
+
+                @foreach (var item in Model.myTourExpVoucher)
+                {
+                    <tr>
+                        <td>@item.ExpType</td>
+                        <td>@item.TDate.ToString("dd-MMM-yyyy")</td>
+                        <td>@item.ModeType</td>
+                        <td>@item.Description</td>
+                        <td>@item.FrmDate?.ToString("dd-MMM-yyyy")</td>
+                        <td>@item.ToDate?.ToString("dd-MMM-yyyy")</td>
+                        <td style="text-align:right">@Convert.ToDecimal(item.Amount).ToString("#,##0.00")</td>
+                        <td>@item.Narrations</td>
+
+                        <td>
+                            @if (!string.IsNullOrEmpty(item.ImgName))
+                            {
+                                <img src="@Url.Content($"~/Uploads/{item.ImgName}")"
+                                     alt="Tour Image"
+                                     style="width:100px;height:auto;border:1px solid #ccc;border-radius:5px;" />
+                            }
+                            else
+                            {
+                                <span>No Image</span>
+                            }
+                        </td>
+                    </tr>
+
+                      totalAmount += Convert.ToDecimal(item.Amount);  <!-- ✅ This is the correct way -->
+
+
+                }
+
+
+
+
+            </tbody>
+
+   
+            <tr style="font-weight:bold">
+                
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td  >Total: </td>
+
+                <td style="text-align:right">@totalAmount.ToString("#,##0.00")</td>
+
+
+                <td></td>
+                <td></td>
+               
+                
+            </tr>
+
+         
+          
+
+
+        </table>
+        
+       
+
+        <br />
+        <br />
+
+        <table id="myTable_05" class="table">
+
+            <tbody>
+                <tr align="center">
+                    
+                    <td align="left"> Prepared By </td>
+
+                    <td></td>
+
+                    <td> Checked By</td>
+                    <td></td>
+                    <td></td>
+                    <td> Authorized By</td>
+                    <td></td>
+                    <td></td>
+                    <td align="right"> Approved By</td>
+
+
+                </tr>
+
+
+            </tbody>
+
+        </table>
+
+       
+
+
+
+
+    </div>
+
+
+
+</body>
+</html>
+
+

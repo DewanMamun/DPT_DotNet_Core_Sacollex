@@ -20,11 +20,10 @@
     </button>
     &nbsp
 
-    <button type="button" class="btn btn-link">
-
+    <button type="button" class="btn btn-link" onclick="window.location='/Sales/TourExpensesList';">
         List of Expenditure
-
     </button>
+
    @*  <a style="font-size:15px;" href="#"> List of Expenditure</a>    *@
 </h4>
 
@@ -42,20 +41,18 @@
             <div class="modal-body">
 
                 <label class="form-label"> Tour ID : </label>
-                <input readonly type="text" name="Sup_Contact" id="Sup_Contact" value="" maxlength="50" class="form-control form-control-sm">
+                <input readonly type="text" name="Sup_Contact" id="Sup_Contact" value="@Model.myRefTourExp" maxlength="50" class="form-control form-control-sm">
 
 
                 <label class="form-label"> Status : </label>
                 <select autofocus name="sup_Name" id="sup_Name" class="form-select form-select-sm" required>
-
-                    <option value="Active"> Active </option>
                     <option value="Close"> Close </option>
 
                 </select>
 
             </div>
             <div class="modal-footer">
-                <button type="button" data-bs-dismiss="modal" class="btn btn-primary btn btn-sm">Create</button>
+                <button type="button" data-bs-dismiss="modal" class="btn btn-primary btn btn-sm">Update</button>
             </div>
         </div>
     </div>
@@ -68,13 +65,11 @@
 
 
     <div class="row mb-2">
-       
-        <select required name="tourID" id="tourID" class="form-select form-select-sm">
 
-            <option value="">--Select Tour ID--</option>
 
-          
-        </select>
+        <input readonly type="Text" name="vchRef" id="vchRef" value="@Model.myRefTourExp" class="form-control form-control-sm">
+        
+      
     </div>
 
 
@@ -106,7 +101,7 @@
 
     <div class="col-12">
         <label class="form-label">Date:</label>
-        <input type="Date" name="trnDate" id="trnDate" value="@dateNow" class="form-control form-control-sm" required>
+        <input type="Date" name="trnDate02" id="trnDate02" value="@dateNow" class="form-control form-control-sm" required>
     </div>
 
 
@@ -114,7 +109,7 @@
 
         <label class="form-label">Mode of transport:</label>
 
-        <select required name="expType" id="expType" class="form-select form-select-sm">
+        <select required name="modeTransport" id="modeTransport" class="form-select form-select-sm">
 
             <option value="Rickshaw"> Rickshaw </option>
             <option value="CNG"> CNG </option>
@@ -134,13 +129,13 @@
 
     <div class="col-12">
         <label class="form-label">From:</label>
-        <input placeholder="Enter place of start..." name="ControlAcc" id="ControlAcc" type="text" class="form-control form-control-sm">
+        <input placeholder="Enter place of start..." name="startPlace" id="startPlace" type="text" class="form-control form-control-sm">
 
     </div>
 
     <div class="col-12">
         <label class="form-label">To:</label>
-        <input placeholder="Enter place of end..." name="ControlAcc" id="ControlAcc" type="text" class="form-control form-control-sm">
+        <input placeholder="Enter place of end..." name="endPlace" id="endPlace" type="text" class="form-control form-control-sm">
 
     </div>
 
@@ -148,27 +143,26 @@
 
     <div class="col-12 mb-2">
         <label class="form-label">Transport fair:</label>
-        <input id="collAmt" name="collAmt" type="number" class="form-control form-control-sm" maxlength="50" required>
+        <input id="tranFair" name="tranFair" type="number" class="form-control form-control-sm" maxlength="50" required>
 
-        <input type="file" name="file" id="fileInput" accept="image/*" required />
+        <input type="file" name="file02" id="fileInput02" accept="image/*" required />
 
         <!-- Preview Image -->
-        <img id="previewImg" src="#" alt="Image Preview"
-             style="display:none;max-width:300px;border:1px solid #ccc;margin-top:10px;" />
+        <img id="previewImg02" src="#" alt="Image Preview" style="display:none;max-width:300px;border:1px solid #ccc;margin-top:10px;" />
 
 
         <!-- Clear Button -->
-        <button class="btn btn-link" type="button" id="clearBtn" style="display:none;">Clear Image</button>
+        <button class="btn btn-link" type="button" id="clearBtn02" style="display:none;">Clear Image</button>
 
     </div>
 
     <div class="col-12 mb-3">
 
-        <input placeholder="Enter notes..." id="myNote" name="myNote" type="text" class="form-control form-control-sm" maxlength="200" asp-for="myFCVoucherDetails[0].Notes">
+        <input placeholder="Enter notes..." id="myNote02" name="myNote02" type="text" class="form-control form-control-sm" maxlength="200" asp-for="myFCVoucherDetails[0].Notes">
     </div>
 
 
-    <button type="submit" class="btn btn-primary">Submit</button>
+    <button type="submit"  class="btn btn-primary" onclick="return StoreTourTravel2DB();">Submit</button>
 
 
 </div>
@@ -184,7 +178,7 @@
 
     <div class="col-12">
         <label class="form-label">Date:</label>
-        <input type="Date" name="trnDate" id="trnDate" value="@dateNow" class="form-control form-control-sm" required>
+        <input type="Date" name="trnDate03" id="trnDate03" value="@dateNow" class="form-control form-control-sm" required>
     </div>
 
 
@@ -192,18 +186,19 @@
 
         <label class="form-label">Meal Type:</label>
 
-        <select required name="expType" id="expType" class="form-select form-select-sm">
+        <select required name="mealType" id="mealType" class="form-select form-select-sm">
 
-            <option value="breakfast">Breakfast</option>
-            <option value="lunch">Lunch</option>
-            <option value="dinner">Dinner</option>
+            <option value="Breakfast">Breakfast</option>
+            <option value="Lunch">Lunch</option>
+            <option value="Dinner">Dinner</option>
+            <option value="Snaks">Snaks</option>
 
         </select>
     </div>
 
     <div class="col-12">
         <label class="form-label">Meal Description:</label>
-        <input placeholder="Enter place of start..." name="ControlAcc" id="ControlAcc" type="text" class="form-control form-control-sm">
+        <input placeholder="Enter meal names..." name="mealDes" id="mealDes" type="text" class="form-control form-control-sm">
 
     </div>
 
@@ -211,27 +206,26 @@
 
     <div class="col-12 mb-2">
         <label class="form-label">Meal Price:</label>
-        <input id="collAmt" name="collAmt" type="number" class="form-control form-control-sm" maxlength="50" required>
+        <input id="mealPrice" name="mealPrice" type="number" class="form-control form-control-sm" maxlength="50" required>
 
-        <input type="file" name="file" id="fileInput" accept="image/*" required />
+        <input type="file" name="file03" id="fileInput03" accept="image/*" required />
 
         <!-- Preview Image -->
-        <img id="previewImg" src="#" alt="Image Preview"
-             style="display:none;max-width:300px;border:1px solid #ccc;margin-top:10px;" />
+        <img id="previewImg03" src="#" alt="Image Preview" style="display:none;max-width:300px;border:1px solid #ccc;margin-top:10px;" />
 
 
         <!-- Clear Button -->
-        <button class="btn btn-link" type="button" id="clearBtn" style="display:none;">Clear Image</button>
+        <button class="btn btn-link" type="button" id="clearBtn03" style="display:none;">Clear Image</button>
 
     </div>
 
     <div class="col-12 mb-3">
 
-        <input placeholder="Enter notes..." id="myNote" name="myNote" type="text" class="form-control form-control-sm" maxlength="200" asp-for="myFCVoucherDetails[0].Notes">
+        <input placeholder="Enter notes..." id="myNote03" name="myNote03" type="text" class="form-control form-control-sm" maxlength="200" asp-for="myFCVoucherDetails[0].Notes">
     </div>
 
 
-    <button type="submit" class="btn btn-primary">Submit</button>
+    <button type="submit" class="btn btn-primary" onclick="return StoreTourFooding2DB();">Submit</button>
 
 
 </div>
@@ -394,6 +388,336 @@
     <button type="submit" class="btn btn-primary">Submit</button>
 
 </div>
+
+@if (ViewData["Msg"] != null)
+{
+    <script>
+        window.onload = function () {
+
+            alert("@ViewData["Msg"]");
+            
+        }
+
+    </script>
+}
+
+
+
+<script>
+
+    
+    
+    function StoreTourTravel2DB() {
+
+        // ----- Validation -----
+        var startPlcInput = document.getElementById("startPlace");
+        var startPlc = startPlcInput.value.trim();
+        if (startPlc === "") {
+            alert("Please enter a starting place.");
+            startPlcInput.focus();
+            return false;
+        }
+
+        var endPlcInput = document.getElementById("endPlace");
+        var endPlc = endPlcInput.value.trim();
+        if (endPlc === "") {
+            alert("Please enter an ending place.");
+            endPlcInput.focus();
+            return false;
+        }
+
+        var fairInput = document.getElementById("tranFair");
+        var fair = fairInput.value.trim();
+        if (fair === "") {
+            alert("Please enter a transport fare.");
+            fairInput.focus();
+            return false;
+        }
+
+        var fileInput = document.getElementById("fileInput02");
+        if (fileInput.files.length === 0) {
+            alert("Please select an image before submitting.");
+            fileInput.focus();
+            return false;
+        }
+
+        // ----- Collect Data -----
+        const start = startPlc;
+        const end = endPlc;
+        const myTourPlace = `${start} - ${end}`;
+
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]); // ✅ File upload
+
+        // Append TourExpense data (single record)
+        formData.append('tourExpTravel[0].TourPerson', '@ViewBag.User');
+        formData.append('tourExpTravel[0].ExpType', "Traveling");
+        formData.append('tourExpTravel[0].VrSL', 0);
+        formData.append('tourExpTravel[0].TDate', document.getElementById("trnDate02").value);
+        formData.append('tourExpTravel[0].Ref', document.getElementById("vchRef").value);
+        formData.append('tourExpTravel[0].ModeType', document.getElementById("modeTransport").value);
+        formData.append('tourExpTravel[0].Description', myTourPlace);
+        formData.append('tourExpTravel[0].FrmDate', document.getElementById("trnDate02").value); // Referance date is considerd as from date
+        formData.append('tourExpTravel[0].ToDate', document.getElementById("trnDate02").value);  // Referance date is considerd as to date
+        formData.append('tourExpTravel[0].Amount', document.getElementById("tranFair").value);
+        formData.append('tourExpTravel[0].Narrations', document.getElementById("myNote02").value);
+
+        // ----- Send via fetch -----
+        fetch('/Sales/StoreTourExpTravel', {
+            method: 'POST',
+            body: formData // ✅ no Content-Type header needed for FormData
+        })
+            .then(response => {
+                if (!response.ok) throw new Error("Network response was not ok");
+                return response.json();
+            })
+            .then(data => {
+                alert("Entry Updated Successfully!");
+                window.location = '/Sales/TourExpenses';
+            })
+            .catch(err => {
+                console.error("Error:", err);
+                alert("Failed to save sales orders.");
+            });
+
+        return false; // prevent default form submission
+    }
+
+
+
+
+
+
+
+     function StoreTourFooding2DB() {
+
+        // ----- Validation -----
+        var mealDesInput = document.getElementById("mealDes");
+        var mealDes = mealDesInput.value.trim();
+        if (mealDes === "") {
+            alert("Please enter meal details.");
+            mealDesInput.focus();
+            return false;
+        }
+
+        var mealPriceInput = document.getElementById("mealPrice");
+        var mealPrice = mealPriceInput.value.trim();
+        if (mealPrice  === "") {
+            alert("Please enter a meal price.");
+            mealPriceInput.focus();
+            return false;
+        }
+
+        var fileInput = document.getElementById("fileInput03");
+        if (fileInput.files.length === 0) {
+            alert("Please select an image before submitting.");
+            fileInput.focus();
+            return false;
+        }
+
+       
+
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]); // ✅ File upload
+
+        // Append TourExpense data (single record)
+        formData.append('tourExpTravel[0].TourPerson', '@ViewBag.User');
+        formData.append('tourExpTravel[0].ExpType', "Fooding");
+        formData.append('tourExpTravel[0].VrSL', 0);
+        formData.append('tourExpTravel[0].TDate', document.getElementById("trnDate03").value);
+        formData.append('tourExpTravel[0].Ref', document.getElementById("vchRef").value);
+        formData.append('tourExpTravel[0].ModeType', document.getElementById("mealType").value);
+        formData.append('tourExpTravel[0].Description', document.getElementById("mealDes").value);
+        formData.append('tourExpTravel[0].FrmDate', document.getElementById("trnDate03").value); // Referance date is considerd as from date
+        formData.append('tourExpTravel[0].ToDate', document.getElementById("trnDate03").value);  // Referance date is considerd as to date
+        formData.append('tourExpTravel[0].Amount', document.getElementById("mealPrice").value);
+        formData.append('tourExpTravel[0].Narrations', document.getElementById("myNote03").value);
+
+        // ----- Send via fetch -----
+        fetch('/Sales/StoreTourExpTravel', {
+            method: 'POST',
+            body: formData // ✅ no Content-Type header needed for FormData
+        })
+            .then(response => {
+                if (!response.ok) throw new Error("Network response was not ok");
+                return response.json();
+            })
+            .then(data => {
+                alert("Entry Updated Successfully!");
+                window.location = '/Sales/TourExpenses';
+            })
+            .catch(err => {
+                console.error("Error:", err);
+                alert("Failed to save sales orders.");
+            });
+
+        return false; // prevent default form submission
+    }
+
+
+
+</script>
+
+
+
+
+<script>
+
+    // This code will reduce the seize of image
+
+    document.getElementById("uploadForm").addEventListener("submit", async function (e) {
+        e.preventDefault(); // stop form from submitting immediately
+
+        const fileInput02 = document.getElementById("fileInput02");
+        if (fileInput02.files.length === 0) {
+            this.submit();
+            return;
+        }
+
+        const file = fileInput02.files[0];
+        const img = document.createElement("img");
+        const reader = new FileReader();
+
+        reader.onload = e2 => {
+            img.src = e2.target.result;
+            img.onload = () => {
+                const canvas = document.createElement("canvas");
+                const ctx = canvas.getContext("2d");
+
+                const MAX_WIDTH = 800;
+                const scaleSize = MAX_WIDTH / img.width;
+                canvas.width = MAX_WIDTH;
+                canvas.height = img.height * scaleSize;
+
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                canvas.toBlob(blob => {
+                    const compressedFile = new File([blob], file.name, { type: "image/jpeg" });
+
+                    const dt = new DataTransfer();
+                    dt.items.add(compressedFile);
+                    fileInput02.files = dt.files; // replace original file with compressed one
+
+                    e.target.submit(); // now submit the form
+                }, "image/jpeg", 0.7);
+            };
+        };
+        reader.readAsDataURL(file);
+    });
+</script>
+
+
+<script>
+
+
+    const fileInput02 = document.getElementById("fileInput02");
+    const previewImg02 = document.getElementById("previewImg02");
+    const clearBtn02 = document.getElementById("clearBtn02");
+
+    // Show preview when file selected
+    fileInput02.addEventListener("change", function (event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                previewImg02.src = e.target.result;
+                previewImg02.style.display = "block";
+                clearBtn02.style.display = "inline-block";
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+
+    // Clear image and reset file input
+    clearBtn02.addEventListener("click", function () {
+        fileInput02.value = "";
+        previewImg02.src = "#";
+        previewImg02.style.display = "none";
+        clearBtn02.style.display = "none";
+    });
+
+
+</script>
+
+
+
+<script>
+
+    // This code will reduce the seize of image
+
+    document.getElementById("uploadForm").addEventListener("submit", async function (e) {
+        e.preventDefault(); // stop form from submitting immediately
+
+        const fileInput03 = document.getElementById("fileInput03");
+        if (fileInput03.files.length === 0) {
+            this.submit();
+            return;
+        }
+
+        const file = fileInput03.files[0];
+        const img = document.createElement("img");
+        const reader = new FileReader();
+
+        reader.onload = e2 => {
+            img.src = e2.target.result;
+            img.onload = () => {
+                const canvas = document.createElement("canvas");
+                const ctx = canvas.getContext("2d");
+
+                const MAX_WIDTH = 800;
+                const scaleSize = MAX_WIDTH / img.width;
+                canvas.width = MAX_WIDTH;
+                canvas.height = img.height * scaleSize;
+
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                canvas.toBlob(blob => {
+                    const compressedFile = new File([blob], file.name, { type: "image/jpeg" });
+
+                    const dt = new DataTransfer();
+                    dt.items.add(compressedFile);
+                    fileInput03.files = dt.files; // replace original file with compressed one
+
+                    e.target.submit(); // now submit the form
+                }, "image/jpeg", 0.7);
+            };
+        };
+        reader.readAsDataURL(file);
+    });
+</script>
+
+
+<script>
+
+
+    const fileInput03 = document.getElementById("fileInput03");
+    const previewImg03 = document.getElementById("previewImg03");
+    const clearBtn03 = document.getElementById("clearBtn03");
+
+    // Show preview when file selected
+    fileInput03.addEventListener("change", function (event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                previewImg03.src = e.target.result;
+                previewImg03.style.display = "block";
+                clearBtn03.style.display = "inline-block";
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+
+    // Clear image and reset file input
+    clearBtn03.addEventListener("click", function () {
+        fileInput03.value = "";
+        previewImg03.src = "#";
+        previewImg03.style.display = "none";
+        clearBtn03.style.display = "none";
+    });
+
+
+</script>
 
 
 

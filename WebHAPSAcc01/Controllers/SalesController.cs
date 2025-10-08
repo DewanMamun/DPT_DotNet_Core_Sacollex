@@ -1,25 +1,24 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Data;
+using System.Data.SqlClient;
+using System.Diagnostics.Contracts;
+using System.Diagnostics.Eventing.Reader;
+using System.IO;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using System.Runtime.InteropServices.JavaScript;
+using System.Runtime.Intrinsics.Arm;
 using System.Security.Cryptography;
+using System.Threading.Tasks;
+using System.Xml.Linq;
 using WebHAPSAcc01.Models;
 using static Microsoft.EntityFrameworkCore.DbLoggerCategory.Database;
-using System.Data.SqlClient;
-using System.Reflection.PortableExecutable;
-using System.Diagnostics.Eventing.Reader;
-using System.Diagnostics.Contracts;
-using System.Xml.Linq;
-using System.Runtime.Intrinsics.Arm;
-
-
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
-using System.IO;
-using System.Threading.Tasks;
 
 namespace WebHAPSAcc01.Controllers
 {
@@ -3230,7 +3229,24 @@ namespace WebHAPSAcc01.Controllers
 
             //**** End of Seession Username ****
 
-            return View();
+            DateTime myDate = DateTime.Now;
+
+            string myVch_Tour = create_ref_tour_expenses(myDate, username);
+
+      
+
+            SalesOrderModel AccVchlList = new SalesOrderModel()
+            {
+                myRefTourExp = myVch_Tour
+
+                      
+            };
+
+            //ViewData["Msg"] = string.Format(AccVchlList.myRefFieldColl);
+
+            return View("TourExpenses", AccVchlList);
+
+
 
         }
 
@@ -3238,7 +3254,7 @@ namespace WebHAPSAcc01.Controllers
 
 
 
-        private string create_ref_tour_expenses(DateTime trnDate)
+        private string create_ref_tour_expenses(DateTime trnDate, string UserName)
         {
 
             var myYear = "";
@@ -3253,14 +3269,14 @@ namespace WebHAPSAcc01.Controllers
                 //myYear = trnDate.Year.ToString().Substring(2);
                 myYear = $"{trnDate:yyyy}";
                 myMonth = $"{trnDate:MM}";
-                myRef = "Tour-" + myYear + "/" + myMonth + "-";
+                myRef = UserName + "-" + myYear + "-" + myMonth + "-";
             }
 
             using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
             {
                 con.Open();
 
-                using (SqlCommand command = new SqlCommand("SELECT MAX(Ref) AS Ref FROM  dbo.TBLTOUREXPENSES   WHERE Ref LIKE '%' + @Ref + '%'", con))
+                using (SqlCommand command = new SqlCommand("SELECT MAX(Ref) AS Ref FROM  dbo.TBLTOUREXPENSES   WHERE Ref LIKE '%' + @Ref + '%' AND Status ='Close'", con))
                 {
                     command.Parameters.AddWithValue("@Ref", myRef);
 
@@ -3300,9 +3316,425 @@ namespace WebHAPSAcc01.Controllers
 
 
 
+        [HttpPost]
+        public async Task<IActionResult> StoreTourExpTravel([FromForm] List<TourExpense> tourExpTravel, IFormFile? file)
+        {
+            if (tourExpTravel == null || tourExpTravel.Count == 0)
+                return BadRequest("No expense data received.");
+
+
+
+            //*** This code is for Uploading Image ****
+            string myfileName = "";
+
+            if (file != null && file.Length > 0)
+            {
+                // Ensure "Uploads" folder exists
+                string uploadPath = Path.Combine("E:/HAPSUploads");
+                if (!Directory.Exists(uploadPath))
+                {
+                    Directory.CreateDirectory(uploadPath);
+                }
+
+                // Generate unique file name
+                string fileName = Guid.NewGuid().ToString() + Path.GetExtension(file.FileName);
+                string filePath = Path.Combine(uploadPath, fileName);
+
+                // Save file asynchronously
+                using (var stream = new FileStream(filePath, FileMode.Create))
+                {
+                    await file.CopyToAsync(stream);
+                }
+
+                myfileName = fileName;
+            }
+
+
+
+
+
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                conn.Open();
+
+                int myVrSL = GetMaxVrSL();
+                myVrSL = myVrSL + 1;
+
+                using (var transaction = conn.BeginTransaction())
+                {
+                    try
+                    {
+                        foreach (var model in tourExpTravel)
+                        {
+                            using (SqlCommand cmd = new SqlCommand(@"
+                        INSERT INTO TBLTOUREXPENSES
+                        (TourPerson, ExpType, VrSL, Ref, TDate, ModeType, Description, FrmDate, ToDate, 
+                         Amount, Narrations, Status, ImgName)
+                        VALUES
+                        (@TourPerson, @ExpType, @VrSL, @Ref, @TDate, @ModeType, @Description, @FrmDate, @ToDate,
+                         @Amount, @Narrations, @Status, @ImgName)", conn, transaction))
+                            {
+                                cmd.Parameters.AddWithValue("@TourPerson", (object?)model.TourPerson ?? DBNull.Value);
+                                cmd.Parameters.AddWithValue("@ExpType", (object?)model.ExpType ?? DBNull.Value);
+                                cmd.Parameters.AddWithValue("@VrSL", myVrSL);
+                                cmd.Parameters.AddWithValue("@Ref", (object?)model.Ref ?? DBNull.Value);
+                                cmd.Parameters.AddWithValue("@TDate", (object?)model.TDate ?? DBNull.Value);
+                                cmd.Parameters.AddWithValue("@ModeType", (object?)model.ModeType ?? DBNull.Value);
+                                cmd.Parameters.AddWithValue("@Description", (object?)model.Description ?? DBNull.Value);
+                                cmd.Parameters.AddWithValue("@FrmDate", (object?)model.FrmDate ?? DBNull.Value);
+                                cmd.Parameters.AddWithValue("@ToDate", (object?)model.ToDate ?? DBNull.Value);
+                                cmd.Parameters.AddWithValue("@Amount", model.Amount);
+                                cmd.Parameters.AddWithValue("@Narrations", (object?)model.Narrations ?? DBNull.Value);
+                                cmd.Parameters.AddWithValue("@Status", (object?)"Active");
+                                cmd.Parameters.AddWithValue("@ImgName", (object?)myfileName ?? DBNull.Value);
+
+
+                                cmd.ExecuteNonQuery();
+                            }
+                        }
+
+                        transaction.Commit();
+                        return Ok(new { message = "Tour Expenses inserted successfully." });
+                    }
+                    catch (Exception ex)
+                    {
+                        transaction.Rollback();
+                        return StatusCode(500, new { message = "Error inserting data.", error = ex.Message });
+                    }
+                }
+            }
+        }
+
+        private int GetMaxVrSL()
+        {
+            int vrSL = 0;
+
+
+            using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                con.Open();
+
+                using (SqlCommand command = new SqlCommand("SELECT MAX(vrSL) AS Id  FROM dbo.TBLTOUREXPENSES", con))
+                {
+                    SqlDataReader reader = command.ExecuteReader();
+
+                    while (reader.Read())
+                    {
+                        if (!reader.IsDBNull(0))
+                        {
+                            vrSL = reader.GetInt32(0);
+                        }
+                        else 
+                        { 
+                            vrSL = 0;
+                        }
+
+                        //patient.Code = reader.GetString(1);
+                    }
+
+                }
+
+                con.Close();
+
+            }
+
+            return vrSL;
+        }
+
 
         //***************************************************//
-        //******* 10- Sales Report Filter ********//
+        //******* 10- TourExpenses List********//
+        //***************************************************//
+
+
+
+
+        public IActionResult TourExpensesList(DateTime myOpDate, DateTime myClDate)
+        {
+            //**** This code is for session user name carry ****
+            var username = HttpContext.Session.GetString("Username");
+            if (string.IsNullOrEmpty(username))
+            {
+                return RedirectToAction("Login"); // Redirect if not logged in
+            }
+
+            ViewBag.User = username;
+
+            //**** End of Seession Username ****
+
+            if (myOpDate.Date == DateTime.MinValue)
+            {
+
+                myOpDate = DateTime.Today;
+            }
+
+            if (myClDate.Date == DateTime.MinValue)
+            {
+                myClDate = DateTime.Today;
+
+            }
+
+            var myVch = GetTourExpensesList(myOpDate, myClDate, username);
+
+
+            TourExpense VchlList = new TourExpense()
+            {
+
+                myTourExplList = myVch
+
+            };
+
+            return View("TourExpensesList", VchlList);
+
+
+        }
+
+       
+
+
+        public List<TourExpense> GetTourExpensesList(DateTime OpDate, DateTime ClDate, string UserName)
+        {
+            List<TourExpense> ListOfVoucher = new List<TourExpense>();
+
+            if (UserName == "Admin")
+            {
+                using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+                {
+                    SqlCommand cmd = new SqlCommand(@"SELECT     TourPerson, MAX(Ref) AS Ref, TDate, SUM(Amount) AS Amount, MAX(Status) AS Status
+                                                FROM         dbo.TBLTOUREXPENSES
+                                                WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) 
+                                                GROUP BY TourPerson, TDate", con);
+
+                    con.Open();
+
+                    cmd.Parameters.AddWithValue("@OpDate", OpDate);
+                    cmd.Parameters.AddWithValue("@ClDate", ClDate);
+                    cmd.Parameters.AddWithValue("@UserName", UserName);
+
+                    cmd.CommandType = CommandType.Text;
+                    SqlDataReader rdr = cmd.ExecuteReader();
+
+                    while (rdr.Read())
+                    {
+
+                        TourExpense myDetails = new TourExpense();
+
+                        //MyAccHead.Id = Convert.ToInt32(rdr["Id"]);
+                        myDetails.TourPerson = rdr["TourPerson"].ToString();
+                        myDetails.Ref = rdr["Ref"].ToString();
+                        myDetails.TDate = Convert.ToDateTime(rdr["TDate"]);
+                        myDetails.Amount = Convert.ToInt64(rdr["Amount"]);
+                        myDetails.Status = rdr["Status"].ToString();
+
+
+                        ListOfVoucher.Add(myDetails);
+                    }
+                    con.Close();
+
+                }
+
+            }
+            else 
+            {
+                using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+                {
+                    SqlCommand cmd = new SqlCommand(@"SELECT     TourPerson, MAX(Ref) AS Ref, TDate, SUM(Amount) AS Amount, MAX(Status) AS Status
+                                                FROM         dbo.TBLTOUREXPENSES
+                                                WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (TourPerson = @UserName)
+                                                GROUP BY TourPerson, TDate", con);
+
+                    con.Open();
+
+                    cmd.Parameters.AddWithValue("@OpDate", OpDate);
+                    cmd.Parameters.AddWithValue("@ClDate", ClDate);
+                    cmd.Parameters.AddWithValue("@UserName", UserName);
+
+                    cmd.CommandType = CommandType.Text;
+                    SqlDataReader rdr = cmd.ExecuteReader();
+
+                    while (rdr.Read())
+                    {
+
+                        TourExpense myDetails = new TourExpense();
+
+                        //MyAccHead.Id = Convert.ToInt32(rdr["Id"]);
+                        myDetails.TourPerson = rdr["TourPerson"].ToString();
+                        myDetails.Ref = rdr["Ref"].ToString();
+                        myDetails.TDate = Convert.ToDateTime(rdr["TDate"]);
+                        myDetails.Amount = Convert.ToInt64(rdr["Amount"]);
+                        myDetails.Status = rdr["Status"].ToString();
+
+
+                        ListOfVoucher.Add(myDetails);
+                    }
+                    con.Close();
+
+                }
+
+            }
+
+
+
+            return ListOfVoucher;
+
+        }
+
+
+        [HttpGet("Sales/RepTourExpVoucher")]
+        public IActionResult RepTourExpVoucher(string Ref)
+        {
+            var myCom = GetComapnyInfo();
+            var myVch = GetTourExpVoucherDetails(Ref);
+
+
+
+            SalesOrderModel VchDetails = new SalesOrderModel()
+            {
+                myCompany = myCom,
+                myTourExpVoucher = myVch
+
+
+
+            };
+
+
+            return View("RepTourExpVoucher", VchDetails);
+        }
+
+
+        public List<TourExpense> GetTourExpVoucherDetails(string Ref)
+        {
+
+
+            List<TourExpense> ListOfData = new List<TourExpense>();
+
+
+            using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                SqlCommand cmd = new SqlCommand(@"SELECT     TourPerson, ExpType, VrSL, Ref, TDate, ModeType, Description, FrmDate, ToDate, Amount, Narrations, Status, ImgName
+                                                FROM         dbo.TBLTOUREXPENSES
+                                                WHERE     (Ref = @Ref) Order by VrSL", con);
+
+
+                cmd.CommandType = CommandType.Text;
+                con.Open();
+
+                cmd.Parameters.AddWithValue("@Ref", Ref);
+
+
+                SqlDataReader rdr = cmd.ExecuteReader();
+
+
+                while (rdr.Read())
+                {
+                    TourExpense MyData = new TourExpense();
+
+                    MyData.TourPerson = rdr["TourPerson"]?.ToString();
+                    MyData.ExpType = rdr["ExpType"]?.ToString();
+                    MyData.VrSL = rdr["VrSL"] != DBNull.Value ? Convert.ToInt32(rdr["VrSL"]) : 0;
+                    MyData.Ref = rdr["Ref"]?.ToString();
+                    MyData.TDate = Convert.ToDateTime(rdr["TDate"]);
+                    MyData.ModeType = rdr["ModeType"]?.ToString();
+                    MyData.Description = rdr["Description"]?.ToString();
+                    MyData.FrmDate = rdr["FrmDate"] != DBNull.Value ? Convert.ToDateTime(rdr["FrmDate"]) : (DateTime?)null;
+                    MyData.ToDate = rdr["ToDate"] != DBNull.Value ? Convert.ToDateTime(rdr["ToDate"]) : (DateTime?)null;
+                    MyData.Amount = rdr["Amount"] != DBNull.Value ? Convert.ToDouble(rdr["Amount"]) : 0;
+                    MyData.Narrations = rdr["Narrations"]?.ToString();
+                    MyData.Status = rdr["Status"]?.ToString();
+                    MyData.ImgName = rdr["ImgName"]?.ToString();
+
+                    ListOfData.Add(MyData);
+                }
+
+              
+                con.Close();
+
+            }
+
+            return ListOfData;
+
+        }
+
+
+        public IActionResult DeleteTourExpVoucher(string Ref, DateTime myOpDate, DateTime myClDate)
+        {
+            List<string> fileNames = new List<string>();
+
+            using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                con.Open();
+
+                // 1️⃣ Get all image names for that Ref
+                using (SqlCommand cmd = new SqlCommand("SELECT ImgName FROM TBLTOUREXPENSES WHERE Ref = @Ref AND ImgName IS NOT NULL", con))
+                {
+                    cmd.Parameters.AddWithValue("@Ref", Ref);
+
+                    using (SqlDataReader rdr = cmd.ExecuteReader())
+                    {
+                        while (rdr.Read())
+                        {
+                            if (rdr["ImgName"] != DBNull.Value)
+                            {
+                                fileNames.Add(rdr["ImgName"].ToString());
+                            }
+                        }
+                    }
+                }
+
+                // 2️⃣ Delete all records from DB
+                using (SqlCommand cmd = new SqlCommand("DELETE FROM TBLTOUREXPENSES WHERE Ref = @Ref", con))
+                {
+                    cmd.Parameters.AddWithValue("@Ref", Ref);
+                    cmd.ExecuteNonQuery();
+                }
+            }
+
+            // 3️⃣ Delete all image files from folder
+            string uploadPath = @"E:\HAPSUploads";
+            foreach (var fileName in fileNames)
+            {
+                string filePath = Path.Combine(uploadPath, fileName);
+                if (System.IO.File.Exists(filePath))
+                {
+                    System.IO.File.Delete(filePath);
+                }
+            }
+
+            //**** This code is for session user name carry ****
+            var username = HttpContext.Session.GetString("Username");
+            if (string.IsNullOrEmpty(username))
+            {
+                return RedirectToAction("Login"); // Redirect if not logged in
+            }
+
+            ViewBag.User = username;
+
+            //**** End of Seession Username ****
+
+            if (myOpDate.Date == DateTime.MinValue)
+            {
+                myOpDate = DateTime.Today;
+            }
+
+            if (myClDate.Date == DateTime.MinValue)
+            {
+                myClDate = DateTime.Today;
+            }
+
+            var myVch = GetTourExpensesList(myOpDate, myClDate, username);
+
+            TourExpense VchlList = new TourExpense()
+            {
+                myTourExplList = myVch
+            };
+
+            return View("TourExpensesList", VchlList);
+        }
+
+
+
+        //***************************************************//
+        //******* 11- Sales Report Filter ********//
         //***************************************************//
 
 
@@ -3473,7 +3905,7 @@ namespace WebHAPSAcc01.Controllers
 
 
         //***************************************************//
-        //******* 11- Sales Report ********//
+        //******* 12- Sales Report ********//
         //***************************************************//
 
 
@@ -3806,7 +4238,7 @@ namespace WebHAPSAcc01.Controllers
 
 
         //***************************************************//
-        //******* 12- Inventory Report ********//
+        //******* 13- Inventory Report ********//
         //***************************************************//
 
 
@@ -3831,7 +4263,7 @@ namespace WebHAPSAcc01.Controllers
 
 
         //***************************************************//
-        //******* 13- Tour Confirmation ********//
+        //******* 14- Tour Confirmation ********//
         //***************************************************//
 
 
@@ -3856,7 +4288,7 @@ namespace WebHAPSAcc01.Controllers
 
 
         //***************************************************//
-        //******* 14- Tour Authorization ********//
+        //******* 15- Tour Authorization ********//
         //***************************************************//
 
 
@@ -3882,7 +4314,7 @@ namespace WebHAPSAcc01.Controllers
 
 
         //***************************************************//
-        //******* 15- Tour Approval ********//
+        //******* 16- Tour Approval ********//
         //***************************************************//
 
 
