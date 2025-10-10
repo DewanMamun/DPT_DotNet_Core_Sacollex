@@ -112,7 +112,7 @@
             <thead>
                 <tr>
 
-          
+                    <th>SL</th>
                     <th>Exp Type</th>
                     <th>Date</th>
                     <th>Mode Type</th>
@@ -135,6 +135,7 @@
                 @foreach (var item in Model.myTourExpVoucher)
                 {
                     <tr>
+                        <td>@item.VrSL</td>
                         <td>@item.ExpType</td>
                         <td>@item.TDate.ToString("dd-MMM-yyyy")</td>
                         <td>@item.ModeType</td>
@@ -171,6 +172,7 @@
    
             <tr style="font-weight:bold">
                 
+                <td></td>
                 <td></td>
                 <td></td>
                 <td></td>

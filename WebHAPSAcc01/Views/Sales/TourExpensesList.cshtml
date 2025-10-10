@@ -120,7 +120,7 @@
 
 						<a href="" onclick=openPage()><button type="button" class="btn btn-link">Preview</button></a>
 
-						<button class="btn btn-link" id="btnExport" onclick="return confirmExport('example4')">Excel</button>
+						@* <button class="btn btn-link" id="btnExport" onclick="return confirmExport('example4')">Excel</button> *@
 
 					</tr>
 
@@ -145,6 +145,7 @@
 						<th>Date</th>
 						<th>Amount</th>
 						<th>Status</th>
+						<th>Mode</th>
 					</tr>
 				</thead>
 				<tbody id="myBody">
@@ -160,7 +161,7 @@
 							<td>@item.TDate.ToString("dd-MM-yyyy")</td>
 							<td>@Convert.ToInt64(@item.Amount).ToString("#,###.00##")</td>
 							<td>@item.Status</td>
-							
+							<td>@item.VchMode</td>
 
 						</tr>
 
@@ -181,7 +182,8 @@
 					<th></th>
 					<th>Total:</th>
 					<th></th>
-					
+					<th></th>
+
 				</tr>
 			</table>
 

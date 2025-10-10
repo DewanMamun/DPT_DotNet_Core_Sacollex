@@ -3231,15 +3231,19 @@ namespace WebHAPSAcc01.Controllers
 
             DateTime myDate = DateTime.Now;
 
-            string myVch_Tour = create_ref_tour_expenses(myDate, username);
+            string myVch_Tour_Ref = create_ref_tour_expenses(myDate, username);
 
-      
+            var myIssNo = FindTourIssueNumber(myVch_Tour_Ref);
+
+            var myTotalExp = FindTourTotalIDExp(myVch_Tour_Ref);
 
             SalesOrderModel AccVchlList = new SalesOrderModel()
             {
-                myRefTourExp = myVch_Tour
+                myRefTourExp = myVch_Tour_Ref,
+                myTourIssueNo = myIssNo,
+                myTourIDExpenses = myTotalExp
 
-                      
+
             };
 
             //ViewData["Msg"] = string.Format(AccVchlList.myRefFieldColl);
@@ -3251,7 +3255,58 @@ namespace WebHAPSAcc01.Controllers
         }
 
 
+        public int FindTourIssueNumber(string reference)
+        {
+            int myIssueNo = 0;
 
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                conn.Open();
+
+                string query = "SELECT MAX(IssNo) AS IssNo FROM TBLTOURVHSTAGE WHERE Ref = @Ref";
+
+                using (SqlCommand cmd = new SqlCommand(query, conn))
+                {
+                    cmd.Parameters.AddWithValue("@Ref", reference);
+
+                    object result = cmd.ExecuteScalar();
+
+                    if (result != DBNull.Value && result != null)
+                    {
+                        myIssueNo = Convert.ToInt32(result);
+                    }
+                }
+            }
+
+            return myIssueNo+1;
+        }
+
+
+        public double FindTourTotalIDExp(string reference)
+        {
+            double myExp = 0;
+
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                conn.Open();
+
+                string query = "SELECT Sum(Amount) AS Amount FROM TBLTOUREXPENSES WHERE Ref = @Ref";
+
+                using (SqlCommand cmd = new SqlCommand(query, conn))
+                {
+                    cmd.Parameters.AddWithValue("@Ref", reference);
+
+                    object result = cmd.ExecuteScalar();
+
+                    if (result != DBNull.Value && result != null)
+                    {
+                        myExp = Convert.ToInt32(result);
+                    }
+                }
+            }
+
+            return myExp;
+        }
 
 
         private string create_ref_tour_expenses(DateTime trnDate, string UserName)
@@ -3276,7 +3331,7 @@ namespace WebHAPSAcc01.Controllers
             {
                 con.Open();
 
-                using (SqlCommand command = new SqlCommand("SELECT MAX(Ref) AS Ref FROM  dbo.TBLTOUREXPENSES   WHERE Ref LIKE '%' + @Ref + '%' AND Status ='Close'", con))
+                using (SqlCommand command = new SqlCommand("SELECT MAX(Ref) AS Ref FROM  dbo.TBLTOUREXPENSES   WHERE Ref LIKE '%' + @Ref + '%' AND VchMode ='Close'", con))
                 {
                     command.Parameters.AddWithValue("@Ref", myRef);
 
@@ -3369,10 +3424,10 @@ namespace WebHAPSAcc01.Controllers
                             using (SqlCommand cmd = new SqlCommand(@"
                         INSERT INTO TBLTOUREXPENSES
                         (TourPerson, ExpType, VrSL, Ref, TDate, ModeType, Description, FrmDate, ToDate, 
-                         Amount, Narrations, Status, ImgName)
+                         Amount, Narrations, Status,VchMode, ImgName)
                         VALUES
                         (@TourPerson, @ExpType, @VrSL, @Ref, @TDate, @ModeType, @Description, @FrmDate, @ToDate,
-                         @Amount, @Narrations, @Status, @ImgName)", conn, transaction))
+                         @Amount, @Narrations, @Status, @VchMode,@ImgName)", conn, transaction))
                             {
                                 cmd.Parameters.AddWithValue("@TourPerson", (object?)model.TourPerson ?? DBNull.Value);
                                 cmd.Parameters.AddWithValue("@ExpType", (object?)model.ExpType ?? DBNull.Value);
@@ -3385,7 +3440,8 @@ namespace WebHAPSAcc01.Controllers
                                 cmd.Parameters.AddWithValue("@ToDate", (object?)model.ToDate ?? DBNull.Value);
                                 cmd.Parameters.AddWithValue("@Amount", model.Amount);
                                 cmd.Parameters.AddWithValue("@Narrations", (object?)model.Narrations ?? DBNull.Value);
-                                cmd.Parameters.AddWithValue("@Status", (object?)"Active");
+                                cmd.Parameters.AddWithValue("@Status", (object?)"Pending");
+                                cmd.Parameters.AddWithValue("@VchMode", (object?)"Open");
                                 cmd.Parameters.AddWithValue("@ImgName", (object?)myfileName ?? DBNull.Value);
 
 
@@ -3440,6 +3496,71 @@ namespace WebHAPSAcc01.Controllers
 
             return vrSL;
         }
+
+
+
+        [HttpPost]
+        public IActionResult SaveDataToTourApprovalStagesPending(  string refModal, int issueNo, double totalIDExp, string myNoteModal)
+        {
+
+         
+
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                conn.Open();
+
+                string query = @"INSERT INTO TBLTOURVHSTAGE
+                            (Ref, Originator, FullName, IssNo, IssTo, Amount, Answar, Notes, Status)
+                            VALUES (@Ref, @Originator, @FullName, @IssNo, @IssTo, @Amount, @Answar, @Notes, @Status)";
+
+                using (SqlCommand cmd = new SqlCommand(query, conn))
+                {
+                    cmd.Parameters.Add("@Ref", SqlDbType.NChar).Value = refModal;
+                    cmd.Parameters.Add("@Originator", SqlDbType.NChar).Value = HttpContext.Session.GetString("Username"); 
+                    cmd.Parameters.Add("@FullName", SqlDbType.NChar).Value = DBNull.Value;
+                    cmd.Parameters.Add("@IssNo", SqlDbType.Int).Value = issueNo + 1;
+                    cmd.Parameters.Add("@IssTo", SqlDbType.NChar).Value = "Level-02";
+                    cmd.Parameters.Add("@Amount", SqlDbType.Float).Value = totalIDExp;
+                    cmd.Parameters.Add("@Answar", SqlDbType.NChar).Value = "Pending";
+                    cmd.Parameters.Add("@Notes", SqlDbType.NChar).Value = myNoteModal ?? (object)DBNull.Value;
+                    cmd.Parameters.Add("@Status", SqlDbType.NChar).Value = "Active";
+
+                    cmd.ExecuteNonQuery();
+                }
+            }
+
+            UpdateTourVoucherModeToClose(refModal);
+
+
+            // ✅ Use TempData instead of ViewData
+            TempData["Msg"] = "Tour status updated successfully !!";
+
+            // ✅ Redirect after successful save
+            return RedirectToAction("TourExpenses", "Sales");
+        }
+
+
+        public void UpdateTourVoucherModeToClose(string reference)
+        {
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                conn.Open();
+
+                string query = "UPDATE TBLTOUREXPENSES SET VchMode = @VchMode WHERE Ref = @Ref";
+
+                using (SqlCommand cmd = new SqlCommand(query, conn))
+                {
+                    // Set Status = NULL
+                    cmd.Parameters.Add("@VchMode", SqlDbType.NChar).Value = "Close";
+
+                    // Use parameterized query for safety
+                    cmd.Parameters.AddWithValue("@Ref", reference);
+
+                    cmd.ExecuteNonQuery();
+                }
+            }
+        }
+
 
 
         //***************************************************//
@@ -3500,7 +3621,7 @@ namespace WebHAPSAcc01.Controllers
             {
                 using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
                 {
-                    SqlCommand cmd = new SqlCommand(@"SELECT     TourPerson, MAX(Ref) AS Ref, TDate, SUM(Amount) AS Amount, MAX(Status) AS Status
+                    SqlCommand cmd = new SqlCommand(@"SELECT     TourPerson, MAX(Ref) AS Ref, TDate, SUM(Amount) AS Amount, MAX(Status) AS Status, MAX(VchMode) AS VchMode
                                                 FROM         dbo.TBLTOUREXPENSES
                                                 WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) 
                                                 GROUP BY TourPerson, TDate", con);
@@ -3525,7 +3646,7 @@ namespace WebHAPSAcc01.Controllers
                         myDetails.TDate = Convert.ToDateTime(rdr["TDate"]);
                         myDetails.Amount = Convert.ToInt64(rdr["Amount"]);
                         myDetails.Status = rdr["Status"].ToString();
-
+                        myDetails.VchMode = rdr["VchMode"].ToString();
 
                         ListOfVoucher.Add(myDetails);
                     }
@@ -3538,7 +3659,7 @@ namespace WebHAPSAcc01.Controllers
             {
                 using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
                 {
-                    SqlCommand cmd = new SqlCommand(@"SELECT     TourPerson, MAX(Ref) AS Ref, TDate, SUM(Amount) AS Amount, MAX(Status) AS Status
+                    SqlCommand cmd = new SqlCommand(@"SELECT     TourPerson, MAX(Ref) AS Ref, TDate, SUM(Amount) AS Amount, MAX(Status) AS Status, MAX(VchMode) AS VchMode
                                                 FROM         dbo.TBLTOUREXPENSES
                                                 WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (TourPerson = @UserName)
                                                 GROUP BY TourPerson, TDate", con);
@@ -3563,7 +3684,7 @@ namespace WebHAPSAcc01.Controllers
                         myDetails.TDate = Convert.ToDateTime(rdr["TDate"]);
                         myDetails.Amount = Convert.ToInt64(rdr["Amount"]);
                         myDetails.Status = rdr["Status"].ToString();
-
+                        myDetails.VchMode = rdr["VchMode"].ToString();
 
                         ListOfVoucher.Add(myDetails);
                     }
@@ -4282,10 +4403,144 @@ namespace WebHAPSAcc01.Controllers
             ViewBag.User = username;
 
 
+            var myTour = GetTourConfirmationList(DateTime.Today, DateTime.Today, username);
 
-            return View();
+            TourStages myList = new TourStages()
+            {
+                myTourStagesList = myTour
+
+
+            };
+
+            //ViewData["Msg"] = string.Format(AccVchlList.myRefFieldColl);
+
+            return View("TourConfirmation", myList);
+
+
         }
 
+
+        public List<TourStages> GetTourConfirmationList(DateTime OpDate, DateTime ClDate, string UserName)
+        {
+            List<TourStages> ListOfVoucher = new List<TourStages>();
+
+
+            var userLevel = FindUserLevel(UserName);
+
+            if (UserName == "Admin")
+            {
+                using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+                {
+                    SqlCommand cmd = new SqlCommand(@"SELECT     dbo.TBLTOUREXPENSES.Ref, dbo.TBLTOUREXPENSES.TDate, dbo.TBLTOURVHSTAGE.Originator, SUM(dbo.TBLTOUREXPENSES.Amount) AS Amount, dbo.TBLTOURVHSTAGE.Answar, 
+                                                    MAX(dbo.TBLTOURVHSTAGE.Notes) AS Notes
+                                                    FROM         dbo.TBLTOUREXPENSES INNER JOIN
+                                                                          dbo.TBLTOURVHSTAGE ON dbo.TBLTOUREXPENSES.Ref = dbo.TBLTOURVHSTAGE.Ref
+                                                    WHERE   (dbo.TBLTOUREXPENSES.TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102))
+                                                    GROUP BY dbo.TBLTOUREXPENSES.Ref, dbo.TBLTOUREXPENSES.TDate, dbo.TBLTOURVHSTAGE.Originator, dbo.TBLTOURVHSTAGE.Answar", con);
+
+                    con.Open();
+
+                    cmd.Parameters.AddWithValue("@OpDate", OpDate);
+                    cmd.Parameters.AddWithValue("@ClDate", ClDate);
+                    cmd.Parameters.AddWithValue("@UserName", UserName);
+
+                    cmd.CommandType = CommandType.Text;
+                    SqlDataReader rdr = cmd.ExecuteReader();
+
+                    while (rdr.Read())
+                    {
+
+                        TourStages myDetails = new TourStages();
+
+                        //MyAccHead.Id = Convert.ToInt32(rdr["Id"]);
+                       
+                        myDetails.Ref = rdr["Ref"].ToString();
+                        myDetails.TDate = Convert.ToDateTime(rdr["TDate"]);
+                        myDetails.Originator = rdr["Originator"].ToString();
+                        myDetails.Amount = Convert.ToInt64(rdr["Amount"]);
+                        myDetails.Answar = rdr["Answar"].ToString();
+                        myDetails.Notes = rdr["Notes"].ToString();
+
+                        ListOfVoucher.Add(myDetails);
+                    }
+                    con.Close();
+
+                }
+
+            }
+            else
+            {
+                using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+                {
+                    SqlCommand cmd = new SqlCommand(@"SELECT     dbo.TBLTOUREXPENSES.Ref, dbo.TBLTOUREXPENSES.TDate, dbo.TBLTOURVHSTAGE.Originator, SUM(dbo.TBLTOUREXPENSES.Amount) AS Amount, dbo.TBLTOURVHSTAGE.Answar, 
+                                                    MAX(dbo.TBLTOURVHSTAGE.Notes) AS Notes
+                                                    FROM         dbo.TBLTOUREXPENSES INNER JOIN
+                                                                          dbo.TBLTOURVHSTAGE ON dbo.TBLTOUREXPENSES.Ref = dbo.TBLTOURVHSTAGE.Ref
+                                                    WHERE     (dbo.TBLTOURVHSTAGE.IssTo = @UserLevel) AND (dbo.TBLTOUREXPENSES.TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102))
+                                                    GROUP BY dbo.TBLTOUREXPENSES.Ref, dbo.TBLTOUREXPENSES.TDate, dbo.TBLTOURVHSTAGE.Originator, dbo.TBLTOURVHSTAGE.Answar", con);
+
+                    con.Open();
+
+                    cmd.Parameters.AddWithValue("@OpDate", OpDate);
+                    cmd.Parameters.AddWithValue("@ClDate", ClDate);
+                    cmd.Parameters.AddWithValue("@UserLevel", userLevel);
+
+                    cmd.CommandType = CommandType.Text;
+                    SqlDataReader rdr = cmd.ExecuteReader();
+
+                    while (rdr.Read())
+                    {
+
+                        TourStages myDetails = new TourStages();
+
+                        //MyAccHead.Id = Convert.ToInt32(rdr["Id"]);
+
+                        myDetails.Ref = rdr["Ref"].ToString();
+                        myDetails.TDate = Convert.ToDateTime(rdr["TDate"]);
+                        myDetails.Originator = rdr["Originator"].ToString();
+                        myDetails.Amount = Convert.ToInt64(rdr["Amount"]);
+                        myDetails.Answar = rdr["Answar"].ToString();
+                        myDetails.Notes = rdr["Notes"].ToString();
+
+                        ListOfVoucher.Add(myDetails);
+                    }
+                    con.Close();
+
+                }
+
+            }
+
+
+
+            return ListOfVoucher;
+
+        }
+
+        public string FindUserLevel(string UserName)
+        {
+            string myUserName = null;
+
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                conn.Open();
+
+                string query = "SELECT     UserLevel, UserName  FROM   dbo.TBLCOM110070300  WHERE     (UserName =  @UserName)";
+
+                using (SqlCommand cmd = new SqlCommand(query, conn))
+                {
+                    cmd.Parameters.AddWithValue("@UserName", UserName);
+
+                    object result = cmd.ExecuteScalar();
+
+                    if (result != DBNull.Value && result != null)
+                    {
+                        myUserName = Convert.ToString(result);
+                    }
+                }
+            }
+
+            return myUserName;
+        }
 
         //***************************************************//
         //******* 15- Tour Authorization ********//

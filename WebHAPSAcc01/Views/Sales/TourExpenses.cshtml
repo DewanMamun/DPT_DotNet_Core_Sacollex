@@ -10,13 +10,18 @@
 }
 
 
-
+@if (TempData["Msg"] != null)
+{
+    <div id="successMsg"  class="alert alert-success">
+        @TempData["Msg"]
+    </div>
+}
 
 <br />
 
 <h4> Tour Expenditure &nbsp &nbsp
     <button type="button" class="btn btn-link" data-bs-toggle="modal" data-bs-target="#Modal_01">
-        Tour ID
+        Tour Status
     </button>
     &nbsp
 
@@ -31,33 +36,47 @@
 
 
 <!-------Modal Form 01 : Supplier Setup ------------------>
+
+<form asp-controller="Sales" asp-action="SaveDataToTourApprovalStagesPending" method="post" enctype="multipart/form-data" id="updateForm">
+
+
 <div class="modal" tabindex="-1" id="Modal_01">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Tour ID</h5>
+                <h5 class="modal-title">Tour Status</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
 
+             
                 <label class="form-label"> Tour ID : </label>
-                <input readonly type="text" name="Sup_Contact" id="Sup_Contact" value="@Model.myRefTourExp" maxlength="50" class="form-control form-control-sm">
+                <input readonly type="text" name="refModal" id="refModal" value="@Model.myRefTourExp" maxlength="50" class="form-control form-control-sm">
 
+                <label class="form-label"> Total Expenses (In BDT): </label>
+                <input readonly type="text" name="totalIDExp" id="totalIDExp" value="@Model.myTourIDExpenses" maxlength="50" class="form-control form-control-sm">
+
+                <label class="form-label"> Issue No : </label>
+                <input readonly type="text" name="issueNo" id="issueNo" value="@Model.myTourIssueNo" maxlength="50" class="form-control form-control-sm">
 
                 <label class="form-label"> Status : </label>
-                <select autofocus name="sup_Name" id="sup_Name" class="form-select form-select-sm" required>
+                <select autofocus name="myStatus" id="myStatus" class="form-select form-select-sm" required>
                     <option value="Close"> Close </option>
 
                 </select>
 
+                <label class="form-label"> Notes : </label>
+                <input type="text" name="myNoteModal" id="myNoteModal"  maxlength="200" class="form-control form-control-sm">
+
+
             </div>
             <div class="modal-footer">
-                <button type="button" data-bs-dismiss="modal" class="btn btn-primary btn btn-sm">Update</button>
+                <button type="button" id="btnUpdate" data-bs-dismiss="modal" class="btn btn-primary btn btn-sm">Update</button>
             </div>
         </div>
     </div>
 </div>
-
+</form>
 
 @* Div-01 Header *@
 
@@ -367,40 +386,79 @@
     </div>
 
     <div class="col-12">
-        <label class="form-label">Allowance Type:</label>
-        <select required name="dailyAllowance" id="dailyAllowance" class="form-select form-select-sm">
-            <option value="Daily Allowance">Related with Dealer</option>
-            <option value="Daily Allowance">Related with Guest</option>
+        <label class="form-label">Expenses Type:</label>
+        <select required name="OtherExpType" id="OtherExpType" class="form-select form-select-sm">
+            <option value="Dealer Expenses">Related with Dealer</option>
+            <option value="Guest Expenses">Related with Guest</option>
         </select>
     </div>
 
   
     <div class="col-12 mb-2">
         <label class="form-label">Expenses:</label>
-        <input id="totalAll" name="totalAll" type="number" class="form-control form-control-sm" readonly>
+        <input id="OtherExpAmt" name="OtherExpAmt" type="number" class="form-control form-control-sm" >
     </div>
 
     <div class="col-12 mb-3">
         <input placeholder="Enter notes..." id="myNote06" name="myNote06" type="text" class="form-control form-control-sm" maxlength="200">
     </div>
 
-    <button type="submit" class="btn btn-primary">Submit</button>
+
+    <button type="submit" class="btn btn-primary" onclick="return StoreTourOtherExp2DB();">Submit</button>
+
 
 </div>
 
-@if (ViewData["Msg"] != null)
-{
-    <script>
-        window.onload = function () {
 
-            alert("@ViewData["Msg"]");
-            
+
+<script>
+    // 🧭 When user clicks anywhere on the page, hide the alert
+    document.addEventListener("click", function () {
+        var alertBox = document.getElementById("successMsg");
+        if (alertBox) {
+            var bsAlert = new bootstrap.Alert(alertBox);
+            bsAlert.close();
         }
+    });
 
-    </script>
-}
+    // 🕒 (Optional) Auto-hide after 3 seconds even if user doesn’t click
+    setTimeout(function () {
+        var alertBox = document.getElementById("successMsg");
+        if (alertBox) {
+            var bsAlert = new bootstrap.Alert(alertBox);
+            bsAlert.close();
+        }
+    }, 3000);
+</script>
 
 
+
+
+<script>
+
+   $(document).ready(function () {
+        $('#btnUpdate').on('click', function () {
+
+             // ✅ Basic validation
+            //var ref = $('#refModal').val().trim();
+            //var issueNo = $('#issueNo').val().trim();
+
+            // ✅ Get the value
+            var total = parseFloat($('#totalIDExp').val().trim()) || 0;
+
+            // ✅ Correct comparison (=== not =)
+            if (total === 0) {
+                alert("Expenses is zero; cannot update.");
+                return; // ❌ Stop submission
+            }
+
+            // ✅ All good → submit form
+            $('#updateForm').submit();
+        });
+    });
+
+
+</script>
 
 <script>
 
@@ -681,8 +739,73 @@
 
 
 
+     function StoreTourOtherExp2DB() {
+
+        // ----- Validation -----
+        var OtherExpAmtInput = document.getElementById("OtherExpAmt");
+        var OtherExpAmt = OtherExpAmtInput.value.trim();
+        if (OtherExpAmt === "") {
+            alert("Please enter expenses amount.");
+            OtherExpAmtInput.focus();
+            return false;
+        }
 
 
+        // ----- Validation -----
+        var myNote06Input = document.getElementById("myNote06");
+        var myNote06 = myNote06Input.value.trim();
+        if (myNote06 === "") {
+            alert("Please enter a expenses note.");
+            myNote06Input.focus();
+            return false;
+        }
+
+
+       
+
+
+
+        const formData = new FormData();
+        formData.append('file', null); // ✅ File upload
+
+        // Append TourExpense data (single record)
+        formData.append('tourExpTravel[0].TourPerson', '@ViewBag.User');
+        formData.append('tourExpTravel[0].ExpType', "Other Expenses");
+        formData.append('tourExpTravel[0].VrSL', 0);
+        formData.append('tourExpTravel[0].TDate', document.getElementById("trnDate06").value);
+        formData.append('tourExpTravel[0].Ref', document.getElementById("vchRef").value);
+        formData.append('tourExpTravel[0].ModeType', document.getElementById("OtherExpType").value);
+        formData.append('tourExpTravel[0].Description', document.getElementById("OtherExpType").value);
+        formData.append('tourExpTravel[0].FrmDate', document.getElementById("trnDate06").value); // Referance date is considerd as from date
+        formData.append('tourExpTravel[0].ToDate', document.getElementById("trnDate06").value);  // Referance date is considerd as to date
+        formData.append('tourExpTravel[0].Amount', document.getElementById("OtherExpAmt").value);
+        formData.append('tourExpTravel[0].Narrations', document.getElementById("myNote06").value);
+
+        // ----- Send via fetch -----
+        fetch('/Sales/StoreTourExpenses', {
+            method: 'POST',
+            body: formData // ✅ no Content-Type header needed for FormData
+        })
+            .then(response => {
+                if (!response.ok) throw new Error("Network response was not ok");
+                return response.json();
+            })
+            .then(data => {
+                alert("Entry Updated Successfully!");
+                window.location = '/Sales/TourExpenses';
+            })
+            .catch(err => {
+                console.error("Error:", err);
+                alert("Failed to save sales orders.");
+            });
+
+        return false; // prevent default form submission
+    }
+
+
+
+
+   
 
 
 

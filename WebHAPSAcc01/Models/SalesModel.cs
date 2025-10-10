@@ -18,6 +18,10 @@ namespace WebHAPSAcc01.Models
 
         public string myRefTourExp { get; set; }
 
+        public int myTourIssueNo { get; set; }
+
+        public double myTourIDExpenses { get; set; }
+
 
         // For dropdown lists
         public List<BranchModel> Branches { get; set; } = new();
@@ -62,7 +66,42 @@ namespace WebHAPSAcc01.Models
 
         public List<TourExpense> myTourExpVoucher{ get; set; }
 
+    }
 
+
+
+    public class TourStages
+    {
+        internal List<TourStages> myTourStagesList;
+
+        [StringLength(50)]
+        public string? Ref { get; set; }
+
+        public DateTime TDate { get; set; }
+
+        [StringLength(50)]
+        public string? Originator { get; set; }
+
+        [StringLength(50)]
+        public string? FullName { get; set; }
+
+        public int? IssNo { get; set; }
+
+        [StringLength(50)]
+        public string? IssTo { get; set; }
+
+        [Required]
+        [Column(TypeName = "float")]
+        public double Amount { get; set; } = 0;
+
+        [StringLength(50)]
+        public string? Answar { get; set; }
+
+        [StringLength(50)]
+        public string? Notes { get; set; }
+
+        [StringLength(6)]
+        public string? Status { get; set; }
     }
 
 
@@ -97,6 +136,8 @@ namespace WebHAPSAcc01.Models
         public string? Narrations { get; set; }
 
         public string? Status { get; set; }
+
+        public string? VchMode { get; set; }
 
         public string? ImgName { get; set; }
 
