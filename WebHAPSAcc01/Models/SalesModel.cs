@@ -109,6 +109,8 @@ namespace WebHAPSAcc01.Models
     {
         internal List<TourExpense> myTourExplList;
 
+        internal List<TourExpense> myTourVrSL;
+
         public string? TourPerson { get; set; }
 
         public string? ExpType { get; set; }

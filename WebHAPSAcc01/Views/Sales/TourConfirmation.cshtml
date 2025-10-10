@@ -20,6 +20,13 @@
 
 }
 
+@if (TempData["Msg"] != null)
+{
+	<div id="successMsg" class="alert alert-success">
+		@TempData["Msg"]
+	</div>
+}
+
 <div class="card">
 
 
@@ -43,7 +50,7 @@
 							<td>Approval Stages:</td>
 							<td>
 								<div class="select">
-									<select autofocus name="date_range" id="date_range" class="form-select form-select-sm">
+									<select autofocus name="myStage" id="myStage" class="form-select form-select-sm">
 										<option value="@ViewBag.User"> @ViewBag.User</option>
 
 									</select>
@@ -57,7 +64,7 @@
 							<td>Approve To:</td>
 							<td>
 								<div class="select">
-									<select name="myIssTo" id="myIssTo" autofocus name="date_range" id="date_range" class="form-select form-select-sm">
+									<select name="myIssTo" id="myIssTo" autofocus  class="form-select form-select-sm">
 										<option value="Level-03">Level-03</option>
 									
 									</select>
@@ -88,8 +95,8 @@
 					<tr>
 
 
-						<button type="button" class="btn btn-link" onclick="approveOrder()">Approved</button>
-						<button type="button" class="btn btn-link" onclick="rejectOrder()">Reject</button>
+						<button type="button" class="btn btn-link" onclick="approveTourExpenses()">Approved</button>
+						<button type="button" class="btn btn-link" onclick="RejectTourExpenses()">Reject</button>
 						<a href="" onclick=openPage()><button type="button" class="btn btn-link">Preview</button></a>
 
 					</tr>
@@ -123,7 +130,7 @@
 						<tr>
 
 
-							<td><input type="radio" name="Ref" value="@item.Ref" /></td>
+							<td><input type="radio" name="Ref" value="@item.Ref|@item.Amount|@item.Originator" /></td>
 							<td>@item.Ref</td>
 							<td>@item.TDate.ToString("dd-MM-yyyy")</td>
 							<td>@item.Originator</td>
@@ -184,16 +191,19 @@
 		window.onload = function () {
 
 			alert("@ViewData["Msg"]");
-			window.location = '/Sales/SalesInvoiceList';
+			window.location = '/Sales/TourConfirmation';
 		}
 
 	</script>
 }
 
+
+
+
 <script>
 
 
-	function approveOrder() {
+	function approveTourExpenses() {
 
 		// Get the selected radio button value
 		var selected = document.querySelector('input[name="Ref"]:checked');
@@ -206,10 +216,14 @@
 		var parts = selected.value.split("|");
 		var Ref = parts[0];
 		var amount = parseFloat(parts[1]);
-
+		var preOriginator = parts[2];
+		
 		//alert(Ref);
 
 		//alert(amount);
+
+		//alert(preOri);
+
 
 		// Show confirmation dialog
 		var isConfirmed = confirm('Are you sure you want to approve?');
@@ -219,19 +233,19 @@
 
 		// Update Data to Database via AJAX
 
-		var HAPSMenuItem = "Order Confirmation";
 
 		var remarks = $("#myNote").val();
 		var IssTo = $("#myIssTo").val();
+		var stage = $("#myStage").val();
 		var appType = "Approve";
 
 		$.ajax({
-			url: '/Sales/OrderConfirmation',
+			url: '/Sales/TourConfirmation',
 			type: 'POST',
-			data: { Ref: Ref, HAPSMenuItem: HAPSMenuItem, amount: amount, remarks: remarks, IssTo: IssTo, appType : appType },   // ✅ send Ref instead of itemName
+			data: { Ref: Ref, PreviousOriginator: preOriginator, amount: amount, remarks: remarks, IssTo: IssTo, appType : appType, Originator:stage },   // ✅ send Ref instead of itemName
 			success: function (data) {
 				console.log("Order approved successfully:", data);
-				alert("Order approved successfully!");
+				alert("Tour expenses approved successfully!");
 				// 🔄 Refresh
 				location.reload();
 			},
@@ -243,7 +257,7 @@
 	}
 
 
-	function rejectOrder() {
+	function RejectTourExpenses() {
 
 		// Get the selected radio button value
 		var selected = document.querySelector('input[name="Ref"]:checked');
@@ -256,10 +270,14 @@
 		var parts = selected.value.split("|");
 		var Ref = parts[0];
 		var amount = parseFloat(parts[1]);
+		var preOriginator = parts[2];
 
 		//alert(Ref);
 
 		//alert(amount);
+
+		//alert(preOri);
+
 
 		// Show confirmation dialog
 		var isConfirmed = confirm('Are you sure you want to reject?');
@@ -268,27 +286,29 @@
 		}
 
 
-		var remarks = $("#myNote").val().trim(); // trim removes extra spaces
+	    var remarks = $("#myNote").val().trim(); // trim removes extra spaces
 		if (remarks === "") {
 			alert("Please give reason!");
 			$("#myNote").select();
 			return;
 		}
+
+
 		// Update Data to Database via AJAX
 
-		var HAPSMenuItem = "Order Confirmation";
 
-
+		var remarks = $("#myNote").val();
 		var IssTo = $("#myIssTo").val();
-		var appType = "Reject";
+		var stage = $("#myStage").val();
+		var appType = "Rejected";
 
 		$.ajax({
-			url: '/Sales/OrderConfirmation',
+			url: '/Sales/TourConfirmation',
 			type: 'POST',
-			data: { Ref: Ref, HAPSMenuItem: HAPSMenuItem, amount: amount, remarks: remarks, IssTo: IssTo, appType: appType },   // ✅ send Ref instead of itemName
+			data: { Ref: Ref, PreviousOriginator: preOriginator, amount: amount, remarks: remarks, IssTo: IssTo, appType : appType, Originator:stage },   // ✅ send Ref instead of itemName
 			success: function (data) {
-				console.log("Order approved successfully:", data);
-				alert("Order approved successfully!");
+				//console.log("Order approved successfully:", data);
+				alert("Tour expenses rejected!");
 				// 🔄 Refresh
 				location.reload();
 			},
@@ -347,22 +367,18 @@
 
 
 		// Get the selected radio button value
-
 		var selected = document.querySelector('input[name="Ref"]:checked');
 		if (!selected) {
-			alert("Please select a reference first.");
+			alert("Please select a referance first.");
 			return;
 		}
 
-
-		var parts = selected.value.split("|");
-		var ref = parts[0];
-
+		var ref = selected.value;
 
 		// Redirect to controller action with selected ID
 		///window.location.href = '/Sales/RepSalesVoucher?Ref=' + ref;
 
-		var page = 'RepSalesVoucher?Ref=' + ref;
+		var page = 'RepTourExpVoucher?Ref=' + ref;
 		var myWindow = window.open(page);
 		myWindow.focus();
 

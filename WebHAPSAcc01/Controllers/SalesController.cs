@@ -1229,17 +1229,6 @@ namespace WebHAPSAcc01.Controllers
 
 
 
-
-
-
-
-
-
-
-
-
-
-
         public List<SalesOrderVoucherModel> GetSalesOrderVoucherList(DateTime OpDate, DateTime ClDate)
         {
             List<SalesOrderVoucherModel> ListOfVoucher = new List<SalesOrderVoucherModel>();
@@ -3278,7 +3267,7 @@ namespace WebHAPSAcc01.Controllers
                 }
             }
 
-            return myIssueNo+1;
+            return myIssueNo;
         }
 
 
@@ -3546,12 +3535,13 @@ namespace WebHAPSAcc01.Controllers
             {
                 conn.Open();
 
-                string query = "UPDATE TBLTOUREXPENSES SET VchMode = @VchMode WHERE Ref = @Ref";
+                string query = "UPDATE TBLTOUREXPENSES SET VchMode = @VchMode, Status = @Status WHERE Ref = @Ref";
 
                 using (SqlCommand cmd = new SqlCommand(query, conn))
                 {
                     // Set Status = NULL
                     cmd.Parameters.Add("@VchMode", SqlDbType.NChar).Value = "Close";
+                    cmd.Parameters.Add("@Status", SqlDbType.NChar).Value = "Review";
 
                     // Use parameterized query for safety
                     cmd.Parameters.AddWithValue("@Ref", reference);
@@ -3597,11 +3587,13 @@ namespace WebHAPSAcc01.Controllers
 
             var myVch = GetTourExpensesList(myOpDate, myClDate, username);
 
+            var mySL = GetTourVrSLFroEdit();
 
             TourExpense VchlList = new TourExpense()
             {
 
-                myTourExplList = myVch
+                myTourExplList = myVch,
+                myTourVrSL = mySL
 
             };
 
@@ -3623,7 +3615,7 @@ namespace WebHAPSAcc01.Controllers
                 {
                     SqlCommand cmd = new SqlCommand(@"SELECT     TourPerson, MAX(Ref) AS Ref, TDate, SUM(Amount) AS Amount, MAX(Status) AS Status, MAX(VchMode) AS VchMode
                                                 FROM         dbo.TBLTOUREXPENSES
-                                                WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) 
+                                                WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102))  AND (Status <>'Review') 
                                                 GROUP BY TourPerson, TDate", con);
 
                     con.Open();
@@ -3661,7 +3653,7 @@ namespace WebHAPSAcc01.Controllers
                 {
                     SqlCommand cmd = new SqlCommand(@"SELECT     TourPerson, MAX(Ref) AS Ref, TDate, SUM(Amount) AS Amount, MAX(Status) AS Status, MAX(VchMode) AS VchMode
                                                 FROM         dbo.TBLTOUREXPENSES
-                                                WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (TourPerson = @UserName)
+                                                WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (TourPerson = @UserName) AND (Status <>'Review') 
                                                 GROUP BY TourPerson, TDate", con);
 
                     con.Open();
@@ -3699,6 +3691,48 @@ namespace WebHAPSAcc01.Controllers
             return ListOfVoucher;
 
         }
+
+        public List<TourExpense> GetTourVrSLFroEdit()
+        {
+            List<TourExpense> ListOfVoucher = new List<TourExpense>();
+
+           
+                using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+                {
+                    SqlCommand cmd = new SqlCommand(@" SELECT DISTINCT VrSL  FROM         dbo.TBLTOUREXPENSES", con);
+
+                    con.Open();
+
+                  
+                    cmd.CommandType = CommandType.Text;
+                    SqlDataReader rdr = cmd.ExecuteReader();
+
+                    while (rdr.Read())
+                    {
+
+                        TourExpense myDetails = new TourExpense();
+
+                        
+                        myDetails.VrSL = Convert.ToInt32(rdr["VrSL"]);
+
+
+                    ListOfVoucher.Add(myDetails);
+                    }
+                    con.Close();
+
+                }
+
+         
+            
+
+
+            return ListOfVoucher;
+
+        }
+
+
+
+
 
 
         [HttpGet("Sales/RepTourExpVoucher")]
@@ -4435,7 +4469,7 @@ namespace WebHAPSAcc01.Controllers
                                                     MAX(dbo.TBLTOURVHSTAGE.Notes) AS Notes
                                                     FROM         dbo.TBLTOUREXPENSES INNER JOIN
                                                                           dbo.TBLTOURVHSTAGE ON dbo.TBLTOUREXPENSES.Ref = dbo.TBLTOURVHSTAGE.Ref
-                                                    WHERE   (dbo.TBLTOUREXPENSES.TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102))
+                                                    WHERE   (dbo.TBLTOUREXPENSES.TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (dbo.TBLTOURVHSTAGE.Answar = N'Pending')
                                                     GROUP BY dbo.TBLTOUREXPENSES.Ref, dbo.TBLTOUREXPENSES.TDate, dbo.TBLTOURVHSTAGE.Originator, dbo.TBLTOURVHSTAGE.Answar", con);
 
                     con.Open();
@@ -4476,7 +4510,7 @@ namespace WebHAPSAcc01.Controllers
                                                     MAX(dbo.TBLTOURVHSTAGE.Notes) AS Notes
                                                     FROM         dbo.TBLTOUREXPENSES INNER JOIN
                                                                           dbo.TBLTOURVHSTAGE ON dbo.TBLTOUREXPENSES.Ref = dbo.TBLTOURVHSTAGE.Ref
-                                                    WHERE     (dbo.TBLTOURVHSTAGE.IssTo = @UserLevel) AND (dbo.TBLTOUREXPENSES.TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102))
+                                                    WHERE     (dbo.TBLTOURVHSTAGE.IssTo = @UserLevel) AND (dbo.TBLTOUREXPENSES.TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (dbo.TBLTOURVHSTAGE.Answar = N'Pending')
                                                     GROUP BY dbo.TBLTOUREXPENSES.Ref, dbo.TBLTOUREXPENSES.TDate, dbo.TBLTOURVHSTAGE.Originator, dbo.TBLTOURVHSTAGE.Answar", con);
 
                     con.Open();
@@ -4541,6 +4575,193 @@ namespace WebHAPSAcc01.Controllers
 
             return myUserName;
         }
+
+
+
+
+
+        [HttpPost("Sales/TourConfirmation")]
+        public IActionResult TourConfirmation(string Ref, float amount, string remarks,
+                                                string PreviousOriginator, string IssTo, string appType, string Originator)
+        {
+
+            if (!string.IsNullOrEmpty(Ref))
+            {
+
+                //  -FindIssueNumber()
+
+                var myIss = FindTourIssueNumber(Ref);
+                
+                //TempData["Msg"]  = myIss.ToString();
+
+
+                // Update Staus from Active to Null -UpdateApprovalStatus2Null()
+
+                using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+                {
+                    conn.Open();
+
+                    string query = @"UPDATE TBLTOURVHSTAGE 
+                                 SET Status = @Status
+                                 WHERE Ref = @RefId";
+
+                    using (SqlCommand cmd = new SqlCommand(query, conn))
+                    {
+                        // Setting Status = NULL
+                        cmd.Parameters.Add("@Status", SqlDbType.NChar).Value = DBNull.Value;
+
+                        cmd.Parameters.Add("@RefId", SqlDbType.VarChar).Value = Ref;
+
+                        int rowsAffected = cmd.ExecuteNonQuery();
+
+
+                    }
+
+                    conn.Close();
+                }
+
+                // Update Staus from Answer to Null -UpdateAnswarStatus2Approval()
+                
+                
+                using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+                {
+                    conn.Open();
+
+                    string sql = @"UPDATE TBLTOURVHSTAGE
+                                SET Answar = @Answar 
+                                WHERE Ref = @Ref AND IssNo = @IssNo";
+
+                    using (SqlCommand cmd = new SqlCommand(sql, conn))
+                    {
+                        if (appType == "Approve")
+                        {
+                            cmd.Parameters.Add("@Answar", SqlDbType.NChar).Value = "Approved";
+                        }
+                        else
+                        {
+                            cmd.Parameters.Add("@Answar", SqlDbType.NChar).Value = "Rejected";
+                        }
+                            
+                        cmd.Parameters.Add("@Ref", SqlDbType.NVarChar).Value = Ref;
+                        cmd.Parameters.Add("@IssNo", SqlDbType.NVarChar).Value = myIss;
+
+                        int rows = cmd.ExecuteNonQuery();
+
+
+                    }
+
+                    conn.Close();
+                }
+                
+
+
+                // Insert Order Stage table new Information- SaveData2ApprovalStages_Approved()
+
+                using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+                {
+                    conn.Open();
+
+                    string query = @"INSERT INTO TBLTOURVHSTAGE
+                                (Ref, Originator, FullName, IssNo, IssTo, Amount, Answar, Notes, Status)
+                                VALUES (@Ref, @Originator, @FullName, @IssNo, @IssTo, @Amount, @Answar, @Notes, @Status)";
+
+                    using (SqlCommand cmd = new SqlCommand(query, conn))
+                    {
+                        // Ref
+                        cmd.Parameters.Add("@Ref", SqlDbType.NChar).Value = Ref;
+
+                     
+                        cmd.Parameters.Add("@Originator", SqlDbType.NChar).Value = Originator;
+                       
+
+                        // FullName is NULL
+                        cmd.Parameters.Add("@FullName", SqlDbType.NChar).Value = DBNull.Value;
+
+                        // IssNo
+                        cmd.Parameters.Add("@IssNo", SqlDbType.Int).Value = myIss + 1;
+
+                        // IssTo
+                        if (appType == "Approve")
+                        {
+                            cmd.Parameters.Add("@IssTo", SqlDbType.NChar).Value = IssTo;
+                        }
+                        else
+                        {
+                            cmd.Parameters.Add("@IssTo", SqlDbType.NChar).Value = PreviousOriginator;
+                        }
+
+
+                        // Amount
+                        cmd.Parameters.Add("@Amount", SqlDbType.Float).Value = amount;
+
+                        // Answar = Rejected
+                        if (appType == "Approve")
+                        {
+                            cmd.Parameters.Add("@Answar", SqlDbType.NChar).Value = "Pending";
+                        }
+                        else
+                        {
+                            cmd.Parameters.Add("@Answar", SqlDbType.NChar).Value = "Rejected";
+                            UpdateTourStatusToRejected(Ref);
+                        }
+
+
+                        // Notes
+                        if (string.IsNullOrWhiteSpace(remarks))
+                            cmd.Parameters.Add("@Notes", SqlDbType.NChar).Value = DBNull.Value;
+                        else
+                            cmd.Parameters.Add("@Notes", SqlDbType.NChar).Value = remarks;
+
+                        // Status
+                        cmd.Parameters.Add("@Status", SqlDbType.NChar).Value = "Active";
+
+                        int rows = cmd.ExecuteNonQuery();
+
+                    }
+
+                    conn.Close();
+                }
+
+                //ViewData["Msg"] = string.Format("DO is approved successfully!");
+
+
+
+            }
+
+
+                
+
+            // ✅ Redirect after successful save
+            return RedirectToAction("OrderConfirmation", "Sales");
+
+
+           
+
+        }
+
+
+        public void UpdateTourStatusToRejected(string reference)
+        {
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                conn.Open();
+
+                string query = "UPDATE TBLTOUREXPENSES SET Status = @Status WHERE Ref = @Ref";
+
+                using (SqlCommand cmd = new SqlCommand(query, conn))
+                {
+                    // Set Status = NULL
+                    cmd.Parameters.Add("@Status", SqlDbType.NChar).Value = "Rejected";
+
+                    // Use parameterized query for safety
+                    cmd.Parameters.AddWithValue("@Ref", reference);
+
+                    cmd.ExecuteNonQuery();
+                }
+            }
+        }
+
+
 
         //***************************************************//
         //******* 15- Tour Authorization ********//

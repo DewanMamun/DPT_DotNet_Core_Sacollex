@@ -92,35 +92,47 @@
 
 
 
-			<table id="myTable_02" class="table table-success table-striped">
+			<table id="myTable_02" class="table table-striped text-start">
 
 				<tbody>
 
 
-
-
-
 					<tr>
 
-						@if (@userName == "Admin")
-						{
-							<a onclick="editProduct();"><button type="button" class="btn btn-link">Edit</button></a>
-						}
+
+
+						<td style="width: 100%;" class="d-flex align-items-center gap-3">
+
+							@if (@userName == "Admin")
+							{
+
+								<button type="button" id="deleteBtn" class="btn btn-link">Delete</button>
+
+							}
+
+							<a href="" onclick=openPage()><button type="button" class="btn btn-link">Preview</button></a>
+
+							<a onclick="editProduct();">
+								<button type="button" class="btn btn-link">Edit</button>
+							</a>
+
+							<select autofocus name="date_range" id="date_range" class="form-select form-select-sm w-auto">
+
+								@foreach (var item in Model.myTourVrSL)
+								{
+									<option value="@item.VrSL"> SL-@item.VrSL</option>
+								}
+								
+							</select>
+
+
+						</td>
 
 
 
-						@if (@userName == "Admin")
-						{
-
-							<button type="button" id="deleteBtn" class="btn btn-link">Delete</button>
-
-						}
-
-
-
-						<a href="" onclick=openPage()><button type="button" class="btn btn-link">Preview</button></a>
-
-						@* <button class="btn btn-link" id="btnExport" onclick="return confirmExport('example4')">Excel</button> *@
+					
+				
+						
 
 					</tr>
 
