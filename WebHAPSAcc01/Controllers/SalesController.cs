@@ -3317,7 +3317,7 @@ namespace WebHAPSAcc01.Controllers
 
 
         [HttpPost]
-        public async Task<IActionResult> StoreTourExpTravel([FromForm] List<TourExpense> tourExpTravel, IFormFile? file)
+        public async Task<IActionResult> StoreTourExpenses([FromForm] List<TourExpense> tourExpTravel, IFormFile? file)
         {
             if (tourExpTravel == null || tourExpTravel.Count == 0)
                 return BadRequest("No expense data received.");

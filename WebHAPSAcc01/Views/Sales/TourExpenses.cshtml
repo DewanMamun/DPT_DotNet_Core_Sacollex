@@ -81,7 +81,7 @@
             
             <option value="Traveling"> Traveling </option>
             <option value="Fooding"> Fooding </option>
-            <option value="Accomodation"> Accomodation </option>
+            <option value="Accommodation"> Accommodation </option>
             <option value="Allowances"> Allowances </option>
             <option value="Other Expenses"> Other Expenses </option>
 
@@ -240,65 +240,64 @@
 
     <div class="col-12">
         <label class="form-label">Date:</label>
-        <input type="Date" name="trnDate" id="trnDate" value="@dateNow" class="form-control form-control-sm" required>
+        <input type="Date" name="trnDate04" id="trnDate04" value="@dateNow" class="form-control form-control-sm" required>
     </div>
 
 
     <div class="col-12">
 
-        <label class="form-label">Accomodation type:</label>
+        <label class="form-label">Accommodation type:</label>
 
-        <select required name="expType" id="expType" class="form-select form-select-sm">
+        <select required name="accomType" id="accomType" class="form-select form-select-sm">
 
-            <option value="Accomodation"> Hotel </option>
-            <option value="Traveling"> Motel </option>
-            <option value="Fooding"> Guest House </option>
+            <option value="Hotel"> Hotel </option>
+            <option value="Motel"> Motel </option>
+            <option value="Guest House"> Guest House </option>
 
 
         </select>
     </div>
 
     <div class="col-12">
-        <label class="form-label">Name of accomodation:</label>
-        <input placeholder="Enter hotel/motel/guesthouse name..." name="ControlAcc" id="ControlAcc" type="text" class="form-control form-control-sm">
+        <label class="form-label">Name of accommodation:</label>
+        <input placeholder="Enter hotel/motel/guesthouse name..." name="nameAccomo" id="nameAccomo" type="text" class="form-control form-control-sm">
 
     </div>
 
 
     <div class="col-12">
         <label class="form-label">Check-in date:</label>
-        <input type="Date" name="trnDate" id="trnDate" value="@dateNow" class="form-control form-control-sm" required>
+        <input type="Date" name="inDate" id="inDate" value="@dateNow" class="form-control form-control-sm" required>
     </div>
 
     <div class="col-12">
         <label class="form-label">Check-out date:</label>
-        <input type="Date" name="trnDate" id="trnDate" value="@dateNow" class="form-control form-control-sm" required>
+        <input type="Date" name="outDate" id="outDate" value="@dateNow" class="form-control form-control-sm" required>
     </div>
 
 
     <div class="col-12 mb-2">
-        <label class="form-label">Hotel fair:</label>
-        <input id="collAmt" name="collAmt" type="number" class="form-control form-control-sm" maxlength="50" required>
+        <label class="form-label">Hotel fare:</label>
+        <input id="hotelFare" name="hotelFare" type="number" class="form-control form-control-sm" maxlength="50" required>
 
-        <input type="file" name="file" id="fileInput" accept="image/*" required />
+        <input type="file" name="file04" id="fileInput04" accept="image/*" required />
 
         <!-- Preview Image -->
-        <img id="previewImg" src="#" alt="Image Preview"
-             style="display:none;max-width:300px;border:1px solid #ccc;margin-top:10px;" />
+        <img id="previewImg04" src="#" alt="Image Preview" style="display:none;max-width:300px;border:1px solid #ccc;margin-top:10px;" />
 
 
         <!-- Clear Button -->
-        <button class="btn btn-link" type="button" id="clearBtn" style="display:none;">Clear Image</button>
+        <button class="btn btn-link" type="button" id="clearBtn04" style="display:none;">Clear Image</button>
 
     </div>
 
     <div class="col-12 mb-3">
 
-        <input placeholder="Enter notes..." id="myNote" name="myNote" type="text" class="form-control form-control-sm" maxlength="200" asp-for="myFCVoucherDetails[0].Notes">
+        <input placeholder="Enter notes..." id="myNote04" name="myNote04" type="text" class="form-control form-control-sm" maxlength="200" asp-for="myFCVoucherDetails[0].Notes">
     </div>
 
 
-    <button type="submit" class="btn btn-primary">Submit</button>
+    <button type="submit" class="btn btn-primary" onclick="return StoreTourAccomodation2DB();">Submit</button>
 
 
 </div>
@@ -315,7 +314,7 @@
 
     <div class="col-12">
         <label class="form-label">Allowance Type:</label>
-        <select required name="dailyAllowance" id="dailyAllowance" class="form-select form-select-sm">
+        <select required name="allType" id="allType" class="form-select form-select-sm">
             <option value="Daily Allowance">Daily Allowance</option>
         </select>
     </div>
@@ -353,7 +352,7 @@
         <input placeholder="Enter notes..." id="myNote05" name="myNote05" type="text" class="form-control form-control-sm" maxlength="200">
     </div>
 
-    <button type="submit" class="btn btn-primary">Submit</button>
+    <button type="submit" class="btn btn-primary" onclick="return StoreTourAllowance2DB();">Submit</button>
 
 </div>
 
@@ -463,7 +462,7 @@
         formData.append('tourExpTravel[0].Narrations', document.getElementById("myNote02").value);
 
         // ----- Send via fetch -----
-        fetch('/Sales/StoreTourExpTravel', {
+        fetch('/Sales/StoreTourExpenses', {
             method: 'POST',
             body: formData // ✅ no Content-Type header needed for FormData
         })
@@ -534,7 +533,7 @@
         formData.append('tourExpTravel[0].Narrations', document.getElementById("myNote03").value);
 
         // ----- Send via fetch -----
-        fetch('/Sales/StoreTourExpTravel', {
+        fetch('/Sales/StoreTourExpenses', {
             method: 'POST',
             body: formData // ✅ no Content-Type header needed for FormData
         })
@@ -553,6 +552,140 @@
 
         return false; // prevent default form submission
     }
+
+
+
+     function StoreTourAccomodation2DB() {
+
+        // ----- Validation -----
+        var nameAccomoInput = document.getElementById("nameAccomo");
+        var nameAccomo = nameAccomoInput.value.trim();
+        if (nameAccomo === "") {
+            alert("Please enter name of accommodation.");
+            nameAccomoInput.focus();
+            return false;
+        }
+
+        var hotelFareInput = document.getElementById("hotelFare");
+        var hotelFare = hotelFareInput.value.trim();
+        if (hotelFare  === "") {
+            alert("Please enter hotel price.");
+            hotelFareInput.focus();
+            return false;
+        }
+
+        var fileInput = document.getElementById("fileInput04");
+        if (fileInput.files.length === 0) {
+            alert("Please select an image before submitting.");
+            fileInput.focus();
+            return false;
+        }
+
+
+
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]); // ✅ File upload
+
+        // Append TourExpense data (single record)
+        formData.append('tourExpTravel[0].TourPerson', '@ViewBag.User');
+        formData.append('tourExpTravel[0].ExpType', "Accommodation");
+        formData.append('tourExpTravel[0].VrSL', 0);
+        formData.append('tourExpTravel[0].TDate', document.getElementById("trnDate04").value);
+        formData.append('tourExpTravel[0].Ref', document.getElementById("vchRef").value);
+        formData.append('tourExpTravel[0].ModeType', document.getElementById("accomType").value);
+        formData.append('tourExpTravel[0].Description', document.getElementById("nameAccomo").value);
+        formData.append('tourExpTravel[0].FrmDate', document.getElementById("inDate").value); // Referance date is considerd as from date
+        formData.append('tourExpTravel[0].ToDate', document.getElementById("outDate").value);  // Referance date is considerd as to date
+        formData.append('tourExpTravel[0].Amount', document.getElementById("hotelFare").value);
+        formData.append('tourExpTravel[0].Narrations', document.getElementById("myNote04").value);
+
+        // ----- Send via fetch -----
+        fetch('/Sales/StoreTourExpenses', {
+            method: 'POST',
+            body: formData // ✅ no Content-Type header needed for FormData
+        })
+            .then(response => {
+                if (!response.ok) throw new Error("Network response was not ok");
+                return response.json();
+            })
+            .then(data => {
+                alert("Entry Updated Successfully!");
+                window.location = '/Sales/TourExpenses';
+            })
+            .catch(err => {
+                console.error("Error:", err);
+                alert("Failed to save sales orders.");
+            });
+
+        return false; // prevent default form submission
+    }
+
+
+    function StoreTourAllowance2DB() {
+
+        // ----- Validation -----
+        var numDaysInput = document.getElementById("numDays");
+        var numDays = numDaysInput.value.trim();
+        if (numDays === "") {
+            alert("Please enter name of accommodation.");
+            numDaysInput.focus();
+            return false;
+        }
+
+
+        // ----- Get Data -----
+        var allRateInput = document.getElementById("allRate");
+        const days = numDaysInput.value + " days";
+        const rate = allRateInput.value;
+        const myDA = `${days} x ${rate}`;
+
+
+
+
+        const formData = new FormData();
+        formData.append('file', null); // ✅ File upload
+
+        // Append TourExpense data (single record)
+        formData.append('tourExpTravel[0].TourPerson', '@ViewBag.User');
+        formData.append('tourExpTravel[0].ExpType', "Allowances");
+        formData.append('tourExpTravel[0].VrSL', 0);
+        formData.append('tourExpTravel[0].TDate', document.getElementById("trnDate05").value);
+        formData.append('tourExpTravel[0].Ref', document.getElementById("vchRef").value);
+        formData.append('tourExpTravel[0].ModeType', document.getElementById("allType").value);
+        formData.append('tourExpTravel[0].Description', myDA);
+        formData.append('tourExpTravel[0].FrmDate', document.getElementById("frmDate").value); // Referance date is considerd as from date
+        formData.append('tourExpTravel[0].ToDate', document.getElementById("toDate").value);  // Referance date is considerd as to date
+        formData.append('tourExpTravel[0].Amount', document.getElementById("totalAll").value);
+        formData.append('tourExpTravel[0].Narrations', document.getElementById("myNote05").value);
+
+        // ----- Send via fetch -----
+        fetch('/Sales/StoreTourExpenses', {
+            method: 'POST',
+            body: formData // ✅ no Content-Type header needed for FormData
+        })
+            .then(response => {
+                if (!response.ok) throw new Error("Network response was not ok");
+                return response.json();
+            })
+            .then(data => {
+                alert("Entry Updated Successfully!");
+                window.location = '/Sales/TourExpenses';
+            })
+            .catch(err => {
+                console.error("Error:", err);
+                alert("Failed to save sales orders.");
+            });
+
+        return false; // prevent default form submission
+    }
+
+
+
+
+
+
+
+
 
 
 
@@ -777,12 +910,12 @@
         const selector = document.getElementById('expType');
         const Traveling = document.getElementById('div-02');
         const fooding = document.getElementById('div-03');
-        const accomodation = document.getElementById('div-04');
+        const Accommodation = document.getElementById('div-04');
         const allowance = document.getElementById('div-05');
         const otherExp = document.getElementById('div-06');
 
         // Hide both divs on page load (optional if already hidden via style)
-        accomodation.style.display = 'none';
+        Accommodation.style.display = 'none';
         Traveling.style.display = 'none';
         fooding.style.display = 'none';
         allowance.style.display = 'none';
@@ -791,15 +924,15 @@
         // When user changes selection
         selector.addEventListener('change', function () {
             // Hide both first
-            accomodation.style.display = 'none';
+            Accommodation.style.display = 'none';
             Traveling.style.display = 'none';
             fooding.style.display = 'none';
             allowance.style.display = 'none';
             otherExp.style.display = 'none';
 
             // Show one based on selection
-            if (this.value === 'Accomodation') {
-                accomodation.style.display = 'block';
+            if (this.value === 'Accommodation') {
+                Accommodation.style.display = 'block';
             } else if (this.value === 'Traveling') {
                 Traveling.style.display = 'block';
             } else if (this.value === 'Fooding') {
