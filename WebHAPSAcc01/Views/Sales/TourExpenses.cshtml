@@ -5,8 +5,26 @@
 
     string dateNow = DateTime.Now.ToString("yyyy-MM-dd");
 
-  
+}
 
+@{
+    var refValue = Context.Request.Query["Ref"].ToString();
+    var vrSL = Context.Request.Query["vrSL"].ToString();
+    var expType = Context.Request.Query["expType"].ToString();
+}
+
+@{
+    var firstPart = string.Empty;
+    var secondPart = string.Empty;
+
+    if (!string.IsNullOrEmpty(refValue))
+    {
+        var description = Model.myTourExpVoucher[0].Description ?? "";
+        var parts = description.Split(':'); // use your special character here
+        firstPart = parts.Length > 0 ? parts[0].Trim() : "";
+        secondPart = parts.Length > 1 ? parts[1].Trim() : "";
+    }
+   
 }
 
 
@@ -89,9 +107,17 @@
     <div class="row mb-2">
 
 
-        <input readonly type="Text" name="vchRef" id="vchRef" value="@Model.myRefTourExp" class="form-control form-control-sm">
-        
-      
+   @*      <input readonly type="Text" name="vchRef" id="vchRef" value="@Model.myRefTourExp" class="form-control form-control-sm" asp-for="@Model.myTourExpVoucher[0].Ref">
+   *@      
+        @if (Model.myTourExpVoucher == null)
+        {
+            <input autofocus readonly type="Text" name="vchRef" id="vchRef" value="@Model.myRefTourExp" class="form-control form-control-sm" required>
+        }
+        else
+        {
+            <input autofocus readonly type="Text" name="vchRef" id="vchRef" value="@Model.myTourExpVoucher[0].Ref" class="form-control form-control-sm" required>
+
+        }
     </div>
 
 
@@ -131,7 +157,7 @@
 
         <label class="form-label">Mode of transport:</label>
 
-        <select required name="modeTransport" id="modeTransport" class="form-select form-select-sm">
+        <select required name="modeTransport" id="modeTransport" class="form-select form-select-sm" asp-for="@Model.myTourExpVoucher[0].ModeType">
 
             <option value="Rickshaw"> Rickshaw </option>
             <option value="CNG"> CNG </option>
@@ -151,13 +177,13 @@
 
     <div class="col-12">
         <label class="form-label">From:</label>
-        <input placeholder="Enter place of start..." name="startPlace" id="startPlace" type="text" class="form-control form-control-sm">
+        <input placeholder="Enter place of start..." name="startPlace" id="startPlace" type="text" class="form-control form-control-sm" value="@firstPart">
 
     </div>
 
     <div class="col-12">
         <label class="form-label">To:</label>
-        <input placeholder="Enter place of end..." name="endPlace" id="endPlace" type="text" class="form-control form-control-sm">
+        <input placeholder="Enter place of end..." name="endPlace" id="endPlace" type="text" class="form-control form-control-sm" value="@secondPart">
 
     </div>
 
@@ -165,7 +191,7 @@
 
     <div class="col-12 mb-2">
         <label class="form-label">Transport fair:</label>
-        <input id="tranFair" name="tranFair" type="number" class="form-control form-control-sm" maxlength="50" required>
+        <input id="tranFair" name="tranFair" type="number" class="form-control form-control-sm" maxlength="50" required asp-for="@Model.myTourExpVoucher[0].Amount">
 
         <input type="file" name="file02" id="fileInput02" accept="image/*" required />
 
@@ -180,7 +206,7 @@
 
     <div class="col-12 mb-3">
 
-        <input placeholder="Enter notes..." id="myNote02" name="myNote02" type="text" class="form-control form-control-sm" maxlength="200" asp-for="myFCVoucherDetails[0].Notes">
+        <input placeholder="Enter notes..." id="myNote02" name="myNote02" type="text" class="form-control form-control-sm" maxlength="200" asp-for="@Model.myTourExpVoucher[0].Narrations">
     </div>
 
 
@@ -504,7 +530,7 @@
         // ----- Collect Data -----
         const start = startPlc;
         const end = endPlc;
-        const myTourPlace = `${start} - ${end}`;
+        const myTourPlace = `${start} : ${end}`;
 
         const formData = new FormData();
         formData.append('file', fileInput.files[0]); // ✅ File upload
@@ -1074,3 +1100,36 @@
 
 
 </script>
+
+
+
+
+
+@if (!string.IsNullOrEmpty(refValue))
+{
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const myExpType = "@expType"; // Razor variable rendered into JS string
+
+            const traveling = document.getElementById('div-02');
+            const fooding = document.getElementById('div-03');
+            const accommodation = document.getElementById('div-04');
+            const allowance = document.getElementById('div-05');
+            const otherExp = document.getElementById('div-06');
+
+            if (myExpType === "Traveling") {
+
+                document.getElementById("expType").value = 'Traveling';
+                traveling.style.display = "block";
+            }
+
+
+
+        @*  console.log("Ref:", "@refValue");
+         console.log("vrSL:", "@vrSL");
+         console.log("expType:", "@expType"); *@
+
+
+        });
+    </script>
+}

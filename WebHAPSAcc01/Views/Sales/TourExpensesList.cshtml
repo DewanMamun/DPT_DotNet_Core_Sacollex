@@ -150,19 +150,20 @@
 
 				<tbody>
 
+					
 
 					<tr>
 
+						<input hidden type="text" id="expType" class="form-control form-control-sm rounded" />
 
 
 						<td style="width: 100%;" class="d-flex align-items-center gap-3">
 
-							<select autofocus name="date_range" id="date_range" class="form-select form-select-sm w-auto">
+							<select autofocus name="myVrSL" id="myVrSL" class="form-select form-select-sm w-auto">
 
-								@foreach (var item in Model.myTourVrSL)
-								{
-									<option value="@item.VrSL"> SL-@item.VrSL</option>
-								}
+								
+									<option value=""></option>
+								
 
 							</select>
 
@@ -252,8 +253,8 @@
 
 					<th></th>
 					<th></th>
-					<th></th>
 					<th>Total:</th>
+					<td style="font-weight:bold"> @Convert.ToDecimal(TotalAmount).ToString("#,##0.00") </td>
 					<th></th>
 					<th></th>
 
@@ -388,6 +389,7 @@
 
 
 	function editProduct() {
+		
 		// Get the selected radio button value
 		var selected = document.querySelector('input[name="Ref"]:checked');
 		if (!selected) {
@@ -397,13 +399,35 @@
 
 		var parts = selected.value.split("|");
 		var ref = parts[0];
+		var vrSL = $("#myVrSL").val();
 
+		// Call the controller to get expense type
+		$.ajax({
+			url: '/Sales/FindTourExpensesType',
+			type: 'GET',
+			data: { reference: ref, mySL: vrSL },
+			success: function (response) {
+				// response will be the string returned by your controller
+				$("#expType").val(response);
 
-		if (confirm("Are you sure you want to edit this record?")) {
-			// Redirect to controller action with selected Ref
-			window.location.href = '/Sales/TourExpenses?Ref=' + ref;
-		}
+				// Use the response here (AFTER AJAX completes)
+				var myExpType = response; // already a string
+
+				var encodedRef = encodeURIComponent(ref);
+				var encodedVrSL = encodeURIComponent(vrSL);
+				var encodedExpType = encodeURIComponent(myExpType);
+
+				// Confirm before redirecting
+				if (confirm("Are you sure you want to edit this record?")) {
+					window.location.href = '/Sales/TourExpenses?Ref=' + encodedRef + '&vrSL=' + encodedVrSL + '&expType=' + encodedExpType;
+				}
+			},
+			error: function (xhr, status, error) {
+				alert("Error while getting expense type: " + error);
+			}
+		});
 	}
+
 
 
 </script>
