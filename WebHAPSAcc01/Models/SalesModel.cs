@@ -73,6 +73,7 @@ namespace WebHAPSAcc01.Models
     public class TourStages
     {
         internal List<TourStages> myTourStagesList;
+        public List<Company> myCompany { get; set; }
 
         [StringLength(50)]
         public string? Ref { get; set; }

@@ -1,0 +1,185 @@
+﻿@model WebHAPSAcc01.Models.TourStages
+
+@{
+    Layout = null;
+
+    double TotalQty = 0;
+    double TotalDis = 0;
+    double TotalAmount = 0;
+    double TotalVAT = 0;
+    double GrandTotal = 0;
+
+
+   
+    double GrossDis = 0;
+
+  
+
+}
+
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+    <link rel="shortcut icon" type="image/png" href="/media/images/favicon.png">
+
+
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
+
+    <title>Sales Voucher</title>
+
+    <script src="~/js/convertword.js"></script>
+
+    <script type="text/javascript">
+        function ConvertToWord() {
+
+           
+
+
+        }
+
+    </script>
+
+
+</head>
+
+
+<body onload="ConvertToWord()">
+
+
+    <div class="container-md" id="accounts_voucher">
+
+
+
+        <hr>
+
+        <table id="example" class="display nowrap" style="width:100%">
+
+            <thead>
+            </thead>
+            <tbody>
+
+                <tr></tr>
+                <tr></tr>
+                <tr align="center"> <th style="font-size: 22px;"> @Model.myCompany[0].ComName</th>  </tr>
+                <tr align="center"> <th style="font-size: 18px;"> @Model.myCompany[0].Address1, @Model.myCompany[0].Address2</th>  </tr>
+
+            </tbody>
+
+        </table>
+
+        <table id="myTable_02" class="table table-striped ">
+
+            <thead>
+            </thead>
+            <tbody>
+
+                <tr align="center"> <th style="text-transform:uppercase"> ORDER STATUS : @Model.myTourStagesList[0].Ref </th>  </tr>
+
+            </tbody>
+
+        </table>
+
+        <table id="myTable_03" class="table ">
+
+            <thead>
+            </thead>
+            <tbody>
+
+               
+
+               
+            </tbody>
+
+        </table>
+
+
+        <table id="myTable_04" class="table table-sm table-bordered">
+            <thead>
+                <tr>
+                    <th style="width: 10%">Issue No</th>
+                    <th style="width: 15%">Originator</th>
+                    <th style="width: 20%">Issue To</th>
+                    <th style="width: 10%">Amount</th>
+                    <th style="width: 10%">Answar</th>
+                    <th style="width: 25%">Note</th>
+                    <th style="width: 10%">Status</th>
+     
+                    
+                
+                </tr>
+            </thead>
+
+            <tbody>
+
+
+
+                @foreach (var item in Model.myTourStagesList)
+                {
+                    <tr>
+                        <td>@item.IssNo</td>
+                        <td>@item.Originator</td>
+                        <td>@item.IssTo</td>
+                        <td style="text-align:justify"> @Convert.ToDecimal(@item.Amount).ToString("#,##0.00")</td>
+                        <td>@item.Answar</td>
+                        <td>@item.Notes</td>
+                        <td>@item.Status</td>
+                     
+                    </tr>
+
+                }
+
+
+
+            </tbody>
+
+   
+            <tr style="font-weight:bold">
+
+              
+               
+                
+               
+     
+
+            </tr>
+
+           
+
+
+        </table>
+        
+       
+
+        <br />
+        <br />
+
+        <table id="myTable_05" class="table">
+
+            <tbody>
+               
+
+
+            </tbody>
+
+        </table>
+
+       
+
+
+
+
+    </div>
+
+
+
+</body>
+</html>
+
+
