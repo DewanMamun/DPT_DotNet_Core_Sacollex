@@ -357,6 +357,8 @@
 	function openPage() {
 
 
+		
+
 		// Get the selected radio button value
 		var selected = document.querySelector('input[name="Ref"]:checked');
 		if (!selected) {
@@ -364,7 +366,9 @@
 			return;
 		}
 
-		var ref = selected.value;
+		var parts = selected.value.split("|");
+		var ref = parts[0];
+
 
 		// Redirect to controller action with selected ID
 		///window.location.href = '/Sales/RepSalesVoucher?Ref=' + ref;

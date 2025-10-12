@@ -3191,7 +3191,9 @@ namespace WebHAPSAcc01.Controllers
 
             DateTime myDate = DateTime.Now;
 
-           
+            var userLevel = FindUserLevel(username);
+
+            var myAlow = GetTourAllowances(userLevel);
 
 
             if (!string.IsNullOrEmpty(Ref))
@@ -3201,7 +3203,8 @@ namespace WebHAPSAcc01.Controllers
                 SalesOrderModel AccVchlList = new SalesOrderModel()
                 {
 
-                    myTourExpVoucher = myTExp
+                    myTourExpVoucher = myTExp,
+                    dailyAllowance = myAlow
 
 
                 };
@@ -3221,7 +3224,8 @@ namespace WebHAPSAcc01.Controllers
                 {
                     myRefTourExp = myVch_Tour_Ref,
                     myTourIssueNo = myIssNo,
-                    myTourIDExpenses = myTotalExp
+                    myTourIDExpenses = myTotalExp,
+                    dailyAllowance = myAlow
 
 
                 };
@@ -3237,7 +3241,44 @@ namespace WebHAPSAcc01.Controllers
         }
 
 
-      
+        public List<TourAllowance> GetTourAllowances(string userLevel)
+        {
+            var listOfVoucher = new List<TourAllowance>();
+
+            using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                string query = @"SELECT     Allowances, UserLevel
+                                FROM         dbo.TBLTOURALLANCE
+                                WHERE     (UserLevel = @userLevel)";
+
+                using (SqlCommand cmd = new SqlCommand(query, con))
+                {
+                    cmd.Parameters.AddWithValue("@userLevel", userLevel);
+                 
+                    cmd.CommandType = CommandType.Text;
+
+                    con.Open();
+                    using (SqlDataReader rdr = cmd.ExecuteReader())
+                    {
+                        while (rdr.Read())
+                        {
+                            var myDetails = new TourAllowance
+                            {
+                                UserLevel = rdr["UserLevel"].ToString(),
+                                Allowances = Convert.ToInt64(rdr["Allowances"])
+
+                            };
+
+                            listOfVoucher.Add(myDetails);
+                        }
+                    }
+                }
+            }
+
+            return listOfVoucher;
+        }
+
+
 
         public List<TourExpense> GetTourExpensesForEdit(string Ref, int VrSL)
         {
@@ -3404,7 +3445,7 @@ namespace WebHAPSAcc01.Controllers
 
 
         [HttpPost]
-        public async Task<IActionResult> StoreTourExpenses([FromForm] List<TourExpense> tourExpTravel, IFormFile? file, string editRef, DateTime trnDate)
+        public async Task<IActionResult> StoreTourExpenses([FromForm] List<TourExpense> tourExpTravel, IFormFile? file, string editRef, DateTime trnDate, int my_VrSL)
         {
             if (tourExpTravel == null || tourExpTravel.Count == 0)
                 return BadRequest("No expense data received.");
@@ -3414,21 +3455,26 @@ namespace WebHAPSAcc01.Controllers
             if (!string.IsNullOrEmpty(editRef))
             {
 
+                //TempData["Msg"] = my_VrSL;
+
+
                 using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
                 {
                     con.Open();
-                    string query = "Delete from TBLTOUREXPENSES  where Ref = @Ref";
+                    string query = "Delete from TBLTOUREXPENSES  where (Ref = @Ref) And (VrSL = @VrSL)";
                     SqlCommand cmd = new SqlCommand(query, con);
 
                     cmd.Parameters.AddWithValue("@Ref", editRef);
+                    cmd.Parameters.AddWithValue("@VrSL", my_VrSL);
 
                     cmd.ExecuteNonQuery();
                     con.Close();
 
                 }
 
-                var myImgFile = GetTourImgNameForEdit(editRef);
+                var myImgFile = GetTourImgNameForEdit(editRef, my_VrSL);
 
+               
 
                 // Delete the file from folder if exists
                 if (!string.IsNullOrEmpty(myImgFile))
@@ -3484,7 +3530,7 @@ namespace WebHAPSAcc01.Controllers
             {
                 conn.Open();
 
-                int myVrSL = GetMaxVrSL();
+                int myVrSL = GetMaxVrSL(editRef);
                 myVrSL = myVrSL + 1;
 
                 using (var transaction = conn.BeginTransaction())
@@ -3534,15 +3580,18 @@ namespace WebHAPSAcc01.Controllers
         }
 
 
-        private string GetTourImgNameForEdit(string Ref)
+        private string GetTourImgNameForEdit(string editRef, int my_VrSL)
         {
             string myImg = "";
 
             using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
             {
-                using (SqlCommand cmd = new SqlCommand(@"SELECT     ImgName, Ref  FROM         dbo.TBLTOUREXPENSES  WHERE     (Ref = @Ref)", con))
+                using (SqlCommand cmd = new SqlCommand(@"SELECT     ImgName
+                                                        FROM         dbo.TBLTOUREXPENSES
+                                                        WHERE     (Ref = @Ref) AND (VrSL = @vrSL)", con))
                 {
-                    cmd.Parameters.AddWithValue("@Ref", Ref);
+                    cmd.Parameters.AddWithValue("@Ref", editRef);
+                    cmd.Parameters.AddWithValue("@vrSL", my_VrSL);
 
                     con.Open();
                     var result = cmd.ExecuteScalar();
@@ -3558,7 +3607,7 @@ namespace WebHAPSAcc01.Controllers
 
 
 
-        private int GetMaxVrSL()
+        private int GetMaxVrSL(string Ref)
         {
             int vrSL = 0;
 
@@ -3567,8 +3616,11 @@ namespace WebHAPSAcc01.Controllers
             {
                 con.Open();
 
-                using (SqlCommand command = new SqlCommand("SELECT MAX(vrSL) AS Id  FROM dbo.TBLTOUREXPENSES", con))
+                using (SqlCommand command = new SqlCommand("SELECT MAX(vrSL) AS Id  FROM dbo.TBLTOUREXPENSES Where (Ref=@Ref)", con))
                 {
+
+                    command.Parameters.AddWithValue("@Ref", Ref);
+
                     SqlDataReader reader = command.ExecuteReader();
 
                     while (reader.Read())
@@ -4255,7 +4307,9 @@ namespace WebHAPSAcc01.Controllers
 
             var contrlacc = new List<ControlAccModel>();
 
-            if (username == "Admin")
+            var userLevel = FindUserLevel(username);
+
+            if (userLevel == "Level-03" || userLevel == "Level-04" || userLevel == "Level-05")
             {
                 using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
                 {

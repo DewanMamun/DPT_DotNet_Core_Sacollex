@@ -34,6 +34,7 @@ namespace WebHAPSAcc01.Models
 
         public List<BussinessIDModel> bussiID { get; set; } = new();
 
+        public List<TourAllowance> dailyAllowance { get; set; } = new();
 
         // For Creating SO
         public List<InvtMaster> myInvtItemList { get; set; }
@@ -69,6 +70,15 @@ namespace WebHAPSAcc01.Models
     }
 
 
+    public class TourAllowance
+    {
+       
+        public string? AllType { get; set; }
+
+        public string? UserLevel { get; set; }
+
+        public double Allowances { get; set; } = 0;
+    }
 
     public class TourStages
     {

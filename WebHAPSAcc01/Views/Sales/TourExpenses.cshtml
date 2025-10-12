@@ -27,9 +27,9 @@
 
         dAllowance = Model.myTourExpVoucher[0].Description;
 
-        if (!string.IsNullOrEmpty(dAllowance) && dAllowance.Contains("x"))
+        if (!string.IsNullOrEmpty(dAllowance) && dAllowance.Contains(":"))
         {
-            string[] parts = dAllowance.Split('x');
+            string[] parts = dAllowance.Split(':');
 
             daysPart = parts[0].Trim();   // "2 days"
             amountPart = parts[1].Trim(); // "500"
@@ -173,6 +173,7 @@
         {
             <input autofocus readonly type="Text" name="vchRef" id="vchRef" value="@Model.myRefTourExp" class="form-control form-control-sm" required>
             <input hidden type="Text" name="editRef" id="editRef" value="" class="form-control form-control-sm" required>
+            <input hidden type="Text" name="editVrSL" id="editVrSL" value="0" class="form-control form-control-sm" required>
 
         }
         else
@@ -180,6 +181,8 @@
             <input autofocus readonly type="Text" name="vchRef" id="vchRef" value="@Model.myTourExpVoucher[0].Ref" class="form-control form-control-sm" required>
 
             <input  hidden type="Text" name="editRef" id="editRef" value="@Model.myTourExpVoucher[0].Ref" class="form-control form-control-sm" required>
+
+            <input  hidden type="Text" name="editVrSL" id="editVrSL" value="@Model.myTourExpVoucher[0].VrSL" class="form-control form-control-sm" required>
 
         }
     </div>
@@ -450,8 +453,10 @@
     <div class="col-12 mb-2">
         <label class="form-label">Rate:</label>
         <select required name="allRate" id="allRate" class="form-select form-select-sm" asp-for="@amountPart">
-            <option value="500">500</option>
-            <option value="400">400</option>
+            @foreach (var item in Model.dailyAllowance)
+            {
+                <option value="@item.Allowances"> @item.Allowances </option>
+            }
         </select>
     </div>
 
@@ -601,6 +606,7 @@
 
         formData.append('editRef', document.getElementById('editRef').value || '');
         formData.append('trnDate', document.getElementById('trnDate02').value || '');
+        formData.append('my_VrSL', document.getElementById('editVrSL').value || 0);
 
         // Append TourExpense data (single record)
         formData.append('tourExpTravel[0].TourPerson', '@ViewBag.User');
@@ -675,7 +681,7 @@
 
         formData.append('editRef', document.getElementById('editRef').value || '');
         formData.append('trnDate', document.getElementById('trnDate03').value || '');
-
+        formData.append('my_VrSL', document.getElementById('editVrSL').value || 0);
 
         // Append TourExpense data (single record)
         formData.append('tourExpTravel[0].TourPerson', '@ViewBag.User');
@@ -746,7 +752,7 @@
 
         formData.append('editRef', document.getElementById('editRef').value || '');
         formData.append('trnDate', document.getElementById('trnDate04').value || '');
-
+        formData.append('my_VrSL', document.getElementById('editVrSL').value || 0);
 
         // Append TourExpense data (single record)
         formData.append('tourExpTravel[0].TourPerson', '@ViewBag.User');
@@ -799,7 +805,7 @@
         var allRateInput = document.getElementById("allRate");
         const days = numDaysInput.value + " days";
         const rate = allRateInput.value;
-        const myDA = `${days} x ${rate}`;
+        const myDA = `${days} : ${rate}`;
 
 
 
@@ -808,9 +814,9 @@
         formData.append('file', null); // ✅ File upload
 
 
-         formData.append('editRef', document.getElementById('editRef').value || '');
+        formData.append('editRef', document.getElementById('editRef').value || '');
         formData.append('trnDate', document.getElementById('trnDate05').value || '');
-
+        formData.append('my_VrSL', document.getElementById('editVrSL').value || 0);
 
         // Append TourExpense data (single record)
         formData.append('tourExpTravel[0].TourPerson', '@ViewBag.User');
@@ -878,9 +884,9 @@
         formData.append('file', null); // ✅ File upload
 
 
-         formData.append('editRef', document.getElementById('editRef').value || '');
+        formData.append('editRef', document.getElementById('editRef').value || '');
         formData.append('trnDate', document.getElementById('trnDate06').value || '');
-
+        formData.append('my_VrSL', document.getElementById('editVrSL').value || 0);
 
         // Append TourExpense data (single record)
         formData.append('tourExpTravel[0].TourPerson', '@ViewBag.User');
