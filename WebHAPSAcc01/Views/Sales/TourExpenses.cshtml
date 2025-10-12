@@ -1,16 +1,76 @@
 ﻿@model WebHAPSAcc01.Models.SalesOrderModel
 
 
+
 @{
 
+
+
     string dateNow = DateTime.Now.ToString("yyyy-MM-dd");
+    string ckInDate = DateTime.Now.ToString("yyyy-MM-dd");
+    string ckOutDate = DateTime.Now.ToString("yyyy-MM-dd");
+
+
+    string dAllowance = null;
+    string daysPart = null;
+    string amountPart = null;
+    string myDays = null;
+
+    decimal myAll = 0;
+
+    if (Model.myTourExpVoucher != null && Model.myTourExpVoucher.Count > 0)
+    {
+        dateNow = Model.myTourExpVoucher[0].TDate.ToString("yyyy-MM-dd");
+        ckInDate = Model.myTourExpVoucher[0].FrmDate?.ToString("yyyy-MM-dd");
+        ckOutDate = Model.myTourExpVoucher[0].ToDate?.ToString("yyyy-MM-dd");
+
+
+        dAllowance = Model.myTourExpVoucher[0].Description;
+
+        if (!string.IsNullOrEmpty(dAllowance) && dAllowance.Contains("x"))
+        {
+            string[] parts = dAllowance.Split('x');
+
+            daysPart = parts[0].Trim();   // "2 days"
+            amountPart = parts[1].Trim(); // "500"
+
+            // Extract just the number part before "days"
+            myDays = new string(daysPart.TakeWhile(char.IsDigit).ToArray()); // "2"
+
+            if (decimal.TryParse(amountPart, out decimal amount) && decimal.TryParse(myDays, out decimal days))
+            {
+                myAll = amount * days;
+            }
+
+        }
+       
+
+
+
+
+
+    }
+
+
+  
+ 
+
 
 }
+
+
+
+
 
 @{
     var refValue = Context.Request.Query["Ref"].ToString();
     var vrSL = Context.Request.Query["vrSL"].ToString();
     var expType = Context.Request.Query["expType"].ToString();
+
+    
+
+
+
 }
 
 @{
@@ -112,10 +172,14 @@
         @if (Model.myTourExpVoucher == null)
         {
             <input autofocus readonly type="Text" name="vchRef" id="vchRef" value="@Model.myRefTourExp" class="form-control form-control-sm" required>
+            <input hidden type="Text" name="editRef" id="editRef" value="" class="form-control form-control-sm" required>
+
         }
         else
         {
             <input autofocus readonly type="Text" name="vchRef" id="vchRef" value="@Model.myTourExpVoucher[0].Ref" class="form-control form-control-sm" required>
+
+            <input  hidden type="Text" name="editRef" id="editRef" value="@Model.myTourExpVoucher[0].Ref" class="form-control form-control-sm" required>
 
         }
     </div>
@@ -149,7 +213,7 @@
 
     <div class="col-12">
         <label class="form-label">Date:</label>
-        <input type="Date" name="trnDate02" id="trnDate02" value="@dateNow" class="form-control form-control-sm" required>
+        <input type="Date" name="trnDate02" id="trnDate02" value="@dateNow" class="form-control form-control-sm" required asp-for="@Model.myTourExpVoucher[0].TDate">
     </div>
 
 
@@ -177,13 +241,13 @@
 
     <div class="col-12">
         <label class="form-label">From:</label>
-        <input placeholder="Enter place of start..." name="startPlace" id="startPlace" type="text" class="form-control form-control-sm" value="@firstPart">
+        <input maxlength="50" placeholder="Enter place of start..." name="startPlace" id="startPlace" type="text" class="form-control form-control-sm" value="@firstPart">
 
     </div>
 
     <div class="col-12">
         <label class="form-label">To:</label>
-        <input placeholder="Enter place of end..." name="endPlace" id="endPlace" type="text" class="form-control form-control-sm" value="@secondPart">
+        <input maxlength="50" placeholder="Enter place of end..." name="endPlace" id="endPlace" type="text" class="form-control form-control-sm" value="@secondPart">
 
     </div>
 
@@ -206,7 +270,7 @@
 
     <div class="col-12 mb-3">
 
-        <input placeholder="Enter notes..." id="myNote02" name="myNote02" type="text" class="form-control form-control-sm" maxlength="200" asp-for="@Model.myTourExpVoucher[0].Narrations">
+        <input maxlength="200" placeholder="Enter notes..." id="myNote02" name="myNote02" type="text" class="form-control form-control-sm" asp-for="@Model.myTourExpVoucher[0].Narrations">
     </div>
 
 
@@ -226,7 +290,7 @@
 
     <div class="col-12">
         <label class="form-label">Date:</label>
-        <input type="Date" name="trnDate03" id="trnDate03" value="@dateNow" class="form-control form-control-sm" required>
+        <input type="Date" name="trnDate03" id="trnDate03" value="@dateNow" class="form-control form-control-sm" required asp-for="@Model.myTourExpVoucher[0].TDate">
     </div>
 
 
@@ -234,7 +298,7 @@
 
         <label class="form-label">Meal Type:</label>
 
-        <select required name="mealType" id="mealType" class="form-select form-select-sm">
+        <select required name="mealType" id="mealType" class="form-select form-select-sm" asp-for="@Model.myTourExpVoucher[0].ModeType">
 
             <option value="Breakfast">Breakfast</option>
             <option value="Lunch">Lunch</option>
@@ -246,7 +310,7 @@
 
     <div class="col-12">
         <label class="form-label">Meal Description:</label>
-        <input placeholder="Enter meal names..." name="mealDes" id="mealDes" type="text" class="form-control form-control-sm">
+        <input maxlength="50" placeholder="Enter meal names..." name="mealDes" id="mealDes" type="text" class="form-control form-control-sm" asp-for="@Model.myTourExpVoucher[0].Description">
 
     </div>
 
@@ -254,7 +318,7 @@
 
     <div class="col-12 mb-2">
         <label class="form-label">Meal Price:</label>
-        <input id="mealPrice" name="mealPrice" type="number" class="form-control form-control-sm" maxlength="50" required>
+        <input id="mealPrice" name="mealPrice" type="number" class="form-control form-control-sm" maxlength="50" required asp-for="@Model.myTourExpVoucher[0].Amount">
 
         <input type="file" name="file03" id="fileInput03" accept="image/*" required />
 
@@ -269,7 +333,7 @@
 
     <div class="col-12 mb-3">
 
-        <input placeholder="Enter notes..." id="myNote03" name="myNote03" type="text" class="form-control form-control-sm" maxlength="200" asp-for="myFCVoucherDetails[0].Notes">
+        <input placeholder="Enter notes..." id="myNote03" name="myNote03" type="text" class="form-control form-control-sm" maxlength="200" asp-for="@Model.myTourExpVoucher[0].Narrations">
     </div>
 
 
@@ -288,7 +352,7 @@
 
     <div class="col-12">
         <label class="form-label">Date:</label>
-        <input type="Date" name="trnDate04" id="trnDate04" value="@dateNow" class="form-control form-control-sm" required>
+        <input type="Date" name="trnDate04" id="trnDate04" value="@dateNow" class="form-control form-control-sm" required asp-for="@Model.myTourExpVoucher[0].TDate">
     </div>
 
 
@@ -296,7 +360,7 @@
 
         <label class="form-label">Accommodation type:</label>
 
-        <select required name="accomType" id="accomType" class="form-select form-select-sm">
+        <select required name="accomType" id="accomType" class="form-select form-select-sm" asp-for="@Model.myTourExpVoucher[0].ModeType">
 
             <option value="Hotel"> Hotel </option>
             <option value="Motel"> Motel </option>
@@ -308,25 +372,25 @@
 
     <div class="col-12">
         <label class="form-label">Name of accommodation:</label>
-        <input placeholder="Enter hotel/motel/guesthouse name..." name="nameAccomo" id="nameAccomo" type="text" class="form-control form-control-sm">
+        <input maxlength="50" placeholder="Enter hotel/motel/guesthouse name..." name="nameAccomo" id="nameAccomo" type="text" class="form-control form-control-sm" asp-for="@Model.myTourExpVoucher[0].Description">
 
     </div>
 
 
     <div class="col-12">
         <label class="form-label">Check-in date:</label>
-        <input type="Date" name="inDate" id="inDate" value="@dateNow" class="form-control form-control-sm" required>
+        <input type="Date" name="inDate" id="inDate" value="@ckInDate" class="form-control form-control-sm" required >
     </div>
 
     <div class="col-12">
         <label class="form-label">Check-out date:</label>
-        <input type="Date" name="outDate" id="outDate" value="@dateNow" class="form-control form-control-sm" required>
+        <input type="Date" name="outDate" id="outDate" value="@ckOutDate" class="form-control form-control-sm" required>
     </div>
 
 
     <div class="col-12 mb-2">
         <label class="form-label">Hotel fare:</label>
-        <input id="hotelFare" name="hotelFare" type="number" class="form-control form-control-sm" maxlength="50" required>
+        <input id="hotelFare" name="hotelFare" type="number" class="form-control form-control-sm" maxlength="50" required asp-for="@Model.myTourExpVoucher[0].Amount">
 
         <input type="file" name="file04" id="fileInput04" accept="image/*" required />
 
@@ -341,7 +405,7 @@
 
     <div class="col-12 mb-3">
 
-        <input placeholder="Enter notes..." id="myNote04" name="myNote04" type="text" class="form-control form-control-sm" maxlength="200" asp-for="myFCVoucherDetails[0].Notes">
+        <input placeholder="Enter notes..." id="myNote04" name="myNote04" type="text" class="form-control form-control-sm" maxlength="200" asp-for="@Model.myTourExpVoucher[0].Narrations">
     </div>
 
 
@@ -362,30 +426,30 @@
 
     <div class="col-12">
         <label class="form-label">Allowance Type:</label>
-        <select required name="allType" id="allType" class="form-select form-select-sm">
+        <select required name="allType" id="allType" class="form-select form-select-sm" asp-for="@Model.myTourExpVoucher[0].ModeType">
             <option value="Daily Allowance">Daily Allowance</option>
         </select>
     </div>
 
     <div class="col-12">
         <label class="form-label">From date:</label>
-        <input type="date" name="frmDate" id="frmDate" class="form-control form-control-sm" required>
+        <input type="date" name="frmDate" id="frmDate" class="form-control form-control-sm" required asp-for="@Model.myTourExpVoucher[0].FrmDate">
     </div>
 
     <div class="col-12">
         <label class="form-label">To date:</label>
-        <input type="date" name="toDate" id="toDate" class="form-control form-control-sm" required>
+        <input type="date" name="toDate" id="toDate" class="form-control form-control-sm" required asp-for="@Model.myTourExpVoucher[0].ToDate">
         <small id="dateError" class="text-danger" style="display:none;">⚠️ To Date cannot be earlier than From Date.</small>
     </div>
 
     <div class="col-12">
         <label class="form-label">Number in Days:</label>
-        <input type="number" name="numDays" id="numDays" class="form-control form-control-sm" readonly>
+        <input type="number" name="numDays" id="numDays" class="form-control form-control-sm" readonly asp-for="@myDays">
     </div>
 
     <div class="col-12 mb-2">
         <label class="form-label">Rate:</label>
-        <select required name="allRate" id="allRate" class="form-select form-select-sm">
+        <select required name="allRate" id="allRate" class="form-select form-select-sm" asp-for="@amountPart">
             <option value="500">500</option>
             <option value="400">400</option>
         </select>
@@ -393,11 +457,11 @@
 
     <div class="col-12 mb-2">
         <label class="form-label">Total Allowances:</label>
-        <input id="totalAll" name="totalAll" type="number" class="form-control form-control-sm" readonly>
+        <input id="totalAll" name="totalAll" type="number" class="form-control form-control-sm" readonly asp-for="@myAll">
     </div>
 
     <div class="col-12 mb-3">
-        <input placeholder="Enter notes..." id="myNote05" name="myNote05" type="text" class="form-control form-control-sm" maxlength="200">
+        <input placeholder="Enter notes..." id="myNote05" name="myNote05" type="text" class="form-control form-control-sm" maxlength="200" asp-for="@Model.myTourExpVoucher[0].Narrations">
     </div>
 
     <button type="submit" class="btn btn-primary" onclick="return StoreTourAllowance2DB();">Submit</button>
@@ -416,7 +480,7 @@
 
     <div class="col-12">
         <label class="form-label">Expenses Type:</label>
-        <select required name="OtherExpType" id="OtherExpType" class="form-select form-select-sm">
+        <select required name="OtherExpType" id="OtherExpType" class="form-select form-select-sm"asp-for="@Model.myTourExpVoucher[0].ModeType" >
             <option value="Dealer Expenses">Related with Dealer</option>
             <option value="Guest Expenses">Related with Guest</option>
         </select>
@@ -425,11 +489,11 @@
   
     <div class="col-12 mb-2">
         <label class="form-label">Expenses:</label>
-        <input id="OtherExpAmt" name="OtherExpAmt" type="number" class="form-control form-control-sm" >
+        <input id="OtherExpAmt" name="OtherExpAmt" type="number" class="form-control form-control-sm" asp-for="@Model.myTourExpVoucher[0].Amount">
     </div>
 
     <div class="col-12 mb-3">
-        <input placeholder="Enter notes..." id="myNote06" name="myNote06" type="text" class="form-control form-control-sm" maxlength="200">
+        <input placeholder="Enter notes..." id="myNote06" name="myNote06" type="text" class="form-control form-control-sm" maxlength="200" asp-for="@Model.myTourExpVoucher[0].Narrations">
     </div>
 
 
@@ -535,6 +599,9 @@
         const formData = new FormData();
         formData.append('file', fileInput.files[0]); // ✅ File upload
 
+        formData.append('editRef', document.getElementById('editRef').value || '');
+        formData.append('trnDate', document.getElementById('trnDate02').value || '');
+
         // Append TourExpense data (single record)
         formData.append('tourExpTravel[0].TourPerson', '@ViewBag.User');
         formData.append('tourExpTravel[0].ExpType', "Traveling");
@@ -606,6 +673,10 @@
         const formData = new FormData();
         formData.append('file', fileInput.files[0]); // ✅ File upload
 
+        formData.append('editRef', document.getElementById('editRef').value || '');
+        formData.append('trnDate', document.getElementById('trnDate03').value || '');
+
+
         // Append TourExpense data (single record)
         formData.append('tourExpTravel[0].TourPerson', '@ViewBag.User');
         formData.append('tourExpTravel[0].ExpType', "Fooding");
@@ -673,6 +744,10 @@
         const formData = new FormData();
         formData.append('file', fileInput.files[0]); // ✅ File upload
 
+        formData.append('editRef', document.getElementById('editRef').value || '');
+        formData.append('trnDate', document.getElementById('trnDate04').value || '');
+
+
         // Append TourExpense data (single record)
         formData.append('tourExpTravel[0].TourPerson', '@ViewBag.User');
         formData.append('tourExpTravel[0].ExpType', "Accommodation");
@@ -731,6 +806,11 @@
 
         const formData = new FormData();
         formData.append('file', null); // ✅ File upload
+
+
+         formData.append('editRef', document.getElementById('editRef').value || '');
+        formData.append('trnDate', document.getElementById('trnDate05').value || '');
+
 
         // Append TourExpense data (single record)
         formData.append('tourExpTravel[0].TourPerson', '@ViewBag.User');
@@ -796,6 +876,11 @@
 
         const formData = new FormData();
         formData.append('file', null); // ✅ File upload
+
+
+         formData.append('editRef', document.getElementById('editRef').value || '');
+        formData.append('trnDate', document.getElementById('trnDate06').value || '');
+
 
         // Append TourExpense data (single record)
         formData.append('tourExpTravel[0].TourPerson', '@ViewBag.User');
@@ -1123,7 +1208,29 @@
                 traveling.style.display = "block";
             }
 
+            if (myExpType === "Fooding") {
 
+                document.getElementById("expType").value = 'Fooding';
+                fooding.style.display = "block";
+            }
+
+            if (myExpType === "Accommodation") {
+
+                document.getElementById("expType").value = 'Accommodation';
+                accommodation.style.display = "block";
+            }
+
+            if (myExpType === "Allowances") {
+
+                document.getElementById("expType").value = 'Allowances';
+                allowance.style.display = "block";
+            }
+
+            if (myExpType === "Other Expenses") {
+
+                document.getElementById("expType").value = 'Other Expenses';
+                otherExp.style.display = "block";
+            }
 
         @*  console.log("Ref:", "@refValue");
          console.log("vrSL:", "@vrSL");

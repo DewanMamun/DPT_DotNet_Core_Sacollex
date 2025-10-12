@@ -3236,6 +3236,9 @@ namespace WebHAPSAcc01.Controllers
 
         }
 
+
+      
+
         public List<TourExpense> GetTourExpensesForEdit(string Ref, int VrSL)
         {
             var listOfVoucher = new List<TourExpense>();
@@ -3401,10 +3404,48 @@ namespace WebHAPSAcc01.Controllers
 
 
         [HttpPost]
-        public async Task<IActionResult> StoreTourExpenses([FromForm] List<TourExpense> tourExpTravel, IFormFile? file)
+        public async Task<IActionResult> StoreTourExpenses([FromForm] List<TourExpense> tourExpTravel, IFormFile? file, string editRef, DateTime trnDate)
         {
             if (tourExpTravel == null || tourExpTravel.Count == 0)
                 return BadRequest("No expense data received.");
+
+            var username = HttpContext.Session.GetString("Username");
+
+            if (!string.IsNullOrEmpty(editRef))
+            {
+
+                using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+                {
+                    con.Open();
+                    string query = "Delete from TBLTOUREXPENSES  where Ref = @Ref";
+                    SqlCommand cmd = new SqlCommand(query, con);
+
+                    cmd.Parameters.AddWithValue("@Ref", editRef);
+
+                    cmd.ExecuteNonQuery();
+                    con.Close();
+
+                }
+
+                var myImgFile = GetTourImgNameForEdit(editRef);
+
+
+                // Delete the file from folder if exists
+                if (!string.IsNullOrEmpty(myImgFile))
+                {
+                    string filePath = Path.Combine(@"E:\HAPSUploads", myImgFile);
+                    if (System.IO.File.Exists(filePath))
+                    {
+                        System.IO.File.Delete(filePath);
+                    }
+                }
+
+            }
+            else
+            {
+                editRef = create_ref_tour_expenses(trnDate, username);
+
+            }
 
 
 
@@ -3424,13 +3465,15 @@ namespace WebHAPSAcc01.Controllers
                 string fileName = Guid.NewGuid().ToString() + Path.GetExtension(file.FileName);
                 string filePath = Path.Combine(uploadPath, fileName);
 
-                // Save file asynchronously
+                // Save file
                 using (var stream = new FileStream(filePath, FileMode.Create))
                 {
                     await file.CopyToAsync(stream);
                 }
 
                 myfileName = fileName;
+
+
             }
 
 
@@ -3461,7 +3504,7 @@ namespace WebHAPSAcc01.Controllers
                                 cmd.Parameters.AddWithValue("@TourPerson", (object?)model.TourPerson ?? DBNull.Value);
                                 cmd.Parameters.AddWithValue("@ExpType", (object?)model.ExpType ?? DBNull.Value);
                                 cmd.Parameters.AddWithValue("@VrSL", myVrSL);
-                                cmd.Parameters.AddWithValue("@Ref", (object?)model.Ref ?? DBNull.Value);
+                                cmd.Parameters.AddWithValue("@Ref", (object?)editRef ?? DBNull.Value);
                                 cmd.Parameters.AddWithValue("@TDate", (object?)model.TDate ?? DBNull.Value);
                                 cmd.Parameters.AddWithValue("@ModeType", (object?)model.ModeType ?? DBNull.Value);
                                 cmd.Parameters.AddWithValue("@Description", (object?)model.Description ?? DBNull.Value);
@@ -3489,6 +3532,31 @@ namespace WebHAPSAcc01.Controllers
                 }
             }
         }
+
+
+        private string GetTourImgNameForEdit(string Ref)
+        {
+            string myImg = "";
+
+            using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                using (SqlCommand cmd = new SqlCommand(@"SELECT     ImgName, Ref  FROM         dbo.TBLTOUREXPENSES  WHERE     (Ref = @Ref)", con))
+                {
+                    cmd.Parameters.AddWithValue("@Ref", Ref);
+
+                    con.Open();
+                    var result = cmd.ExecuteScalar();
+                    if (result != null)
+                    {
+                        myImg = Convert.ToString(result);
+                    }
+                }
+            }
+
+            return myImg;
+        }
+
+
 
         private int GetMaxVrSL()
         {
@@ -3798,51 +3866,37 @@ namespace WebHAPSAcc01.Controllers
 
         }
 
-        public List<TourExpense> GetTourVrSLFroEdit(string Ref)
-        {
-            List<TourExpense> ListOfVoucher = new List<TourExpense>();
+		[HttpGet]
+		public JsonResult GetTourVrSLFroEdit(string Ref)
+		{
+			List<TourExpense> ListOfVoucher = new List<TourExpense>();
 
-           
-                using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
-                {
-                    SqlCommand cmd = new SqlCommand(@" SELECT DISTINCT VrSL  FROM         dbo.TBLTOUREXPENSES Where (Ref = @Ref)", con);
+			using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+			{
+				SqlCommand cmd = new SqlCommand(@"SELECT DISTINCT VrSL FROM dbo.TBLTOUREXPENSES WHERE Ref = @Ref", con);
+				cmd.Parameters.AddWithValue("@Ref", Ref);
+				con.Open();
 
-                    con.Open();
+				SqlDataReader rdr = cmd.ExecuteReader();
+				while (rdr.Read())
+				{
+					ListOfVoucher.Add(new TourExpense
+					{
+						VrSL = Convert.ToInt32(rdr["VrSL"])
+					});
+				}
+				con.Close();
+			}
 
-                    cmd.Parameters.AddWithValue("@OpDate", Ref);
-                    
-                    cmd.CommandType = CommandType.Text;
-                    SqlDataReader rdr = cmd.ExecuteReader();
-
-                    while (rdr.Read())
-                    {
-
-                        TourExpense myDetails = new TourExpense();
-
-                        
-                        myDetails.VrSL = Convert.ToInt32(rdr["VrSL"]);
-
-
-                    ListOfVoucher.Add(myDetails);
-                    }
-                    con.Close();
-
-                }
-
-         
-            
-
-
-            return ListOfVoucher;
-
-        }
-
-       
+			return Json(ListOfVoucher);
+		}
 
 
 
 
-        [HttpGet("Sales/RepTourExpVoucher")]
+
+
+		[HttpGet("Sales/RepTourExpVoucher")]
         public IActionResult RepTourExpVoucher(string Ref)
         {
             var myCom = GetComapnyInfo();

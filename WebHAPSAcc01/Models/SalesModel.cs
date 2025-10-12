@@ -120,6 +120,7 @@ namespace WebHAPSAcc01.Models
 
         public string? Ref { get; set; }
 
+
         public DateTime TDate { get; set; }
 
         public string? ModeType { get; set; }

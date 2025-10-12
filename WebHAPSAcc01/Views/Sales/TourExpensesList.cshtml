@@ -159,10 +159,10 @@
 
 						<td style="width: 100%;" class="d-flex align-items-center gap-3">
 
-							<select autofocus name="myVrSL" id="myVrSL" class="form-select form-select-sm w-auto">
+							<select name="myVrSL" id="myVrSL" class="form-select form-select-sm w-auto">
 
 								
-									<option value=""></option>
+									@* <option value=""></option> *@
 								
 
 							</select>
@@ -171,12 +171,12 @@
 								<button type="button" class="btn btn-link">Edit</button>
 							</a>
 
-							@if (@userName == "Admin")
-							{
+							@* @if (@userName == "Admin")
+							{ *@
 
 								<button type="button" id="deleteBtn" class="btn btn-link">Delete</button>
 
-							}
+							@* } *@
 
 							<a href="" onclick=openPage()><button type="button" class="btn btn-link">Preview</button></a>
 
@@ -230,7 +230,7 @@
 						<tr>
 
 
-							<td><input type="radio" name="Ref" value="@item.Ref|@item.Amount" /></td>
+							<td><input type="radio" name="Ref" class="ref-radio"  value="@item.Ref|@item.Amount" /></td>
 							<td>@item.Ref</td>
 							<td>@item.TDate.ToString("dd-MM-yyyy")</td>
 							<td>@Convert.ToInt64(@item.Amount).ToString("#,###.00##")</td>
@@ -618,4 +618,40 @@
 
 
 
+</script>
+
+
+<script>
+	$(document).ready(function () {
+		$(".ref-radio").on("change", function () {
+			var refValue = $(this).val();
+
+			var parts = refValue.split("|");  // splits into 
+			var ref = parts[0];
+
+			//console.log(ref);
+
+			$.ajax({
+				url: '@Url.Action("GetTourVrSLFroEdit", "Sales")', // change this
+				type: "GET",
+				data: { Ref: ref },
+				success: function (response) {
+					// Clear old options
+					$("#myVrSL").empty();
+					//$("#myVrSL").append('<option value="">--SL--</option>');
+
+
+					//console.log(response);
+
+					// Populate dropdown
+					$.each(response, function (i, item) {
+						$("#myVrSL").append('<option value="' + item.vrSL + '">' + item.vrSL + '</option>');
+					});
+				},
+				error: function (xhr, status, error) {
+					console.error("Error fetching data:", error);
+				}
+			});
+		});
+	});
 </script>
