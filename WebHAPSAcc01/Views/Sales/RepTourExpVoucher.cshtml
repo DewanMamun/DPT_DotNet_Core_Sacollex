@@ -27,8 +27,10 @@
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
 
     <title>Sales Voucher</title>
-
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.10.20/css/jquery.dataTables.min.css">
+   
     <script src="~/js/convertword.js"></script>
+  
 
     <script type="text/javascript">
         function ConvertToWord() {
@@ -146,16 +148,18 @@
                         <td>@item.Narrations</td>
 
                         <td>
-                            @if (!string.IsNullOrEmpty(item.ImgName))
-                            {
-                                <img src="@Url.Content($"~/Uploads/{item.ImgName}")"
-                                     alt="Tour Image"
-                                     style="width:100px;height:auto;border:1px solid #ccc;border-radius:5px;" />
-                            }
-                            else
-                            {
-                                <span>No Image</span>
-                            }
+                            <img src="/uploads/@item.ImgName"
+                                 alt="No Image"
+                                 style="width:60px; height:60px; object-fit:cover;" />
+
+                            <!-- Show button -->
+                            <button type="button"
+                                    class="btn btn-link btn-sm show-image-btn"
+                                    data-img="/uploads/@item.ImgName"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#imageModal">
+                                Expand
+                            </button>
                         </td>
                     </tr>
 
@@ -235,6 +239,37 @@
 
 
 </body>
+
+
+
+<!-- Image Modal -->
+<div class="modal fade" id="imageModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-body text-center">
+                <img id="modalImage" src="" class="img-fluid rounded" alt="Full Image" />
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
 </html>
 
 
+<script>
+
+    //***** This code will show image to model *****
+    document.addEventListener("DOMContentLoaded", function () {
+        document.querySelectorAll(".show-image-btn").forEach(btn => {
+            btn.addEventListener("click", function () {
+                const imgSrc = this.getAttribute("data-img");
+                document.getElementById("modalImage").setAttribute("src", imgSrc);
+            });
+        });
+    });
+</script>
+
+<!-- Bootstrap JS (required for modal) -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

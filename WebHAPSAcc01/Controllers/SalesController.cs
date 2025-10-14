@@ -3969,6 +3969,28 @@ namespace WebHAPSAcc01.Controllers
             return View("RepTourExpVoucher", VchDetails);
         }
 
+        [HttpGet("Sales/RepTourExpBill")]
+        public IActionResult RepTourExpBill(string Ref)
+        {
+            var myCom = GetComapnyInfo();
+            var myVch = GetTourExpVoucherDetails(Ref);
+
+
+
+            SalesOrderModel VchDetails = new SalesOrderModel()
+            {
+                myCompany = myCom,
+                myTourExpVoucher = myVch
+
+
+
+            };
+
+
+            return View("RepTourExpBill", VchDetails);
+        }
+
+
 
         public List<TourExpense> GetTourExpVoucherDetails(string Ref)
         {
@@ -4489,8 +4511,8 @@ namespace WebHAPSAcc01.Controllers
         {
             List<CustomerPosition> ListOfCustomer = new List<CustomerPosition>();
 
-
-
+            var username = HttpContext.Session.GetString("Username");
+            var userLevel = FindUserLevel(username);
 
 
             using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
@@ -4503,7 +4525,7 @@ namespace WebHAPSAcc01.Controllers
                     cmd.Parameters.Add("@Bus_ID", SqlDbType.Int).Value = businessId;
                     cmd.Parameters.Add("@Ref", SqlDbType.NChar).Value = areaRef;
 
-                    if (myUser == "Admin")
+                    if (userLevel == "Level-03" || userLevel == "Level-04" || userLevel == "Level-05")
                     { cmd.Parameters.Add("@SalesPerson", SqlDbType.NChar).Value = "XX"; }
                     else
                     { cmd.Parameters.Add("@SalesPerson", SqlDbType.NChar).Value = myUser; }

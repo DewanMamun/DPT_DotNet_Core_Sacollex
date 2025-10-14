@@ -1,7 +1,5 @@
 
 
-
-
 function price_in_words(price) {
     var sglDigit = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"],
         dblDigit = ["Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"],
@@ -37,22 +35,21 @@ function price_in_words(price) {
                 words.push(handle_tens(digit, price[digitIdx + 1]));
                 break;
             case 5:
-                words.push(handle_utlc(digit, nxtDigit, "Lakh"));
+                words.push(handle_utlc(digit, nxtDgt, "Lakh"));
                 break;
             case 6:
                 words.push(handle_tens(digit, price[digitIdx + 1]));
                 break;
             case 7:
-                words.push(handle_utlc(digit, nxtDigit, "Crore"));
+                words.push(handle_utlc(digit, nxtDgt, "Crore"));
                 break;
             case 8:
                 words.push(handle_tens(digit, price[digitIdx + 1]));
                 break;
             case 9:
-                words.push(0 != digit ? " " + sglDigit[digit] + " Hundred" + (0 != price[digitIdx + 1] || 0 != price[digitIdx + 2] ? " and" : " Crore") : "")
+                words.push(0 != digit ? " " + sglDigit[digit] + " Hundred" + (0 != price[digitIdx + 1] || 0 != price[digitIdx + 2] ? " and" : " Crore") : "");
         }
-        str = words.reverse().join("")
+        str = words.reverse().join("");
     } else str = "";
-    return str
-
+    return str;
 }

@@ -1,0 +1,234 @@
+﻿@model WebHAPSAcc01.Models.SalesOrderModel
+
+
+@{
+    Layout = null;
+
+   
+    decimal totalAmount = 0;
+
+
+
+}
+
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+    <link rel="shortcut icon" type="image/png" href="/media/images/favicon.png">
+
+
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
+
+    <title>Sales Voucher</title>
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.10.20/css/jquery.dataTables.min.css">
+   
+    <script src="~/js/convertword.js"></script>
+  
+
+   
+
+</head>
+
+
+<body onload="ConvertToWord()">
+
+
+    <div class="container-md" id="accounts_voucher">
+
+
+
+        <hr>
+
+        <table id="example" class="display nowrap" style="width:100%">
+
+            <thead>
+            </thead>
+            <tbody>
+
+                <tr></tr>
+                <tr></tr>
+                <tr align="center"> <th style="font-size: 22px;"> @Model.myCompany[0].ComName</th>  </tr>
+                <tr align="center"> <th style="font-size: 18px;"> @Model.myCompany[0].Address1, @Model.myCompany[0].Address2</th>  </tr>
+
+            </tbody>
+
+        </table>
+
+        <table id="myTable_02" class="table table-striped ">
+
+            <thead>
+            </thead>
+            <tbody>
+
+                <tr align="center"> <th style="text-transform:uppercase"> TOUR BILL</th>  </tr>
+
+            </tbody>
+
+        </table>
+
+        <table id="myTable_03" class="table ">
+
+            <thead>
+            </thead>
+            <tbody>
+
+                <tr>
+                    <th> 
+                        Invoice No  : @Model.myTourExpVoucher[0].Ref <br />
+                      
+                       
+                    </th>
+                    
+                    <th style="text-align:right"> 
+                        
+                        Person   : @Model.myTourExpVoucher[0].TourPerson <br />
+
+                       
+                    </th>
+
+                </tr>
+
+               
+            </tbody>
+
+        </table>
+
+
+        <table id="myTable_04" class="table table-sm table-bordered">
+            <thead>
+                <tr>
+
+                    <th>SL</th>
+                    <th>Exp Type</th>
+                    <th>Date</th>
+                    <th>Mode Type</th>
+                    <th>Description</th>
+                    <th>From Date</th>
+                    <th>To Date</th>
+                    <th class="text-end">Amount</th>
+                    <th>Narration</th>
+                   
+                    
+                    
+                
+                </tr>
+            </thead>
+
+            <tbody>
+
+
+
+                @foreach (var item in Model.myTourExpVoucher)
+                {
+                    <tr>
+                        <td>@item.VrSL</td>
+                        <td>@item.ExpType</td>
+                        <td>@item.TDate.ToString("dd-MMM-yyyy")</td>
+                        <td>@item.ModeType</td>
+                        <td>@item.Description</td>
+                        <td>@item.FrmDate?.ToString("dd-MMM-yyyy")</td>
+                        <td>@item.ToDate?.ToString("dd-MMM-yyyy")</td>
+                        <td style="text-align:right">@Convert.ToDecimal(item.Amount).ToString("#,##0.00")</td>
+                        <td>@item.Narrations</td>
+
+                       
+                    </tr>
+
+                      totalAmount += Convert.ToDecimal(item.Amount);  <!-- ✅ This is the correct way -->
+
+
+                }
+
+
+
+
+            </tbody>
+
+   
+            <tr style="font-weight:bold">
+                
+              
+                <td></td>
+                <td colspan="5">
+                    <div>Amount (In Word): BDT <span id="amountWords"></span> Only</div>
+                </td>
+                
+               
+               
+                <td  >Total: </td>
+
+                <td style="text-align:right">@totalAmount.ToString("#,##0.00")</td>
+
+
+                <td></td>
+               
+               
+                
+            </tr>
+
+         
+          
+
+
+        </table>
+        
+       
+
+        <br />
+        <br />
+
+        <table id="myTable_05" class="table">
+
+            <tbody>
+                <tr align="center">
+                    
+                    <td align="left"> Prepared By </td>
+
+                    <td></td>
+
+                    <td> Checked By</td>
+                    <td></td>
+                    <td></td>
+                    <td> Authorized By</td>
+                    <td></td>
+                    <td></td>
+                    <td align="right"> Approved By</td>
+
+
+                </tr>
+
+
+            </tbody>
+
+        </table>
+
+       
+
+
+
+
+    </div>
+
+
+
+</body>
+
+
+
+
+</html>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        var total = @totalAmount; // Razor will insert the numeric value here
+        var words = price_in_words(total);
+        document.getElementById("amountWords").innerText = words;
+    });
+</script>
