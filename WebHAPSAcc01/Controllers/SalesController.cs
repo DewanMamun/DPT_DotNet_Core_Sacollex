@@ -4050,51 +4050,43 @@ namespace WebHAPSAcc01.Controllers
         }
 
 
-        public IActionResult DeleteTourExpVoucher(string Ref, DateTime myOpDate, DateTime myClDate)
+
+        public IActionResult DeleteTourExpVoucher(string Ref, DateTime myOpDate, DateTime myClDate, int my_VrSL)
         {
-            List<string> fileNames = new List<string>();
+
+            string? fileName = null;
 
             using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
             {
                 con.Open();
 
-                // 1️⃣ Get all image names for that Ref
-                using (SqlCommand cmd = new SqlCommand("SELECT ImgName FROM TBLTOUREXPENSES WHERE Ref = @Ref AND ImgName IS NOT NULL", con))
+                // 1. Get image name for the record
+                using (SqlCommand cmd = new SqlCommand("SELECT ImgName FROM TBLTOUREXPENSES WHERE Ref = @Ref and VrSL = @VrSL", con))
                 {
                     cmd.Parameters.AddWithValue("@Ref", Ref);
+                    cmd.Parameters.AddWithValue("@VrSL", my_VrSL);
 
-                    using (SqlDataReader rdr = cmd.ExecuteReader())
+                    var result = cmd.ExecuteScalar();
+                    if (result != null && result != DBNull.Value)
                     {
-                        while (rdr.Read())
-                        {
-                            if (rdr["ImgName"] != DBNull.Value)
-                            {
-                                fileNames.Add(rdr["ImgName"].ToString());
-                            }
-                        }
+                        fileName = result.ToString();
                     }
                 }
 
-                // 2️⃣ Delete all records from DB
-                using (SqlCommand cmd = new SqlCommand("DELETE FROM TBLTOUREXPENSES WHERE Ref = @Ref", con))
+                // 2. Delete record from DB
+                using (SqlCommand cmd = new SqlCommand("DELETE FROM TBLTOUREXPENSES  WHERE Ref = @Ref And VrSl = @VrSL", con))
                 {
                     cmd.Parameters.AddWithValue("@Ref", Ref);
+                    cmd.Parameters.AddWithValue("@VrSL", my_VrSL);
+
                     cmd.ExecuteNonQuery();
                 }
-
-                using (SqlCommand cmd = new SqlCommand("DELETE FROM TBLTOURVHSTAGE WHERE Ref = @Ref", con))
-                {
-                    cmd.Parameters.AddWithValue("@Ref", Ref);
-                    cmd.ExecuteNonQuery();
-                }
-
             }
 
-            // 3️⃣ Delete all image files from folder
-            string uploadPath = @"E:\HAPSUploads";
-            foreach (var fileName in fileNames)
+            // 3. Delete the file from folder if exists
+            if (!string.IsNullOrEmpty(fileName))
             {
-                string filePath = Path.Combine(uploadPath, fileName);
+                string filePath = Path.Combine(@"E:\HAPSUploads", fileName);
                 if (System.IO.File.Exists(filePath))
                 {
                     System.IO.File.Delete(filePath);
@@ -4102,12 +4094,18 @@ namespace WebHAPSAcc01.Controllers
             }
 
 
+            TempData["Msg"] = "Item has been deleted successfully !!";
+
+
+
             return RedirectToAction("TourExpensesList", "Sales");
 
-            
+
         }
 
 
+
+     
 
         [HttpGet]
         public IActionResult FindTourExpensesType(string reference, int mySL)
@@ -5716,9 +5714,10 @@ namespace WebHAPSAcc01.Controllers
             {
                 using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
                 {
-                   SqlCommand cmd = new SqlCommand(@"SELECT     Ref, TDate, TourPerson, Originator, Amount
+                   SqlCommand cmd = new SqlCommand(@"SELECT     Ref, TDate, TourPerson, Originator, MAX(Amount) AS Amount
                                                     FROM         dbo.Query_Tour_Expenses_Status
-                                                    WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (Originator = @UserName)", con);
+                                                    WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (Originator = @UserName)
+                                                    GROUP BY Ref, TDate, TourPerson, Originator", con);
 
                     con.Open();
 
