@@ -3839,10 +3839,10 @@ namespace WebHAPSAcc01.Controllers
             {
                 using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
                 {
-                    SqlCommand cmd = new SqlCommand(@"SELECT     TourPerson, Ref, TDate, SUM(Amount) AS Amount, Status, MAX(VchMode) AS VchMode
-                                                    FROM         dbo.TBLTOUREXPENSES
-                                                    WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (Status <> 'Review')
-                                                    GROUP BY TourPerson, Ref, TDate, Status", con);
+                    SqlCommand cmd = new SqlCommand(@"SELECT     TourPerson, Ref, SUM(Amount) AS Amount, Status, MAX(VchMode) AS VchMode, MAX(TDate) AS TDate
+FROM         dbo.TBLTOUREXPENSES
+WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (Status <> 'Review') AND (TourPerson = @UserName)
+GROUP BY TourPerson, Ref, Status", con);
 
                     con.Open();
 
@@ -3877,12 +3877,15 @@ namespace WebHAPSAcc01.Controllers
             {
                 using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
                 {
-                    SqlCommand cmd = new SqlCommand(@"SELECT     TourPerson, Ref, TDate, SUM(Amount) AS Amount, Status, MAX(VchMode) AS VchMode
-                                                    FROM         dbo.TBLTOUREXPENSES
-                                                    WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (TourPerson = @UserName) AND (Status <> 'Review')
-                                                    GROUP BY TourPerson, Ref, TDate, Status", con);
 
-                    con.Open();
+
+                    SqlCommand cmd = new SqlCommand(@"SELECT     TourPerson, Ref, MAX(TDate) AS TDate, SUM(Amount) AS Amount, Status, MAX(VchMode) AS VchMode
+                                                    FROM         dbo.TBLTOUREXPENSES
+                                                    WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (Status <> 'Review') AND (TourPerson = @UserName)
+                                                    GROUP BY TourPerson, Ref, Status", con);
+
+
+                      con.Open();
 
                     cmd.Parameters.AddWithValue("@OpDate", OpDate);
                     cmd.Parameters.AddWithValue("@ClDate", ClDate);
@@ -3917,6 +3920,9 @@ namespace WebHAPSAcc01.Controllers
             return ListOfVoucher;
 
         }
+
+
+
 
 		[HttpGet]
 		public JsonResult GetTourVrSLFroEdit(string Ref)
@@ -4077,6 +4083,13 @@ namespace WebHAPSAcc01.Controllers
                     cmd.Parameters.AddWithValue("@Ref", Ref);
                     cmd.ExecuteNonQuery();
                 }
+
+                using (SqlCommand cmd = new SqlCommand("DELETE FROM TBLTOURVHSTAGE WHERE Ref = @Ref", con))
+                {
+                    cmd.Parameters.AddWithValue("@Ref", Ref);
+                    cmd.ExecuteNonQuery();
+                }
+
             }
 
             // 3️⃣ Delete all image files from folder
@@ -5621,7 +5634,7 @@ namespace WebHAPSAcc01.Controllers
 
 
         [HttpGet("Sales/TourStatus")]
-        public IActionResult TourStatus()
+        public IActionResult TourStatus(DateTime myOpDate, DateTime myClDate)
         {
             //**** This code is for session user name carry ****
             var username = HttpContext.Session.GetString("Username");
@@ -5632,7 +5645,23 @@ namespace WebHAPSAcc01.Controllers
 
             ViewBag.User = username;
 
-            var myTour = GetTourStatusList(DateTime.Today, DateTime.Today, username);
+
+
+
+            if (myOpDate.Date == DateTime.MinValue)
+            {
+
+                myOpDate = DateTime.Today;
+            }
+
+            if (myClDate.Date == DateTime.MinValue)
+            {
+                myClDate = DateTime.Today;
+
+            }
+
+
+            var myTour = GetTourStatusList(myOpDate, myClDate, username);
 
             TourExpense myList = new TourExpense()
             {

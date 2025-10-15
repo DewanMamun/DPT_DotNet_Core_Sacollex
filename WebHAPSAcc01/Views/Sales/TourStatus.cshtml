@@ -17,6 +17,9 @@
 	var firstDayOfPrviousMonth = month.AddMonths(-1);
 	var lastDayOfPrviousMonth = month.AddDays(-1);
 
+
+	var userName = ViewBag.User;
+
 	double TotalAmount = 0;
 
 
@@ -98,6 +101,13 @@
 
 
 							<button type="submit" class="btn btn-link" onclick="return confirm('Are you sure you want to delete?')">Delete</button> *@
+
+							@if (@userName == "Admin")
+							{
+
+								<button type="button" id="deleteBtn" class="btn btn-link">Delete</button>
+
+							}
 
 							<a href="" onclick=openPage()><button type="button" class="btn btn-link">Preview Status</button></a>
 
@@ -205,6 +215,40 @@
 }
 
 
+
+<script>
+
+	$(document).on("click", "#deleteBtn", function () {
+		// check if a radio button is selected
+		let selected = document.querySelector('input[name="Ref"]:checked');
+		if (!selected) {
+			alert("Please select a record before deleting.");
+			return; // stop execution
+		}
+
+
+		var parts = selected.value.split("|");
+		var ref = parts[0];
+
+		if (confirm("Are you sure you want to delete this record?")) {
+			$.ajax({
+				url: '/Sales/DeleteTourExpVoucher',
+				type: 'POST',
+				data: { Ref: ref },
+				success: function (response) {
+
+					//refresh whole page
+					location.reload();
+
+				},
+				error: function () {
+					alert("Error while deleting record.");
+				}
+			});
+		}
+	});
+
+</script>
 
 
 <script>
