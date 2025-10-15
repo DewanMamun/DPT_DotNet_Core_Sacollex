@@ -3839,10 +3839,9 @@ namespace WebHAPSAcc01.Controllers
             {
                 using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
                 {
-                    SqlCommand cmd = new SqlCommand(@"SELECT     TourPerson, Ref, SUM(Amount) AS Amount, Status, MAX(VchMode) AS VchMode, MAX(TDate) AS TDate
-FROM         dbo.TBLTOUREXPENSES
-WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (Status <> 'Review') AND (TourPerson = @UserName)
-GROUP BY TourPerson, Ref, Status", con);
+                    SqlCommand cmd = new SqlCommand(@"SELECT     TourPerson, Ref, TDate, Amount, Status, VchMode
+                                        FROM         dbo.Query_Tour_Expenses_Voucher
+                                        WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102))", con);
 
                     con.Open();
 
@@ -3879,10 +3878,9 @@ GROUP BY TourPerson, Ref, Status", con);
                 {
 
 
-                    SqlCommand cmd = new SqlCommand(@"SELECT     TourPerson, Ref, MAX(TDate) AS TDate, SUM(Amount) AS Amount, Status, MAX(VchMode) AS VchMode
-                                                    FROM         dbo.TBLTOUREXPENSES
-                                                    WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (Status <> 'Review') AND (TourPerson = @UserName)
-                                                    GROUP BY TourPerson, Ref, Status", con);
+                    SqlCommand cmd = new SqlCommand(@"SELECT     TourPerson, Ref, TDate, Amount, Status, VchMode
+                                        FROM         dbo.Query_Tour_Expenses_Voucher
+                                        WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (TourPerson = @UserName)", con);
 
 
                       con.Open();
@@ -4206,7 +4204,11 @@ GROUP BY TourPerson, Ref, Status", con);
 
             var contrlacc = new List<CustomerInfoModel>();
 
-            if (username == "Admin")
+
+            var userLevel = FindUserLevel(username);
+
+            if (userLevel == "Level-03" || userLevel == "Level-04" || userLevel == "Level-05")
+
             {
                 using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
                 {
@@ -4587,7 +4589,8 @@ GROUP BY TourPerson, Ref, Status", con);
             List<CustomerPosition> ListOfCustomer = new List<CustomerPosition>();
 
 
-
+            var username = HttpContext.Session.GetString("Username");
+            var userLevel = FindUserLevel(username);
 
 
             using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
@@ -4601,7 +4604,7 @@ GROUP BY TourPerson, Ref, Status", con);
                     cmd.Parameters.Add("@ControlAcc", SqlDbType.NChar).Value = controlAcc;
                     cmd.Parameters.Add("@Ref", SqlDbType.NChar).Value = areaRef;
 
-                    if (myUser == "Admin")
+                    if (userLevel == "Level-03" || userLevel == "Level-04" || userLevel == "Level-05")
                     { cmd.Parameters.Add("@SalesPerson", SqlDbType.NChar).Value = "XX"; }
                     else
                     { cmd.Parameters.Add("@SalesPerson", SqlDbType.NChar).Value = myUser; }
@@ -4710,18 +4713,15 @@ GROUP BY TourPerson, Ref, Status", con);
             List<TourStages> ListOfVoucher = new List<TourStages>();
 
 
-            //var userLevel = FindUserLevel(UserName);
+            var userLevel = FindUserLevel(UserName);
 
             if (UserName == "Admin")
             {
                 using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
                 {
-                    SqlCommand cmd = new SqlCommand(@"SELECT     dbo.TBLTOUREXPENSES.Ref, dbo.TBLTOUREXPENSES.TDate, dbo.TBLTOURVHSTAGE.Originator, SUM(dbo.TBLTOUREXPENSES.Amount) AS Amount, dbo.TBLTOURVHSTAGE.Answar, 
-                                                    MAX(dbo.TBLTOURVHSTAGE.Notes) AS Notes
-                                                    FROM         dbo.TBLTOUREXPENSES INNER JOIN
-                                                                          dbo.TBLTOURVHSTAGE ON dbo.TBLTOUREXPENSES.Ref = dbo.TBLTOURVHSTAGE.Ref
-                                                    WHERE   (dbo.TBLTOUREXPENSES.TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (dbo.TBLTOURVHSTAGE.Answar = N'Pending') And (dbo.TBLTOURVHSTAGE.IssTo = 'Level-02') 
-                                                    GROUP BY dbo.TBLTOUREXPENSES.Ref, dbo.TBLTOUREXPENSES.TDate, dbo.TBLTOURVHSTAGE.Originator, dbo.TBLTOURVHSTAGE.Answar", con);
+                    SqlCommand cmd = new SqlCommand(@"SELECT     Ref, TDate, TourPerson, Originator, IssNo, IssTo, Status, Amount, Answar, Notes
+                                                    FROM         dbo.Query_Tour_Expenses_Review
+                                                    WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (IssTo = N'Level-02') AND (Answar = N'Pending')", con);
 
                     con.Open();
 
@@ -4753,22 +4753,21 @@ GROUP BY TourPerson, Ref, Status", con);
                 }
 
             }
-            else
+
+            if (userLevel == "Level-02")
             {
                 using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
                 {
-                    SqlCommand cmd = new SqlCommand(@"SELECT     dbo.TBLTOUREXPENSES.Ref, dbo.TBLTOUREXPENSES.TDate, dbo.TBLTOURVHSTAGE.Originator, SUM(dbo.TBLTOUREXPENSES.Amount) AS Amount, dbo.TBLTOURVHSTAGE.Answar, 
-                                                    MAX(dbo.TBLTOURVHSTAGE.Notes) AS Notes
-                                                    FROM         dbo.TBLTOUREXPENSES INNER JOIN
-                                                                          dbo.TBLTOURVHSTAGE ON dbo.TBLTOUREXPENSES.Ref = dbo.TBLTOURVHSTAGE.Ref
-                                                    WHERE     (dbo.TBLTOURVHSTAGE.IssTo = 'Level-02') AND (dbo.TBLTOUREXPENSES.TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (dbo.TBLTOURVHSTAGE.Answar = N'Pending')
-                                                    GROUP BY dbo.TBLTOUREXPENSES.Ref, dbo.TBLTOUREXPENSES.TDate, dbo.TBLTOURVHSTAGE.Originator, dbo.TBLTOURVHSTAGE.Answar", con);
+                    SqlCommand cmd = new SqlCommand(@"SELECT     Ref, TDate, TourPerson, Originator, IssNo, IssTo, Status, Amount, Answar, Notes
+                                                    FROM         dbo.Query_Tour_Expenses_Review
+                                                    WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (IssTo = N'Level-02') AND (Answar = N'Pending')", con);
 
                     con.Open();
 
                     cmd.Parameters.AddWithValue("@OpDate", OpDate);
                     cmd.Parameters.AddWithValue("@ClDate", ClDate);
-                   
+                    cmd.Parameters.AddWithValue("@UserName", UserName);
+
                     cmd.CommandType = CommandType.Text;
                     SqlDataReader rdr = cmd.ExecuteReader();
 
@@ -5055,18 +5054,15 @@ GROUP BY TourPerson, Ref, Status", con);
             List<TourStages> ListOfVoucher = new List<TourStages>();
 
 
-            //var userLevel = FindUserLevel(UserName);
+            var userLevel = FindUserLevel(UserName);
 
             if (UserName == "Admin")
             {
                 using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
                 {
-                    SqlCommand cmd = new SqlCommand(@"SELECT     dbo.TBLTOUREXPENSES.Ref, dbo.TBLTOUREXPENSES.TDate, dbo.TBLTOURVHSTAGE.Originator, SUM(dbo.TBLTOUREXPENSES.Amount) AS Amount, dbo.TBLTOURVHSTAGE.Answar, 
-                                                    MAX(dbo.TBLTOURVHSTAGE.Notes) AS Notes
-                                                    FROM         dbo.TBLTOUREXPENSES INNER JOIN
-                                                                          dbo.TBLTOURVHSTAGE ON dbo.TBLTOUREXPENSES.Ref = dbo.TBLTOURVHSTAGE.Ref
-                                                    WHERE   (dbo.TBLTOUREXPENSES.TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (dbo.TBLTOURVHSTAGE.Answar = N'Pending') And (dbo.TBLTOURVHSTAGE.IssTo = 'Level-03') 
-                                                    GROUP BY dbo.TBLTOUREXPENSES.Ref, dbo.TBLTOUREXPENSES.TDate, dbo.TBLTOURVHSTAGE.Originator, dbo.TBLTOURVHSTAGE.Answar", con);
+                    SqlCommand cmd = new SqlCommand(@"SELECT     Ref, TDate, TourPerson, Originator, IssNo, IssTo, Status, Amount, Answar, Notes
+                                                    FROM         dbo.Query_Tour_Expenses_Review
+                                                    WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (IssTo = N'Level-03') AND (Answar = N'Pending')", con);
 
                     con.Open();
 
@@ -5098,21 +5094,20 @@ GROUP BY TourPerson, Ref, Status", con);
                 }
 
             }
-            else
+            if (userLevel == "Level-03")
             {
                 using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
                 {
-                    SqlCommand cmd = new SqlCommand(@"SELECT     dbo.TBLTOUREXPENSES.Ref, dbo.TBLTOUREXPENSES.TDate, dbo.TBLTOURVHSTAGE.Originator, SUM(dbo.TBLTOUREXPENSES.Amount) AS Amount, dbo.TBLTOURVHSTAGE.Answar, 
-                                                    MAX(dbo.TBLTOURVHSTAGE.Notes) AS Notes
-                                                    FROM         dbo.TBLTOUREXPENSES INNER JOIN
-                                                                          dbo.TBLTOURVHSTAGE ON dbo.TBLTOUREXPENSES.Ref = dbo.TBLTOURVHSTAGE.Ref
-                                                    WHERE     (dbo.TBLTOURVHSTAGE.IssTo = 'Level-03') AND (dbo.TBLTOUREXPENSES.TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (dbo.TBLTOURVHSTAGE.Answar = N'Pending')
-                                                    GROUP BY dbo.TBLTOUREXPENSES.Ref, dbo.TBLTOUREXPENSES.TDate, dbo.TBLTOURVHSTAGE.Originator, dbo.TBLTOURVHSTAGE.Answar", con);
+                    SqlCommand cmd = new SqlCommand(@"SELECT     Ref, TDate, TourPerson, Originator, IssNo, IssTo, Status, Amount, Answar, Notes
+                                                    FROM         dbo.Query_Tour_Expenses_Review
+                                                    WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (IssTo = N'Level-03') AND (Answar = N'Pending')", con);
 
                     con.Open();
 
                     cmd.Parameters.AddWithValue("@OpDate", OpDate);
                     cmd.Parameters.AddWithValue("@ClDate", ClDate);
+                    cmd.Parameters.AddWithValue("@UserName", UserName);
+
 
                     cmd.CommandType = CommandType.Text;
                     SqlDataReader rdr = cmd.ExecuteReader();
@@ -5352,18 +5347,15 @@ GROUP BY TourPerson, Ref, Status", con);
             List<TourStages> ListOfVoucher = new List<TourStages>();
 
 
-            //var userLevel = FindUserLevel(UserName);
+            var userLevel = FindUserLevel(UserName);
 
             if (UserName == "Admin")
             {
                 using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
                 {
-                    SqlCommand cmd = new SqlCommand(@"SELECT     dbo.TBLTOUREXPENSES.Ref, dbo.TBLTOUREXPENSES.TDate, dbo.TBLTOURVHSTAGE.Originator, SUM(dbo.TBLTOUREXPENSES.Amount) AS Amount, dbo.TBLTOURVHSTAGE.Answar, 
-                                                    MAX(dbo.TBLTOURVHSTAGE.Notes) AS Notes
-                                                    FROM         dbo.TBLTOUREXPENSES INNER JOIN
-                                                                          dbo.TBLTOURVHSTAGE ON dbo.TBLTOUREXPENSES.Ref = dbo.TBLTOURVHSTAGE.Ref
-                                                    WHERE   (dbo.TBLTOUREXPENSES.TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (dbo.TBLTOURVHSTAGE.Answar = N'Pending') And (dbo.TBLTOURVHSTAGE.IssTo = 'Level-04') 
-                                                    GROUP BY dbo.TBLTOUREXPENSES.Ref, dbo.TBLTOUREXPENSES.TDate, dbo.TBLTOURVHSTAGE.Originator, dbo.TBLTOURVHSTAGE.Answar", con);
+                    SqlCommand cmd = new SqlCommand(@"SELECT     Ref, TDate, TourPerson, Originator, IssNo, IssTo, Status, Amount, Answar, Notes
+                                                    FROM         dbo.Query_Tour_Expenses_Review
+                                                    WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (IssTo = N'Level-04') AND (Answar = N'Pending')", con);
 
                     con.Open();
 
@@ -5395,21 +5387,19 @@ GROUP BY TourPerson, Ref, Status", con);
                 }
 
             }
-            else
+            if (userLevel == "Level-04")
             {
                 using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
                 {
-                    SqlCommand cmd = new SqlCommand(@"SELECT     dbo.TBLTOUREXPENSES.Ref, dbo.TBLTOUREXPENSES.TDate, dbo.TBLTOURVHSTAGE.Originator, SUM(dbo.TBLTOUREXPENSES.Amount) AS Amount, dbo.TBLTOURVHSTAGE.Answar, 
-                                                    MAX(dbo.TBLTOURVHSTAGE.Notes) AS Notes
-                                                    FROM         dbo.TBLTOUREXPENSES INNER JOIN
-                                                                          dbo.TBLTOURVHSTAGE ON dbo.TBLTOUREXPENSES.Ref = dbo.TBLTOURVHSTAGE.Ref
-                                                    WHERE     (dbo.TBLTOURVHSTAGE.IssTo = 'Level-04') AND (dbo.TBLTOUREXPENSES.TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (dbo.TBLTOURVHSTAGE.Answar = N'Pending')
-                                                    GROUP BY dbo.TBLTOUREXPENSES.Ref, dbo.TBLTOUREXPENSES.TDate, dbo.TBLTOURVHSTAGE.Originator, dbo.TBLTOURVHSTAGE.Answar", con);
+                    SqlCommand cmd = new SqlCommand(@"SELECT     Ref, TDate, TourPerson, Originator, IssNo, IssTo, Status, Amount, Answar, Notes
+                                                    FROM         dbo.Query_Tour_Expenses_Review
+                                                    WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (IssTo = N'Level-04') AND (Answar = N'Pending')", con);
 
                     con.Open();
 
                     cmd.Parameters.AddWithValue("@OpDate", OpDate);
                     cmd.Parameters.AddWithValue("@ClDate", ClDate);
+                    cmd.Parameters.AddWithValue("@UserName", UserName);
 
                     cmd.CommandType = CommandType.Text;
                     SqlDataReader rdr = cmd.ExecuteReader();
@@ -5686,11 +5676,12 @@ GROUP BY TourPerson, Ref, Status", con);
             {
                 using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
                 {
-                    SqlCommand cmd = new SqlCommand(@"SELECT     dbo.TBLTOUREXPENSES.Ref, dbo.TBLTOUREXPENSES.TDate, dbo.TBLTOUREXPENSES.TourPerson, SUM(dbo.TBLTOUREXPENSES.Amount) AS Amount
-                                                    FROM         dbo.TBLTOUREXPENSES INNER JOIN
-                                                                          dbo.TBLTOURVHSTAGE ON dbo.TBLTOUREXPENSES.Ref = dbo.TBLTOURVHSTAGE.Ref
-                                                    WHERE     (dbo.TBLTOUREXPENSES.TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) 
-                                                    GROUP BY dbo.TBLTOUREXPENSES.Ref, dbo.TBLTOUREXPENSES.TDate, dbo.TBLTOUREXPENSES.TourPerson", con);
+                    SqlCommand cmd = new SqlCommand(@"SELECT     Ref, TDate, TourPerson, Originator, IssNo, Amount
+                                                    FROM         dbo.Query_Tour_Expenses_Status AS t
+                                                    WHERE     (IssNo =
+                                                                              (SELECT     MAX(IssNo) AS Expr1
+                                                                                FROM          dbo.Query_Tour_Expenses_Status AS Query_Tour_Expenses_Status_1
+                                                                                WHERE      (Ref = t.Ref)))", con);
 
                     con.Open();
 
@@ -5725,11 +5716,9 @@ GROUP BY TourPerson, Ref, Status", con);
             {
                 using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
                 {
-                    SqlCommand cmd = new SqlCommand(@"SELECT     dbo.TBLTOUREXPENSES.Ref, dbo.TBLTOUREXPENSES.TDate, dbo.TBLTOUREXPENSES.TourPerson, SUM(dbo.TBLTOUREXPENSES.Amount) AS Amount
-                                                    FROM         dbo.TBLTOUREXPENSES INNER JOIN
-                                                                          dbo.TBLTOURVHSTAGE ON dbo.TBLTOUREXPENSES.Ref = dbo.TBLTOURVHSTAGE.Ref
-                                                    WHERE     (dbo.TBLTOUREXPENSES.TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (dbo.TBLTOURVHSTAGE.Originator = @UserName)
-                                                    GROUP BY dbo.TBLTOUREXPENSES.Ref, dbo.TBLTOUREXPENSES.TDate, dbo.TBLTOUREXPENSES.TourPerson", con);
+                   SqlCommand cmd = new SqlCommand(@"SELECT     Ref, TDate, TourPerson, Originator, Amount
+                                                    FROM         dbo.Query_Tour_Expenses_Status
+                                                    WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (Originator = @UserName)", con);
 
                     con.Open();
 

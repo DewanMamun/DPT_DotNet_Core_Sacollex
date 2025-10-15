@@ -173,6 +173,7 @@
         {
             <input autofocus readonly type="Text" name="vchRef" id="vchRef" value="@Model.myRefTourExp" class="form-control form-control-sm" required>
             <input hidden type="Text" name="editRef" id="editRef" value="" class="form-control form-control-sm" required>
+            
             <input hidden type="Text" name="editVrSL" id="editVrSL" value="0" class="form-control form-control-sm" required>
 
         }
@@ -182,7 +183,7 @@
 
             <input  hidden type="Text" name="editRef" id="editRef" value="@Model.myTourExpVoucher[0].Ref" class="form-control form-control-sm" required>
 
-            <input  hidden type="Text" name="editVrSL" id="editVrSL" value="@Model.myTourExpVoucher[0].VrSL" class="form-control form-control-sm" required>
+            <input  hidden type="Text" name="editVrSL" id="editVrSL" value="@vrSL" class="form-control form-control-sm" required>
 
         }
     </div>
