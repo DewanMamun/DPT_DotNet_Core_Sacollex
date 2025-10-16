@@ -3549,7 +3549,15 @@ namespace WebHAPSAcc01.Controllers
                             {
                                 cmd.Parameters.AddWithValue("@TourPerson", (object?)model.TourPerson ?? DBNull.Value);
                                 cmd.Parameters.AddWithValue("@ExpType", (object?)model.ExpType ?? DBNull.Value);
-                                cmd.Parameters.AddWithValue("@VrSL", myVrSL);
+                                if (my_VrSL != 0)
+                                {
+                                    cmd.Parameters.AddWithValue("@VrSL", my_VrSL);
+                                }
+                                else
+                                {
+                                    cmd.Parameters.AddWithValue("@VrSL", myVrSL);
+                                }
+                                    
                                 cmd.Parameters.AddWithValue("@Ref", (object?)editRef ?? DBNull.Value);
                                 cmd.Parameters.AddWithValue("@TDate", (object?)model.TDate ?? DBNull.Value);
                                 cmd.Parameters.AddWithValue("@ModeType", (object?)model.ModeType ?? DBNull.Value);
