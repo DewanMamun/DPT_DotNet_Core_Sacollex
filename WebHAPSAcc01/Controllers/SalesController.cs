@@ -4213,7 +4213,7 @@ namespace WebHAPSAcc01.Controllers
 
             var userLevel = FindUserLevel(username);
 
-            if (userLevel == "Level-03" || userLevel == "Level-04" || userLevel == "Level-05")
+            if (userLevel == "Level-02" || userLevel == "Level-03" || userLevel == "Level-04" || userLevel == "Level-05")
 
             {
                 using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
@@ -4352,7 +4352,7 @@ namespace WebHAPSAcc01.Controllers
 
             var userLevel = FindUserLevel(username);
 
-            if (userLevel == "Level-03" || userLevel == "Level-04" || userLevel == "Level-05")
+            if (userLevel == "Level-02" ||  userLevel == "Level-03" || userLevel == "Level-04" || userLevel == "Level-05")
             {
                 using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
                 {
@@ -4546,7 +4546,7 @@ namespace WebHAPSAcc01.Controllers
                     cmd.Parameters.Add("@Bus_ID", SqlDbType.Int).Value = businessId;
                     cmd.Parameters.Add("@Ref", SqlDbType.NChar).Value = areaRef;
 
-                    if (userLevel == "Level-03" || userLevel == "Level-04" || userLevel == "Level-05")
+                    if (userLevel == "Level-02" || userLevel == "Level-03" || userLevel == "Level-04" || userLevel == "Level-05")
                     { cmd.Parameters.Add("@SalesPerson", SqlDbType.NChar).Value = "XX"; }
                     else
                     { cmd.Parameters.Add("@SalesPerson", SqlDbType.NChar).Value = myUser; }
@@ -4610,7 +4610,7 @@ namespace WebHAPSAcc01.Controllers
                     cmd.Parameters.Add("@ControlAcc", SqlDbType.NChar).Value = controlAcc;
                     cmd.Parameters.Add("@Ref", SqlDbType.NChar).Value = areaRef;
 
-                    if (userLevel == "Level-03" || userLevel == "Level-04" || userLevel == "Level-05")
+                    if (userLevel == "Level-02" ||  userLevel == "Level-03" || userLevel == "Level-04" || userLevel == "Level-05")
                     { cmd.Parameters.Add("@SalesPerson", SqlDbType.NChar).Value = "XX"; }
                     else
                     { cmd.Parameters.Add("@SalesPerson", SqlDbType.NChar).Value = myUser; }
