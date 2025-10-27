@@ -4697,7 +4697,7 @@ namespace WebHAPSAcc01.Controllers
             ViewBag.User = username;
 
 
-            var myTour = GetTourConfirmationList(DateTime.Today, DateTime.Today, username);
+            var myTour = GetTourConfirmationList( username);
 
             TourStages myList = new TourStages()
             {
@@ -4714,7 +4714,7 @@ namespace WebHAPSAcc01.Controllers
         }
 
 
-        public List<TourStages> GetTourConfirmationList(DateTime OpDate, DateTime ClDate, string UserName)
+        public List<TourStages> GetTourConfirmationList( string UserName)
         {
             List<TourStages> ListOfVoucher = new List<TourStages>();
 
@@ -4727,12 +4727,11 @@ namespace WebHAPSAcc01.Controllers
                 {
                     SqlCommand cmd = new SqlCommand(@"SELECT     Ref, TDate, TourPerson, Originator, IssNo, IssTo, Status, Amount, Answar, Notes
                                                     FROM         dbo.Query_Tour_Expenses_Review
-                                                    WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (IssTo = N'Level-02') AND (Answar = N'Pending')", con);
+                                                    WHERE      (IssTo = N'Level-02') AND (Answar = N'Pending')", con);
 
                     con.Open();
 
-                    cmd.Parameters.AddWithValue("@OpDate", OpDate);
-                    cmd.Parameters.AddWithValue("@ClDate", ClDate);
+             
                     cmd.Parameters.AddWithValue("@UserName", UserName);
 
                     cmd.CommandType = CommandType.Text;
@@ -4766,12 +4765,11 @@ namespace WebHAPSAcc01.Controllers
                 {
                     SqlCommand cmd = new SqlCommand(@"SELECT     Ref, TDate, TourPerson, Originator, IssNo, IssTo, Status, Amount, Answar, Notes
                                                     FROM         dbo.Query_Tour_Expenses_Review
-                                                    WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (IssTo = N'Level-02') AND (Answar = N'Pending')", con);
+                                                    WHERE    (IssTo = N'Level-02') AND (Answar = N'Pending')", con);
 
                     con.Open();
 
-                    cmd.Parameters.AddWithValue("@OpDate", OpDate);
-                    cmd.Parameters.AddWithValue("@ClDate", ClDate);
+                  
                     cmd.Parameters.AddWithValue("@UserName", UserName);
 
                     cmd.CommandType = CommandType.Text;
@@ -4813,7 +4811,7 @@ namespace WebHAPSAcc01.Controllers
             {
                 conn.Open();
 
-                string query = "SELECT     UserLevel, UserName  FROM   dbo.TBLCOM110070300  WHERE     (UserName =  @UserName)";
+                string query = "SELECT     UserLevel, UserName  FROM   dbo.TBLCOM110070300  WHERE  (UserName =  @UserName)";
 
                 using (SqlCommand cmd = new SqlCommand(query, conn))
                 {
@@ -5038,7 +5036,7 @@ namespace WebHAPSAcc01.Controllers
             ViewBag.User = username;
 
 
-            var myTour = GetTourAuthorizationList(DateTime.Today, DateTime.Today, username);
+            var myTour = GetTourAuthorizationList( username);
 
             TourStages myList = new TourStages()
             {
@@ -5055,7 +5053,7 @@ namespace WebHAPSAcc01.Controllers
         }
 
 
-        public List<TourStages> GetTourAuthorizationList(DateTime OpDate, DateTime ClDate, string UserName)
+        public List<TourStages> GetTourAuthorizationList( string UserName)
         {
             List<TourStages> ListOfVoucher = new List<TourStages>();
 
@@ -5068,12 +5066,11 @@ namespace WebHAPSAcc01.Controllers
                 {
                     SqlCommand cmd = new SqlCommand(@"SELECT     Ref, TDate, TourPerson, Originator, IssNo, IssTo, Status, Amount, Answar, Notes
                                                     FROM         dbo.Query_Tour_Expenses_Review
-                                                    WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (IssTo = N'Level-03') AND (Answar = N'Pending')", con);
+                                                    WHERE    (IssTo = N'Level-03') AND (Answar = N'Pending')", con);
 
                     con.Open();
 
-                    cmd.Parameters.AddWithValue("@OpDate", OpDate);
-                    cmd.Parameters.AddWithValue("@ClDate", ClDate);
+               
                     cmd.Parameters.AddWithValue("@UserName", UserName);
 
                     cmd.CommandType = CommandType.Text;
@@ -5106,12 +5103,11 @@ namespace WebHAPSAcc01.Controllers
                 {
                     SqlCommand cmd = new SqlCommand(@"SELECT     Ref, TDate, TourPerson, Originator, IssNo, IssTo, Status, Amount, Answar, Notes
                                                     FROM         dbo.Query_Tour_Expenses_Review
-                                                    WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (IssTo = N'Level-03') AND (Answar = N'Pending')", con);
+                                                    WHERE    (IssTo = N'Level-03') AND (Answar = N'Pending')", con);
 
                     con.Open();
 
-                    cmd.Parameters.AddWithValue("@OpDate", OpDate);
-                    cmd.Parameters.AddWithValue("@ClDate", ClDate);
+                  
                     cmd.Parameters.AddWithValue("@UserName", UserName);
 
 
@@ -5332,7 +5328,7 @@ namespace WebHAPSAcc01.Controllers
             ViewBag.User = username;
 
 
-            var myTour = GetTourApprovalList(DateTime.Today, DateTime.Today, username);
+            var myTour = GetTourApprovalList(username);
 
             TourStages myList = new TourStages()
             {
@@ -5348,7 +5344,7 @@ namespace WebHAPSAcc01.Controllers
         }
 
 
-        public List<TourStages> GetTourApprovalList(DateTime OpDate, DateTime ClDate, string UserName)
+        public List<TourStages> GetTourApprovalList( string UserName)
         {
             List<TourStages> ListOfVoucher = new List<TourStages>();
 
@@ -5361,12 +5357,11 @@ namespace WebHAPSAcc01.Controllers
                 {
                     SqlCommand cmd = new SqlCommand(@"SELECT     Ref, TDate, TourPerson, Originator, IssNo, IssTo, Status, Amount, Answar, Notes
                                                     FROM         dbo.Query_Tour_Expenses_Review
-                                                    WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (IssTo = N'Level-04') AND (Answar = N'Pending')", con);
+                                                    WHERE      (IssTo = N'Level-04') AND (Answar = N'Pending')", con);
 
                     con.Open();
 
-                    cmd.Parameters.AddWithValue("@OpDate", OpDate);
-                    cmd.Parameters.AddWithValue("@ClDate", ClDate);
+                  
                     cmd.Parameters.AddWithValue("@UserName", UserName);
 
                     cmd.CommandType = CommandType.Text;
@@ -5399,12 +5394,11 @@ namespace WebHAPSAcc01.Controllers
                 {
                     SqlCommand cmd = new SqlCommand(@"SELECT     Ref, TDate, TourPerson, Originator, IssNo, IssTo, Status, Amount, Answar, Notes
                                                     FROM         dbo.Query_Tour_Expenses_Review
-                                                    WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (IssTo = N'Level-04') AND (Answar = N'Pending')", con);
+                                                    WHERE      (IssTo = N'Level-04') AND (Answar = N'Pending')", con);
 
                     con.Open();
 
-                    cmd.Parameters.AddWithValue("@OpDate", OpDate);
-                    cmd.Parameters.AddWithValue("@ClDate", ClDate);
+               
                     cmd.Parameters.AddWithValue("@UserName", UserName);
 
                     cmd.CommandType = CommandType.Text;
