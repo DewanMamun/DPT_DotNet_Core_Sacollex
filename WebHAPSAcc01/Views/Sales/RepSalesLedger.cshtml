@@ -16,7 +16,7 @@
 	DateTime dt_to = DateTime.Parse(myTDate);
 
 
-
+    decimal runningBalance = 0;
 
 	//decimal myOpBalance = Model.myOpeningBalance;
 	//decimal myBalance = myOpBalance;
@@ -109,36 +109,42 @@
                     <th class="text-end">Gross Dis.</th>
                     <th class="text-end">VAT</th>
                     <th class="text-end">Total</th>
+                    <th class="text-end">Balance</th>
                     <th></th>
                 </tr>
             </thead>
 
             <tbody>
-                @foreach (var item in Model.myCustomerLedger)
-                {
-                    <tr>
-                        <td>@item.TDate.ToString("dd-MMM-yyyy")</td>
-                        <td>@item.Ref</td>
-                        <td>@item.ItemCode</td>
-                        <td>@item.ItemName</td>
-                        <td class="text-end">@item.Qty.ToString("N0")</td>
-                        <td class="text-end">@item.Rate.ToString("N0")</td>
-                        <td class="text-end">@item.Discount.ToString("N0")</td>
-                        <td class="text-end">@item.Amount.ToString("N0")</td>
-                        <td class="text-end">@item.GrossDiscount.ToString("N0")</td>
-                        <td class="text-end">@item.VAT.ToString("N0")</td>
-                        <td class="text-end">@((item.Amount - item.GrossDiscount + item.VAT).ToString("N0"))</td>
-                        <td></td>
-                    </tr>
+            @foreach (var item in Model.myCustomerLedger)
+            {
+                var net = item.Amount - item.GrossDiscount + item.VAT;
+                runningBalance += net;
 
-                    @* accumulate totals *@
-                    totalQty += item.Qty;
-                    totalDiscount += item.Discount;
-                    totalAmount += item.Amount;
-                    totalGrossDiscount += item.GrossDiscount;
-                    totalVAT += item.VAT;
-                    totalNet += (item.Amount - item.GrossDiscount + item.VAT);
-                }
+                <tr>
+                    <td>@item.TDate.ToString("dd-MMM-yyyy")</td>
+                    <td>@item.Ref</td>
+                    <td>@item.ItemCode</td>
+                    <td>@item.ItemName</td>
+                    <td class="text-end">@item.Qty.ToString("N0")</td>
+                    <td class="text-end">@item.Rate.ToString("N0")</td>
+                    <td class="text-end">@item.Discount.ToString("N0")</td>
+                    <td class="text-end">@item.Amount.ToString("N0")</td>
+                    <td class="text-end">@item.GrossDiscount.ToString("N0")</td>
+                    <td class="text-end">@item.VAT.ToString("N0")</td>
+                    <td class="text-end">@net.ToString("N0")</td>
+
+                    <!-- 👉 Running Balance Column -->
+                    <td class="text-end">@runningBalance.ToString("N0")</td>
+                </tr>
+
+                @* accumulate totals *@
+                totalQty += item.Qty;
+                totalDiscount += item.Discount;
+                totalAmount += item.Amount;
+                totalGrossDiscount += item.GrossDiscount;
+                totalVAT += item.VAT;
+                totalNet += net;
+            }
 
                 <!-- Totals row -->
                 <tr >
