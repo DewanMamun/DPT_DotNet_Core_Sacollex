@@ -14,12 +14,10 @@
 
     double GrossDis = 0;
 
-    if (Model.myVoucherDetails != null)
-    {
-        GrossDis = Convert.ToDouble(Model.myVoucherDetails[0].GrossDiscount);
-        myNote = Model.myVoucherDetails[0].RemarksDC;
-    }
+    var first = Model?.myVoucherDetails?.FirstOrDefault();
 
+    GrossDis = first?.GrossDiscount ?? 0;
+    myNote = first?.RemarksDC ?? "";
 
 }
 
@@ -101,7 +99,7 @@
                 <tr>
                     <th> 
                         Invoice No  : @Model.myVoucherDetails[0].Ref <br />
-                        Invoice Date & Time : @Model.myVoucherDetails[0].TDate.ToString("dd-MMM-yyyy HH:mm:ss")<br />
+                        Invoice Date & Time : @Model.myVoucherDetails[0].TDate?.ToString("dd-MMM-yyyy HH:mm:ss")<br />
                         Destination  : @Model.myVoucherDetails[0].Designation <br />
                         Vehicle No  : @Model.myVoucherDetails[0].VechileNo
                     </th>

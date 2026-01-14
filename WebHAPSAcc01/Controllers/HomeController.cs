@@ -104,7 +104,7 @@ namespace WebHAPSAcc01.Controllers
                 using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
                 {
                     conn.Open();
-                    string query = "SELECT COUNT(*) FROM TBLCOM110070300 WHERE Username=@Username AND Password=@Password";
+                    string query = "SELECT COUNT(*) FROM TBLCOM110070300 WHERE Username COLLATE Latin1_General_CS_AS = @Username AND Password=@Password";
 
                     using (SqlCommand cmd = new SqlCommand(query, conn))
                     {

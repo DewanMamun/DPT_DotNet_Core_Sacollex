@@ -712,7 +712,7 @@ namespace WebHAPSAcc01.Models
         public string BrName { get; set; }
         public string VrType { get; set; }
         public int VrSL { get; set; }
-        public DateTime TDate { get; set; }
+        public DateTime? TDate { get; set; }
         public string Ref { get; set; }
         public string ItemCode { get; set; }
         public string ItemName { get; set; }
@@ -729,7 +729,8 @@ namespace WebHAPSAcc01.Models
         public string CustName { get; set; }
         public string CustContact { get; set; }
         public string CustAddress { get; set; }
-        public decimal GrossDiscount { get; set; }
+        public double? GrossDiscount { get; set; }
+
         public decimal VAT { get; set; }
         public string TranSource { get; set; }
         public string RTNRef { get; set; }

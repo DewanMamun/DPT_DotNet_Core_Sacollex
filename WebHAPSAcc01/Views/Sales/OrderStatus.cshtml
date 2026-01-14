@@ -101,8 +101,9 @@
 
 							<a href="" onclick=openPage()><button type="button" class="btn btn-link">Preview Status</button></a>
 
-							<a href="" onclick=openPage2()><button type="button" class="btn btn-link">Preview Invoice</button></a>
+							<a href="" onclick=openPage2()><button type="button" class="btn btn-link">Preview Order</button></a>
 
+							<a href="" onclick=openPage3()><button type="button" class="btn btn-link">Preview Invoice</button></a>
 
 						</tr>
 
@@ -308,6 +309,28 @@
 		///window.location.href = '/Sales/RepSalesVoucher?Ref=' + ref;
 
 		var page = 'RepSalesVoucher?Ref=' + ref;
+		var myWindow = window.open(page);
+		myWindow.focus();
+
+
+	}
+
+	function openPage3() {
+
+
+		// Get the selected radio button value
+		var selected = document.querySelector('input[name="Ref"]:checked');
+		if (!selected) {
+			alert("Please select a referance first.");
+			return;
+		}
+
+		var ref = selected.value;
+
+		// Redirect to controller action with selected ID
+		///window.location.href = '/Sales/RepSalesVoucher?Ref=' + ref;
+
+		var page = 'RepSalesInvoice?Ref=' + ref;
 		var myWindow = window.open(page);
 		myWindow.focus();
 

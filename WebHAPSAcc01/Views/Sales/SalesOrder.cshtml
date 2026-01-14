@@ -25,16 +25,15 @@
 
 
 <ul class="nav nav-tabs" id="myTab" role="tablist">
+    
     <li class="nav-item" role="presentation">
         <button class="nav-link active" id="Invoice-tab" data-bs-toggle="tab" data-bs-target="#Invoice" type="button" role="tab" aria-controls="Invoice" aria-selected="true">Invoice</button>
     </li>
     
     <li class="nav-item" role="presentation">
-        <button class="nav-link" id="SalesOrderAdd-tab" data-bs-toggle="tab" data-bs-target="#SalesOrderAdd" type="button" role="tab" aria-controls="SalesOrderAdd" aria-selected="false"> Add Items</button>
+        <button class="nav-link" id="SalesOrderAdd-tab" data-bs-toggle="tab" data-bs-target="#SalesOrderAdd" type="button" role="tab" aria-controls="SalesOrderAdd" aria-selected="false"> Sales Order</button>
     </li>
-    <li class="nav-item" role="presentation">
-        <button class="nav-link" id="SalesOrderItem-tab" data-bs-toggle="tab" data-bs-target="#SalesOrderItem" type="button" role="tab" aria-controls="SalesOrderItem" aria-selected="false"> Order Items</button>
-    </li>
+   
 </ul>
 
 
@@ -43,6 +42,10 @@
 
 
     <div class="tab-content" id="myTabContent">
+
+            <!-- ************************** -->
+            <!-- DIV-01 For Invoice -->
+            <!-- ************************** -->
 
             <div class="tab-pane fade show active" id="Invoice" role="tabpanel" aria-labelledby="Invoice-tab">
 
@@ -203,6 +206,10 @@
             </div>
 
 
+
+        <!-- ************************** -->
+        <!-- DIV-02 For Sales Order  -->
+        <!-- ************************** -->
            
            
 
@@ -210,7 +217,7 @@
             <div class="tab-pane fade" id="SalesOrderAdd" role="tabpanel" aria-labelledby="SalesOrderAdd-tab">
                 @* This is the content for the Sales Order Add tab. *@
 
-                <h4> Add Order Items</h4>
+                <h5> Add Order Items</h5>
 
                 <table class="table table-sm">
                     <tbody>
@@ -267,7 +274,7 @@
                             <td class="table-primary text-danger">
                               
                                 <label class="form-check-label">
-                                    P.O. Qty
+                                    Pending SO Qty
                                 </label>
                                
                             </td>
@@ -284,9 +291,6 @@
                     </tbody>
 
                 </table>
-
-              
-
 
               
 
@@ -316,11 +320,12 @@
                     <input readonly type="number" value="0" name="myRate" id="myRate" class="form-control form-control-sm">
                 </div>
 
-              @*   <div class="col-12">
+              
+                @*   <div class="col-12">
                     <label class="form-label">Discount:</label>
                     <input type="number" value="0" name="myDis" id="myDis" class="form-control form-control-sm">
-                </div>
- *@
+                </div>  *@
+
                 <div class="col-12">
                     <label class="form-label">Discount:</label>
                     <input disabled type="number" value="0" name="myTDis" id="myTDis" class="form-control form-control-sm">
@@ -346,102 +351,106 @@
 
 
 
-               
+
+                 <!-- List of Items  -->
+       
+
+                <hr>
+
+                <h5> List of Order Items</h5>
+
+
+                <table id="productTable" class="table table-sm">
+
+                    <thead>
+
+                        <tr>
+
+                            <th hidden> Item Code </th>
+                            <th hidden> Item Trace </th>
+
+                            <th> Item Name </th>
+                            <th> Qty </th>
+                            <th> Rate </th>
+                            <th> Discount</th>
+                            <th> Amount </th>
+                            <th> </th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="myTbody_02">
+
+                        <!-- AJAX will fill -->
+
+
+                    </tbody>
+
+                    <tfoot>
+                        <tr>
+                            <th>Totals:</th>
+                            <th id="totalQty">0</th>
+                            <th> </th>
+                            <th id="totalDis">0.00</th>
+                            <th id="totalAmount">0.00</th>
+
+                        </tr>
+
+                        <tr>
+                            <td colspan="5">
+                                <input id="RemarksDC" name="RemarksDC" type="text" placeholder="Enter note..."
+                                       class="form-control form-control-sm" maxlength="200" asp-for="mySOVoucherDetails[0].RemarksDC">
+
+                                <input hidden type="number" name="myTotal" id="myTotal" class="form-control form-control-sm">
+
+                            </td>
+
+
+                        </tr>
+
+                        <tr>
+
+                            <td>
+                                <div class="mb-3">
+
+                                    <button type="button" class="btn btn-success btn-sm" onclick="return StoreSalesOrder2DB();"> Submit  </button>
+
+
+                                </div>
+                            </td>
+
+
+                            <td> <input hidden type="number" value="-1" name="myRowIndex" id="myRowIndex" class="form-control form-control-sm"> </td>
+
+
+                            <td colspan="1" align="right">
+                                Gross Discount:
+                            </td>
+
+                            <td>
+                                <input type="number" value="@myGrossDis" name="myGDis" id="myGDis" class="form-control form-control-sm">
+                            </td>
+
+                            <td>
+                                <input disabled style="background-color: lightgray;" readonly type="number" value="0" name="myNet" id="myNet" class="form-control form-control-sm">
+                            </td>
+
+                        </tr>
+                    </tfoot>
+                </table>
+
+
+
             </div>
 
-        <div class="tab-pane fade" id="SalesOrderItem" role="tabpanel" aria-labelledby="SalesOrderItem-tab">
-            @* This is the content for the Sales Order Item  tab. *@
-
-            <h4> List of Order Items</h4>
 
 
 
-            <table id="productTable" class="table table-sm">
-
-                <thead>
-
-                    <tr>
-
-                        <th hidden> Item Code </th>
-                        <th hidden> Item Trace </th>
-
-                        <th> Item Name </th>
-                        <th> Qty </th>
-                        <th> Rate </th>
-                        <th> Discount</th>
-                        <th> Amount </th>
-                        <th> </th>
-                    </tr>
-
-                </thead>
-
-                <tbody id="myTbody_02">
-
-                    <!-- AJAX will fill -->
 
 
-                </tbody>
-
-                <tfoot>
-                    <tr>
-                        <th>Totals:</th>
-                        <th id="totalQty">0</th>
-                        <th> </th>
-                        <th id="totalDis">0.00</th>
-                        <th id="totalAmount">0.00</th>
-                       
-                    </tr>
-
-                    <tr>
-                        <td colspan="5">
-                            <input id="RemarksDC" name="RemarksDC" type="text" placeholder="Enter note..."
-                                   class="form-control form-control-sm" maxlength="200"  asp-for="mySOVoucherDetails[0].RemarksDC">
-
-                            <input hidden type="number"  name="myTotal" id="myTotal" class="form-control form-control-sm">
-                            
-                        </td>
-                        
-
-                    </tr>
-
-                    <tr>
-
-                        <td>
-                            <div class="mb-3">
-
-                            <button type="button" class="btn btn-success btn-sm" onclick="return StoreSalesOrder2DB();"> Create  </button>
-
-                         
-                            </div>
-                        </td>
 
 
-                        <td> <input hidden type="number" value="-1" name="myRowIndex" id="myRowIndex" class="form-control form-control-sm"> </td>
 
-
-                        <td colspan="1" align="right">
-                            Gross Discount:
-                        </td>
-
-                        <td>
-                            <input type="number" value="@myGrossDis" name="myGDis" id="myGDis" class="form-control form-control-sm">
-                        </td>
-
-                        <td>
-                            <input disabled style="background-color: lightgray;" readonly type="number" value="0" name="myNet" id="myNet" class="form-control form-control-sm">
-                        </td>
-
-                    </tr>
-                </tfoot>
-            </table>
-
-          
-
-      
-
-          
-
-        </div>
      </div>
 
   @*   </form> *@
@@ -794,37 +803,50 @@
                     //console.log(data);
                     // Use the property name returned from controller
                     $('#invtBal').val(data.balanceText);
+
+                    GetPendingOrder()  // Call Pending Order Function to get Unit
+
                 },
                 error: function (xhr, status, error) {
                     console.error("Error fetching balance: " + error);
                 }
             });
         }
+
+     
+
+
     });
 
-    $("#myItemName").change(function () {
+
+    function GetPendingOrder() {
 
         var itemCode = $("#myItemCode").val();
 
-        //alert(itemCode);
+        let value = $("#invtBal").val() || "";     // "7,414.00 PCS"
+        let parts = value.trim().split(/\s+/);
 
-        if (itemCode) {
-            $.ajax({
-                url: '/Sales/GetPendingOrderQty',
-                type: 'GET',
-                data: { itemCode: itemCode },
-                success: function (data) {
-                    console.log(data);
-                    // Use the property name returned from controller
-                    $('#poQty').val(data.balanceText);
-                },
-                error: function (xhr, status, error) {
-                    console.error("Error fetching balance: " + error);
-                }
-            });
-        }
-    });
-   
+        let unit = parts.length > 1 ? parts[1] : "";
+
+
+        if (!itemCode) return;
+
+        $.ajax({
+            url: '/Sales/GetPendingOrderQty',
+            type: 'GET',
+            data: { itemCode: itemCode },
+            success: function (data) {
+
+                let balance = data.balanceText ?? "";
+
+                $('#poQty').val(balance + (unit ? " " + unit : ""));
+            },
+            error: function (xhr, status, error) {
+                console.error("Error fetching balance: " + error);
+            }
+        });
+    }
+
 
 
 

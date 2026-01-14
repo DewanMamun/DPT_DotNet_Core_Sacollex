@@ -25,9 +25,17 @@ using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace WebHAPSAcc01.Controllers
 {
+
     public class SalesController : Controller
     {
 
+
+
+
+
+
+
+        private string myUnit = string.Empty;
 
         private readonly IWebHostEnvironment _env;
         private readonly ILogger<SalesController> _logger;
@@ -1211,7 +1219,7 @@ namespace WebHAPSAcc01.Controllers
             {
                 SqlCommand cmd = new SqlCommand(@"SELECT     Ref, TDate, BrName, Amount, Originator, IssTo, Answar, IssNo, Status, CustID, BusinessName, ControlAC, Notes
                                                 FROM         dbo.Query_SalesOrder_Stages
-                                                WHERE     (Status = N'Active') AND (Originator = N'Sales Person') ", con);
+                                                WHERE     (Status = N'Active') AND (Originator = N'Sales Person') Order by Ref, TDate", con);
 
                 con.Open();
 
@@ -1490,7 +1498,6 @@ namespace WebHAPSAcc01.Controllers
         public IActionResult GetInventoryBalance(string itemName)
         {
             double myBalance = 0;
-            string myUnit = string.Empty;
             string myBalanceText = string.Empty;
 
             // Connection string from appsettings.json
@@ -1535,7 +1542,7 @@ namespace WebHAPSAcc01.Controllers
         public IActionResult GetPendingOrderQty(string itemCode)
         {
             double myBalance = 0;
-            string myUnit = string.Empty;
+           
             string myBalanceText = string.Empty;
 
             // Connection string from appsettings.json
@@ -1544,11 +1551,10 @@ namespace WebHAPSAcc01.Controllers
             {
                 conn.Open();
 
-                string sqlStatement = @"SELECT     SUM(dbo.TBLSTC7000253755.Qty) AS Qty, dbo.TBLSTC7000207990.Unit
+                string sqlStatement = @"SELECT     SUM(dbo.TBLSTC7000253755.Qty) AS Qty
                                     FROM         dbo.TBLSTC7000253755 INNER JOIN
-                                                          dbo.TBLSTC7000207990 ON dbo.TBLSTC7000253755.ItemCode = dbo.TBLSTC7000207990.ItemCode
-                                    WHERE     (dbo.TBLSTC7000253755.StatusDO = N'Pending') AND (dbo.TBLSTC7000253755.ItemCode = @ItemCode)
-                                    GROUP BY dbo.TBLSTC7000207990.Unit";
+                                                          dbo.TBLSTCORDSTAGE ON dbo.TBLSTC7000253755.Ref = dbo.TBLSTCORDSTAGE.Ref
+                                    WHERE     (dbo.TBLSTC7000253755.ItemCode = @ItemCode) AND (dbo.TBLSTCORDSTAGE.Status = N'Active')";
 
                 using (SqlCommand sqlCmd = new SqlCommand(sqlStatement, conn))
                 {
@@ -1562,10 +1568,10 @@ namespace WebHAPSAcc01.Controllers
                         if (dt.Rows.Count > 0 && dt.Rows[0]["Qty"] != DBNull.Value)
                         {
                             myBalance = Convert.ToDouble(dt.Rows[0]["Qty"]);
-                            myUnit = dt.Rows[0]["Unit"].ToString();
+                          
                         }
 
-                        myBalanceText = myBalance.ToString("#,###.00") + " " + myUnit;
+                        myBalanceText = myBalance.ToString("#,###.00");
                     }
                 }
             }
@@ -1735,7 +1741,7 @@ namespace WebHAPSAcc01.Controllers
 
         public List<SalesDetailForReport> GetSalesVoucherDetails(string Ref)
         {
-
+            
 
             List<SalesDetailForReport> ListOfData = new List<SalesDetailForReport>();
 
@@ -1791,6 +1797,207 @@ namespace WebHAPSAcc01.Controllers
             return ListOfData;
 
         }
+
+        [HttpGet("Sales/RepSalesInvoice")]
+        public IActionResult RepSalesInvoice(string Ref)
+        {
+            
+            var myCom = GetComapnyInfo();
+           
+
+            var myVch = GetSalesInvoice(Ref);
+
+            
+
+
+            SalesOrderModel VchDetails = new SalesOrderModel()
+            {
+                myCompany = myCom,
+                myVoucherDetails = myVch,
+
+
+
+            };
+
+
+            return View("RepSalesInvoice", VchDetails);
+        }
+
+
+
+      
+
+
+
+        public List<SalesDetailForReport> GetSalesInvoice(string Ref)
+        {
+            var myInvType = FindInventoryType(Ref);
+
+           
+
+            List<SalesDetailForReport> ListOfData = new List<SalesDetailForReport>();
+
+
+            using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+
+                if (myInvType == "Common")
+                {
+
+                    SqlCommand cmd = new SqlCommand(@"SELECT     dbo.TBLSTC7000252144.ComID, dbo.TBLSTC7000252144.BrID, dbo.TBLACC110050250.BrName, dbo.TBLSTC7000252144.VrType, dbo.TBLSTC7000252144.VrSL, dbo.TBLSTC7000252144.TDate, 
+                      dbo.TBLSTC7000252144.Ref, dbo.TBLSTC7000252144.ItemCode, dbo.TBLSTC7000252144.ItemName, dbo.TBLSTC7000252144.Qty, dbo.TBLSTC7000252144.Rate, 
+                      dbo.TBLSTC7000252144.Discount, dbo.TBLSTC7000252144.Amount, dbo.TBLSTC7000252144.SDPer, dbo.TBLSTC7000252144.SD, dbo.TBLSTC7000252144.VATPer, dbo.TBLSTC7000252144.VAT, 
+                      dbo.TBLSTC7000252144.GrossDiscount, dbo.TBLSTC7000252144.AIT, dbo.TBLSTC7000252144.CustID, dbo.TBLSTCBUYDETLS7.BusinessName, dbo.TBLSTCBUYDETLS7.PropietorName, 
+                      dbo.TBLSTCBUYDETLS7.CustBIN, dbo.TBLSTCBUYDETLS7.CustAddress, dbo.TBLSTCBUYDETLS7.CustContact, dbo.TBLSTCBUYDETLS7.VATReg, dbo.TBLSTC7000207990.Unit, 
+                      dbo.TBLSTC7000252144.UserName, dbo.TBLSTC7000252144.Destination, dbo.TBLSTC7000252144.VechileNo, dbo.TBLSTC7000252144.CustContact AS ContactNo, 
+                      dbo.TBLSTC7000252144.Currency, dbo.TBLSTC7000252144.Unit2, dbo.TBLSTC7000252144.Narration2, dbo.TBLSTC7000207990.ChGroup, dbo.TBLSTCBUYDETLS7.ControlAC, 
+                                              dbo.TBLSTC7000252144.SORef
+                        FROM         dbo.TBLSTC7000252144 INNER JOIN
+                                              dbo.TBLACC110050250 ON dbo.TBLSTC7000252144.BrID = dbo.TBLACC110050250.BrID INNER JOIN
+                                              dbo.TBLSTCBUYDETLS7 ON dbo.TBLSTC7000252144.CustID = dbo.TBLSTCBUYDETLS7.CustID INNER JOIN
+                                              dbo.TBLSTC7000207990 ON dbo.TBLSTC7000252144.ItemCode = dbo.TBLSTC7000207990.ItemCode
+                        WHERE     (dbo.TBLSTC7000252144.SORef = @Ref)", con);
+
+                    cmd.CommandType = CommandType.Text;
+                    con.Open();
+
+                    cmd.Parameters.AddWithValue("@Ref", Ref);
+
+
+                    SqlDataReader rdr = cmd.ExecuteReader();
+
+                    while (rdr.Read())
+                    {
+                        SalesDetailForReport MyData = new SalesDetailForReport();
+
+                        MyData.VrType = rdr["VrType"]?.ToString();
+                        MyData.Ref = rdr["Ref"]?.ToString();
+                        MyData.TDate = rdr.IsDBNull(rdr.GetOrdinal("TDate")) ? (DateTime?)null : rdr.GetDateTime(rdr.GetOrdinal("TDate"));
+
+                        MyData.BrName = rdr["BrName"]?.ToString();
+                        MyData.ControlAC = rdr["ControlAC"]?.ToString();
+                        MyData.CustID = rdr["CustID"]?.ToString();
+                        MyData.CustName = rdr["BusinessName"]?.ToString();
+                        MyData.ItemCode = rdr["ItemCode"]?.ToString();
+                        MyData.ItemName = rdr["ItemName"]?.ToString();
+                        MyData.Unit = rdr["Unit"]?.ToString();
+
+                        MyData.Rate = rdr["Rate"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["Rate"]);
+                        MyData.Qty = rdr["Qty"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["Qty"]);
+                        MyData.Discount = rdr["Discount"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["Discount"]);
+                        MyData.Amount = rdr["Amount"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["Amount"]);
+                        MyData.GrossDiscount = rdr["GrossDiscount"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["GrossDiscount"]);
+
+                        //MyData.RemarksDC = rdr["RemarksDC"]?.ToString();
+
+                        ListOfData.Add(MyData);
+                    }
+
+                }
+                else
+                {
+                    SqlCommand cmd = new SqlCommand(@"SELECT     dbo.TBLSTC700UNDTLS.ComID, dbo.TBLSTC700UNDTLS.BrID, dbo.TBLACC110050250.BrName, dbo.TBLSTC700UNDTLS.VrType, dbo.TBLSTC700UNDTLS.VrSL, dbo.TBLSTC700UNDTLS.TDate, 
+                      dbo.TBLSTC700UNDTLS.Ref, dbo.TBLSTC700UNDTLS.ItemCode, dbo.TBLSTC700UNDTLS.ItemName, dbo.TBLSTC700UNDTLS.Qty, dbo.TBLSTC700UNDTLS.Rate, 
+                      dbo.TBLSTC700UNDTLS.Discount, dbo.TBLSTC700UNDTLS.Amount, dbo.TBLSTC700UNDTLS.SDPer, dbo.TBLSTC700UNDTLS.SD, dbo.TBLSTC700UNDTLS.VATPer, dbo.TBLSTC700UNDTLS.VAT, 
+                      dbo.TBLSTC700UNDTLS.GrossDiscount, dbo.TBLSTC700UNDTLS.AIT, dbo.TBLSTC700UNDTLS.CustID, dbo.TBLSTCBUYDETLS7.BusinessName, dbo.TBLSTCBUYDETLS7.PropietorName, 
+                      dbo.TBLSTCBUYDETLS7.CustBIN, dbo.TBLSTCBUYDETLS7.CustAddress, dbo.TBLSTCBUYDETLS7.CustContact, dbo.TBLSTCBUYDETLS7.VATReg, dbo.TBLSTC7000207990.Unit, 
+                      dbo.TBLSTC700UNDTLS.UserName, dbo.TBLSTC700UNDTLS.Destination, dbo.TBLSTC700UNDTLS.VechileNo, dbo.TBLSTC700UNDTLS.CustContact AS ContactNo, 
+                      dbo.TBLSTC700UNDTLS.Currency, dbo.TBLSTC700UNDTLS.Unit2, dbo.TBLSTC700UNDTLS.Narration2, dbo.TBLSTC7000207990.ChGroup, dbo.TBLSTCBUYDETLS7.ControlAC, 
+                                              dbo.TBLSTC700UNDTLS.SORef
+                        FROM         dbo.TBLSTC700UNDTLS INNER JOIN
+                                              dbo.TBLACC110050250 ON dbo.TBLSTC700UNDTLS.BrID = dbo.TBLACC110050250.BrID INNER JOIN
+                                              dbo.TBLSTCBUYDETLS7 ON dbo.TBLSTC700UNDTLS.CustID = dbo.TBLSTCBUYDETLS7.CustID INNER JOIN
+                                              dbo.TBLSTC7000207990 ON dbo.TBLSTC700UNDTLS.ItemCode = dbo.TBLSTC7000207990.ItemCode
+                        WHERE     (dbo.TBLSTC700UNDTLS.SORef = @Ref)", con);
+
+                    cmd.CommandType = CommandType.Text;
+                    con.Open();
+
+                    cmd.Parameters.AddWithValue("@Ref", Ref);
+
+
+                    SqlDataReader rdr = cmd.ExecuteReader();
+
+                    while (rdr.Read())
+                    {
+                        SalesDetailForReport MyData = new SalesDetailForReport();
+
+                        MyData.VrType = rdr["VrType"]?.ToString();
+                        MyData.Ref = rdr["Ref"]?.ToString();
+                        MyData.TDate = rdr.IsDBNull(rdr.GetOrdinal("TDate")) ? (DateTime?)null : rdr.GetDateTime(rdr.GetOrdinal("TDate"));
+
+                        MyData.BrName = rdr["BrName"]?.ToString();
+                        MyData.ControlAC = rdr["ControlAC"]?.ToString();
+                        MyData.CustID = rdr["CustID"]?.ToString();
+                        MyData.CustName = rdr["BusinessName"]?.ToString();
+                        MyData.ItemCode = rdr["ItemCode"]?.ToString();
+                        MyData.ItemName = rdr["ItemName"]?.ToString();
+                        MyData.Unit = rdr["Unit"]?.ToString();
+
+                        MyData.Rate = rdr["Rate"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["Rate"]);
+                        MyData.Qty = rdr["Qty"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["Qty"]);
+                        MyData.Discount = rdr["Discount"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["Discount"]);
+                        MyData.Amount = rdr["Amount"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["Amount"]);
+                        MyData.GrossDiscount = rdr["GrossDiscount"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["GrossDiscount"]);
+
+                        //MyData.RemarksDC = rdr["RemarksDC"]?.ToString();
+
+                        ListOfData.Add(MyData);
+                    }
+
+                }
+
+
+
+
+                con.Close();
+
+            }
+
+            return ListOfData;
+
+        }
+
+
+      
+
+
+      
+        public string? FindInventoryType(string reference)
+        {
+            string? productType = null;
+
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                conn.Open();
+
+                string query = @"SELECT     dbo.TBLSTCPRODUCTS.InvType
+                                FROM         dbo.TBLSTC7000253755 INNER JOIN
+                                                      dbo.TBLSTC7000207990 ON dbo.TBLSTC7000253755.ItemCode = dbo.TBLSTC7000207990.ItemCode INNER JOIN
+                                                      dbo.TBLSTCPRODUCTS ON dbo.TBLSTC7000207990.ProductName = dbo.TBLSTCPRODUCTS.ProductName
+                                WHERE     (dbo.TBLSTC7000253755.Ref = @Ref)";
+
+
+                using (SqlCommand cmd = new SqlCommand(query, conn))
+                {
+                    cmd.Parameters.Add("@Ref", SqlDbType.VarChar).Value = reference.Trim(); 
+
+                    using (SqlDataReader rdr = cmd.ExecuteReader())
+                    {
+                        if (rdr.Read()) // Only one value expected
+                        {
+                            if (!rdr.IsDBNull(0))
+                            {
+                                productType = rdr["InvType"]?.ToString();
+                            }
+                        }
+                    }
+                }
+            }
+
+            return productType;
+        }
+
 
 
         public List<Company> GetComapnyInfo()
