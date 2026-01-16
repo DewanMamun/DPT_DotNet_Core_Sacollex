@@ -37,7 +37,7 @@
 
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
 
-    <title>Sales Voucher</title>
+    <title>Sales Invoice</title>
 
     <script src="~/js/convertword.js"></script>
 
@@ -99,17 +99,36 @@
 
                 <tr>
                     <th> 
-                        Invoice No  : @Model.myVoucherDetails[0].Ref <br />
-                        Invoice Date & Time : @Model.myVoucherDetails[0].TDate?.ToString("dd-MMM-yyyy HH:mm:ss")<br />
-                        Destination  : @Model.myVoucherDetails[0].Designation <br />
-                        Vehicle No  : @Model.myVoucherDetails[0].VechileNo
+                        
+                        <b> <u> Customer Name & Address </u></b> <br />
+                        
+                        <strong style="font-weight: normal;">
+                        Name: @Model.myVoucherDetails[0].CustID @Model.myVoucherDetails[0].CustName <br />
+                        Control A/C:  @Model.myVoucherDetails[0].ControlAC <br />
+                        Address: @Model.myVoucherDetails[0].CustAddress <br />
+                        BIN  : @Model.myVoucherDetails[0].CustBIN
+                        </strong>
+
                     </th>
                     
-                    <th style="text-align:right"> 
-                        Control A/C:  @Model.myVoucherDetails[0].ControlAC <br />
-                        Name  :  @Model.myVoucherDetails[0].CustID @Model.myVoucherDetails[0].CustName <br />
-                        Contact :  @Model.myVoucherDetails[0].CustContact
+                    <th> 
+                        <b> <u> Delivery Destination </u></b> <br />
 
+                        <strong style="font-weight: normal;">
+                        Destination:  @Model.myVoucherDetails[0].Destination <br />
+                        Vechile No:  @Model.myVoucherDetails[0].VechileNo <br />
+                        Contact:  @Model.myVoucherDetails[0].CustContact
+                        </strong>
+                    </th>
+
+                    <th>
+                        <b> <u> Invoice Details </u></b> <br />
+                        <strong style="font-weight: normal;">
+                        Invoice No  : @Model.myVoucherDetails[0].Ref <br />
+                        @* Invoice Date & Time : @Model.myVoucherDetails[0].TDate?.ToString("dd-MMM-yyyy HH:mm:ss")<br /> *@
+                        Invoice Date: @Model.myVoucherDetails[0].TDate?.ToString("dd-MMM-yyyy")<br />
+                        SO Ref NO: @Model.myVoucherDetails[0].SORef <br />
+                        </strong>
                     </th>
 
                 </tr>

@@ -315,27 +315,57 @@
 
 	}
 
-	function openPage3() {
 
+
+    function openPage3() {
 
 		// Get the selected radio button value
 		var selected = document.querySelector('input[name="Ref"]:checked');
 		if (!selected) {
-			alert("Please select a referance first.");
+			alert("Please select a reference first.");
 			return;
 		}
 
 		var ref = selected.value;
 
-		// Redirect to controller action with selected ID
-		///window.location.href = '/Sales/RepSalesVoucher?Ref=' + ref;
+		// ✅ Open window immediately (prevents popup blocker)
+		var myWindow = window.open('', '_blank');
 
-		var page = 'RepSalesInvoice?Ref=' + ref;
-		var myWindow = window.open(page);
-		myWindow.focus();
+		// AJAX call
+		$.ajax({
+			url: '/Sales/CheckDeliveryChallanData',
+			type: 'GET',
+			data: { Ref: ref },
+			success: function (data) {
 
+				if (!data || !data.soRef) {
+					
+					//alert('No Data Found');
 
+					// Close the opened blank window if no data
+					if (myWindow) {
+						myWindow.close();
+					}
+					return;
+				}
+
+				// ✅ Load page after validation
+				myWindow.location.href = 'RepSalesInvoice?Ref=' + ref;
+				myWindow.focus();
+			},
+			error: function () {
+				alert('Error occurred');
+
+				if (myWindow) {
+					myWindow.close();
+				}
+			}
+		});
 	}
+
+
+
+
 
 	function searchItem() {
 		var input, filter, found, table, tr, td, i, j;

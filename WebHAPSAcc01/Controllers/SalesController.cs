@@ -1206,9 +1206,72 @@ namespace WebHAPSAcc01.Controllers
 
 
 
+        public List<SalesOrderVoucherModel> GetSalesOrderVoucherList(DateTime opDate, DateTime clDate)
+        {
 
 
-        public List<SalesOrderVoucherModel> GetSalesOrderVoucherList(DateTime OpDate, DateTime ClDate)
+            //**** This code is for session user name carry ****
+            var username = HttpContext.Session.GetString("Username");
+            ViewBag.User = username;
+
+            //**** End of Seession Username ****
+
+            var userLevel = FindUserLevel(username);
+
+
+            var vouchers = new List<SalesOrderVoucherModel>();
+
+            string query;
+
+            if (userLevel == "Level-01")
+            {
+
+                query = @"SELECT     Ref, TDate, Amount, Status, Answar, Notes, BusinessName, ControlAC, UserName
+                        FROM         dbo.Query_SalesOrder_Stages_3
+                        WHERE     (UserName = @User)";
+            }
+            else {
+
+                query = @"SELECT  Ref, TDate, Amount, Status, Answar, Notes, BusinessName, ControlAC
+                            FROM    dbo.Query_SalesOrder_Stages
+                            WHERE   Status = N'Active'
+                            AND     (Originator = N'Sales Person' OR IssTo = N'Sales Person')
+                            ORDER BY Ref, TDate";
+
+            }
+
+
+            using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            using (SqlCommand cmd = new SqlCommand(query, con))
+            {
+                cmd.CommandType = CommandType.Text;
+                cmd.Parameters.Add("@User", SqlDbType.VarChar).Value = username;
+
+                con.Open();
+                using (SqlDataReader rdr = cmd.ExecuteReader())
+                {
+                    while (rdr.Read())
+                    {
+                        vouchers.Add(new SalesOrderVoucherModel
+                        {
+                            Ref = rdr["Ref"].ToString(),
+                            TDate = Convert.ToDateTime(rdr["TDate"]),
+                            Customer = $"{rdr["ControlAC"]} {rdr["BusinessName"]}",
+                            Amount = Convert.ToInt64(rdr["Amount"]),
+                            Status = rdr["Status"].ToString(),
+                            Answar = rdr["Answar"].ToString(),
+                            Notes = rdr["Notes"].ToString()
+                        });
+                    }
+                }
+            }
+
+            return vouchers;
+        }
+
+
+
+        public List<SalesOrderVoucherModel> GetSalesOrderVoucherListXXX(DateTime OpDate, DateTime ClDate)
         {
             List<SalesOrderVoucherModel> ListOfVoucher = new List<SalesOrderVoucherModel>();
 
@@ -1824,27 +1887,19 @@ namespace WebHAPSAcc01.Controllers
         }
 
 
-
-      
-
-
-
-        public List<SalesDetailForReport> GetSalesInvoice(string Ref)
+        public List<SalesDetailForReport> GetSalesInvoice(string refNo)
         {
-            var myInvType = FindInventoryType(Ref);
+            var jsonResult = FindInventoryType(refNo) as JsonResult;
+            string invType = (jsonResult?.Value as dynamic)?.invType;
 
-           
+            var list = new List<SalesDetailForReport>();
+            string connectionString = _configuration.GetConnectionString("MyConnectionSting");
 
-            List<SalesDetailForReport> ListOfData = new List<SalesDetailForReport>();
+            string query;
 
-
-            using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            if (invType == "Common")
             {
-
-                if (myInvType == "Common")
-                {
-
-                    SqlCommand cmd = new SqlCommand(@"SELECT     dbo.TBLSTC7000252144.ComID, dbo.TBLSTC7000252144.BrID, dbo.TBLACC110050250.BrName, dbo.TBLSTC7000252144.VrType, dbo.TBLSTC7000252144.VrSL, dbo.TBLSTC7000252144.TDate, 
+                query = @"SELECT     dbo.TBLSTC7000252144.ComID, dbo.TBLSTC7000252144.BrID, dbo.TBLACC110050250.BrName, dbo.TBLSTC7000252144.VrType, dbo.TBLSTC7000252144.VrSL, dbo.TBLSTC7000252144.TDate, 
                       dbo.TBLSTC7000252144.Ref, dbo.TBLSTC7000252144.ItemCode, dbo.TBLSTC7000252144.ItemName, dbo.TBLSTC7000252144.Qty, dbo.TBLSTC7000252144.Rate, 
                       dbo.TBLSTC7000252144.Discount, dbo.TBLSTC7000252144.Amount, dbo.TBLSTC7000252144.SDPer, dbo.TBLSTC7000252144.SD, dbo.TBLSTC7000252144.VATPer, dbo.TBLSTC7000252144.VAT, 
                       dbo.TBLSTC7000252144.GrossDiscount, dbo.TBLSTC7000252144.AIT, dbo.TBLSTC7000252144.CustID, dbo.TBLSTCBUYDETLS7.BusinessName, dbo.TBLSTCBUYDETLS7.PropietorName, 
@@ -1856,47 +1911,11 @@ namespace WebHAPSAcc01.Controllers
                                               dbo.TBLACC110050250 ON dbo.TBLSTC7000252144.BrID = dbo.TBLACC110050250.BrID INNER JOIN
                                               dbo.TBLSTCBUYDETLS7 ON dbo.TBLSTC7000252144.CustID = dbo.TBLSTCBUYDETLS7.CustID INNER JOIN
                                               dbo.TBLSTC7000207990 ON dbo.TBLSTC7000252144.ItemCode = dbo.TBLSTC7000207990.ItemCode
-                        WHERE     (dbo.TBLSTC7000252144.SORef = @Ref)", con);
-
-                    cmd.CommandType = CommandType.Text;
-                    con.Open();
-
-                    cmd.Parameters.AddWithValue("@Ref", Ref);
-
-
-                    SqlDataReader rdr = cmd.ExecuteReader();
-
-                    while (rdr.Read())
-                    {
-                        SalesDetailForReport MyData = new SalesDetailForReport();
-
-                        MyData.VrType = rdr["VrType"]?.ToString();
-                        MyData.Ref = rdr["Ref"]?.ToString();
-                        MyData.TDate = rdr.IsDBNull(rdr.GetOrdinal("TDate")) ? (DateTime?)null : rdr.GetDateTime(rdr.GetOrdinal("TDate"));
-
-                        MyData.BrName = rdr["BrName"]?.ToString();
-                        MyData.ControlAC = rdr["ControlAC"]?.ToString();
-                        MyData.CustID = rdr["CustID"]?.ToString();
-                        MyData.CustName = rdr["BusinessName"]?.ToString();
-                        MyData.ItemCode = rdr["ItemCode"]?.ToString();
-                        MyData.ItemName = rdr["ItemName"]?.ToString();
-                        MyData.Unit = rdr["Unit"]?.ToString();
-
-                        MyData.Rate = rdr["Rate"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["Rate"]);
-                        MyData.Qty = rdr["Qty"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["Qty"]);
-                        MyData.Discount = rdr["Discount"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["Discount"]);
-                        MyData.Amount = rdr["Amount"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["Amount"]);
-                        MyData.GrossDiscount = rdr["GrossDiscount"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["GrossDiscount"]);
-
-                        //MyData.RemarksDC = rdr["RemarksDC"]?.ToString();
-
-                        ListOfData.Add(MyData);
-                    }
-
-                }
-                else
-                {
-                    SqlCommand cmd = new SqlCommand(@"SELECT     dbo.TBLSTC700UNDTLS.ComID, dbo.TBLSTC700UNDTLS.BrID, dbo.TBLACC110050250.BrName, dbo.TBLSTC700UNDTLS.VrType, dbo.TBLSTC700UNDTLS.VrSL, dbo.TBLSTC700UNDTLS.TDate, 
+                        WHERE     (dbo.TBLSTC7000252144.SORef = @Ref)";
+            }
+            else
+            {
+                query = @"SELECT     dbo.TBLSTC700UNDTLS.ComID, dbo.TBLSTC700UNDTLS.BrID, dbo.TBLACC110050250.BrName, dbo.TBLSTC700UNDTLS.VrType, dbo.TBLSTC700UNDTLS.VrSL, dbo.TBLSTC700UNDTLS.TDate, 
                       dbo.TBLSTC700UNDTLS.Ref, dbo.TBLSTC700UNDTLS.ItemCode, dbo.TBLSTC700UNDTLS.ItemName, dbo.TBLSTC700UNDTLS.Qty, dbo.TBLSTC700UNDTLS.Rate, 
                       dbo.TBLSTC700UNDTLS.Discount, dbo.TBLSTC700UNDTLS.Amount, dbo.TBLSTC700UNDTLS.SDPer, dbo.TBLSTC700UNDTLS.SD, dbo.TBLSTC700UNDTLS.VATPer, dbo.TBLSTC700UNDTLS.VAT, 
                       dbo.TBLSTC700UNDTLS.GrossDiscount, dbo.TBLSTC700UNDTLS.AIT, dbo.TBLSTC700UNDTLS.CustID, dbo.TBLSTCBUYDETLS7.BusinessName, dbo.TBLSTCBUYDETLS7.PropietorName, 
@@ -1908,62 +1927,197 @@ namespace WebHAPSAcc01.Controllers
                                               dbo.TBLACC110050250 ON dbo.TBLSTC700UNDTLS.BrID = dbo.TBLACC110050250.BrID INNER JOIN
                                               dbo.TBLSTCBUYDETLS7 ON dbo.TBLSTC700UNDTLS.CustID = dbo.TBLSTCBUYDETLS7.CustID INNER JOIN
                                               dbo.TBLSTC7000207990 ON dbo.TBLSTC700UNDTLS.ItemCode = dbo.TBLSTC7000207990.ItemCode
-                        WHERE     (dbo.TBLSTC700UNDTLS.SORef = @Ref)", con);
+                        WHERE     (dbo.TBLSTC700UNDTLS.SORef = @Ref)";
+            }
+                
 
-                    cmd.CommandType = CommandType.Text;
-                    con.Open();
+            using (SqlConnection con = new SqlConnection(connectionString))
+            using (SqlCommand cmd = new SqlCommand(query, con))
+            {
+                cmd.CommandType = CommandType.Text;
+                cmd.Parameters.Add("@Ref", SqlDbType.VarChar).Value = refNo;
 
-                    cmd.Parameters.AddWithValue("@Ref", Ref);
+                con.Open();
 
-
-                    SqlDataReader rdr = cmd.ExecuteReader();
-
+                using (SqlDataReader rdr = cmd.ExecuteReader())
+                {
                     while (rdr.Read())
                     {
-                        SalesDetailForReport MyData = new SalesDetailForReport();
+                        list.Add(new SalesDetailForReport
+                        {
+                            VrType = rdr["VrType"]?.ToString(),
+                            Ref = rdr["Ref"]?.ToString(),
+                            TDate = rdr.IsDBNull(rdr.GetOrdinal("TDate")) ? (DateTime?)null : rdr.GetDateTime(rdr.GetOrdinal("TDate")),
+                            BrName = rdr["BrName"]?.ToString(),
 
-                        MyData.VrType = rdr["VrType"]?.ToString();
-                        MyData.Ref = rdr["Ref"]?.ToString();
-                        MyData.TDate = rdr.IsDBNull(rdr.GetOrdinal("TDate")) ? (DateTime?)null : rdr.GetDateTime(rdr.GetOrdinal("TDate"));
+                            ControlAC = rdr["ControlAC"]?.ToString(),
+                            CustID = rdr["CustID"]?.ToString(),
+                            CustName = rdr["BusinessName"]?.ToString(),
+                            CustAddress = rdr["CustAddress"]?.ToString(),
+                            CustBIN = rdr["CustBIN"]?.ToString(),
+                            Destination = rdr["Destination"]?.ToString(),
+                            VechileNo = rdr["VechileNo"]?.ToString(),
+                            CustContact = rdr["CustContact"]?.ToString(),
 
-                        MyData.BrName = rdr["BrName"]?.ToString();
-                        MyData.ControlAC = rdr["ControlAC"]?.ToString();
-                        MyData.CustID = rdr["CustID"]?.ToString();
-                        MyData.CustName = rdr["BusinessName"]?.ToString();
-                        MyData.ItemCode = rdr["ItemCode"]?.ToString();
-                        MyData.ItemName = rdr["ItemName"]?.ToString();
-                        MyData.Unit = rdr["Unit"]?.ToString();
+                            ItemCode = rdr["ItemCode"]?.ToString(),
+                            ItemName = rdr["ItemName"]?.ToString(),
+                            Unit = rdr["Unit"]?.ToString(),
 
-                        MyData.Rate = rdr["Rate"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["Rate"]);
-                        MyData.Qty = rdr["Qty"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["Qty"]);
-                        MyData.Discount = rdr["Discount"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["Discount"]);
-                        MyData.Amount = rdr["Amount"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["Amount"]);
-                        MyData.GrossDiscount = rdr["GrossDiscount"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["GrossDiscount"]);
+                            Rate = rdr["Rate"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["Rate"]),
+                            Qty = rdr["Qty"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["Qty"]),
+                            Discount = rdr["Discount"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["Discount"]),
+                            Amount = rdr["Amount"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["Amount"]),
+                            GrossDiscount = rdr["GrossDiscount"] == DBNull.Value ? 0 : Convert.ToInt64(rdr["GrossDiscount"]),
 
-                        //MyData.RemarksDC = rdr["RemarksDC"]?.ToString();
-
-                        ListOfData.Add(MyData);
+                            SORef = rdr["SORef"]?.ToString()
+                        });
                     }
-
                 }
-
-
-
-
-                con.Close();
-
             }
 
-            return ListOfData;
-
+            return list;
         }
 
 
-      
 
 
-      
-        public string? FindInventoryType(string reference)
+
+        [HttpGet]
+        public JsonResult CheckDeliveryChallanData(string Ref)
+        {
+            string? mySORef = null;
+
+            // Get Inventory Type first (as string)
+            string? myInvType = GetInventoryTypeFromDb(Ref);
+
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                conn.Open(); // MUST open connection
+
+                string query;
+
+                if (myInvType == "Common")
+                {
+                    query = @"SELECT     dbo.TBLSTC7000252144.SORef
+                            FROM         dbo.TBLSTC7000252144 INNER JOIN
+                                                    dbo.TBLACC110050250 ON dbo.TBLSTC7000252144.BrID = dbo.TBLACC110050250.BrID INNER JOIN
+                                                    dbo.TBLSTCBUYDETLS7 ON dbo.TBLSTC7000252144.CustID = dbo.TBLSTCBUYDETLS7.CustID INNER JOIN
+                                                    dbo.TBLSTC7000207990 ON dbo.TBLSTC7000252144.ItemCode = dbo.TBLSTC7000207990.ItemCode
+                            WHERE     (dbo.TBLSTC7000252144.SORef = @Ref)";
+
+                }
+                else
+                {
+                    query = @"SELECT     dbo.TBLSTC700UNDTLS.SORef
+                            FROM         dbo.TBLSTC700UNDTLS INNER JOIN
+                                                    dbo.TBLACC110050250 ON dbo.TBLSTC700UNDTLS.BrID = dbo.TBLACC110050250.BrID INNER JOIN
+                                                    dbo.TBLSTCBUYDETLS7 ON dbo.TBLSTC700UNDTLS.CustID = dbo.TBLSTCBUYDETLS7.CustID INNER JOIN
+                                                    dbo.TBLSTC7000207990 ON dbo.TBLSTC700UNDTLS.ItemCode = dbo.TBLSTC7000207990.ItemCode
+                            WHERE     (dbo.TBLSTC700UNDTLS.SORef = @Ref)";
+                }
+
+                using (SqlCommand cmd = new SqlCommand(query, conn))
+                {
+                    cmd.Parameters.Add("@Ref", SqlDbType.VarChar).Value = Ref.Trim();
+
+                    using (SqlDataReader rdr = cmd.ExecuteReader())
+                    {
+                        if (rdr.Read() && !rdr.IsDBNull(0))
+                        {
+                            mySORef = rdr["SORef"].ToString();
+                        }
+                    }
+                }
+            }
+
+            return Json(new { soRef = mySORef });
+        }
+
+
+
+
+
+        // ✅ Helper method to get Inventory Type
+        private string? GetInventoryTypeFromDb(string reference)
+        {
+            string? productType = null;
+
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                conn.Open();
+
+                string query = @"SELECT dbo.TBLSTCPRODUCTS.InvType
+                         FROM dbo.TBLSTC7000253755
+                         INNER JOIN dbo.TBLSTC7000207990 ON dbo.TBLSTC7000253755.ItemCode = dbo.TBLSTC7000207990.ItemCode
+                         INNER JOIN dbo.TBLSTCPRODUCTS ON dbo.TBLSTC7000207990.ProductName = dbo.TBLSTCPRODUCTS.ProductName
+                         WHERE dbo.TBLSTC7000253755.Ref = @Ref";
+
+                using (SqlCommand cmd = new SqlCommand(query, conn))
+                {
+                    cmd.Parameters.Add("@Ref", SqlDbType.VarChar).Value = reference.Trim();
+
+                    using (SqlDataReader rdr = cmd.ExecuteReader())
+                    {
+                        if (rdr.Read() && !rdr.IsDBNull(0))
+                        {
+                            productType = rdr["InvType"].ToString();
+                        }
+                    }
+                }
+            }
+
+            return productType;
+        }
+
+
+
+
+
+
+
+
+
+
+        [HttpGet]
+        public JsonResult FindInventoryType(string reference)
+        {
+            string? productType = null;
+
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                conn.Open();
+
+                string query = @"SELECT     dbo.TBLSTCPRODUCTS.InvType
+                                FROM         dbo.TBLSTC7000253755 INNER JOIN
+                                                      dbo.TBLSTC7000207990 ON dbo.TBLSTC7000253755.ItemCode = dbo.TBLSTC7000207990.ItemCode INNER JOIN
+                                                      dbo.TBLSTCPRODUCTS ON dbo.TBLSTC7000207990.ProductName = dbo.TBLSTCPRODUCTS.ProductName
+                                WHERE     (dbo.TBLSTC7000253755.Ref = @Ref)";
+
+
+                using (SqlCommand cmd = new SqlCommand(query, conn))
+                {
+                    cmd.Parameters.Add("@Ref", SqlDbType.VarChar).Value = reference.Trim();
+
+                    using (SqlDataReader rdr = cmd.ExecuteReader())
+                    {
+                        if (rdr.Read() && !rdr.IsDBNull(0))
+                        {
+                            productType = rdr["InvType"].ToString();
+                        }
+                    }
+                }
+            }
+
+            return Json(new
+            {
+                invType = productType
+            });
+        }
+
+
+
+
+        public string? FindInventoryTypeXX(string reference)
         {
             string? productType = null;
 
@@ -1997,6 +2151,9 @@ namespace WebHAPSAcc01.Controllers
 
             return productType;
         }
+        
+
+     
 
 
 
@@ -2086,7 +2243,7 @@ namespace WebHAPSAcc01.Controllers
 
 
 
-        public List<SalesOrderVoucherModel> GetSalesOrderForStatus(DateTime OpDate, DateTime ClDate)
+        public List<SalesOrderVoucherModel> GetSalesOrderForStatusXXX(DateTime OpDate, DateTime ClDate)
         {
             List<SalesOrderVoucherModel> ListOfVoucher = new List<SalesOrderVoucherModel>();
 
@@ -2129,6 +2286,77 @@ namespace WebHAPSAcc01.Controllers
             return ListOfVoucher;
 
         }
+
+
+
+        public List<SalesOrderVoucherModel> GetSalesOrderForStatus(DateTime OpDate, DateTime ClDate)
+        {
+
+
+            //**** This code is for session user name carry ****
+            var username = HttpContext.Session.GetString("Username");
+            ViewBag.User = username;
+
+            //**** End of Seession Username ****
+
+            var userLevel = FindUserLevel(username);
+
+
+            var vouchers = new List<SalesOrderVoucherModel>();
+
+            string query;
+
+            if (userLevel == "Level-01")
+            {
+
+                query = @"SELECT     Ref, TDate, BrName, Amount, Originator, IssTo, Answar, IssNo, Status, BusinessName, ControlAC, Notes
+                        FROM         dbo.Query_SalesOrder_Stages_3
+                        WHERE   (UserName = @User) AND (Originator = N'Sales Person') AND (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102))";
+
+            }
+            else
+            {
+
+                query = @"SELECT     Ref, TDate, BrName, Amount, Originator, IssTo, Answar, IssNo, Status,  BusinessName, ControlAC, Notes
+                        FROM         dbo.Query_SalesOrder_Stages
+                        WHERE   (Originator = N'Sales Person') AND (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102))";
+
+            }
+
+
+            using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            using (SqlCommand cmd = new SqlCommand(query, con))
+            {
+                cmd.CommandType = CommandType.Text;
+                cmd.Parameters.Add("@User", SqlDbType.VarChar).Value = username;
+
+                cmd.Parameters.AddWithValue("@OpDate", OpDate);
+                cmd.Parameters.AddWithValue("@ClDate", ClDate);
+
+                con.Open();
+                using (SqlDataReader rdr = cmd.ExecuteReader())
+                {
+                    while (rdr.Read())
+                    {
+                        vouchers.Add(new SalesOrderVoucherModel
+                        {
+                            Ref = rdr["Ref"].ToString(),
+                            TDate = Convert.ToDateTime(rdr["TDate"]),
+                            Customer = $"{rdr["ControlAC"]} {rdr["BusinessName"]}",
+                            Amount = Convert.ToInt64(rdr["Amount"]),
+                           // Status = rdr["Status"].ToString(),
+                           // Answar = rdr["Answar"].ToString(),
+                           // Notes = rdr["Notes"].ToString()
+                        });
+                    }
+                }
+            }
+
+            return vouchers;
+        }
+
+
+
 
 
         [HttpGet("Sales/RepOrderStatus")]
@@ -3167,11 +3395,96 @@ namespace WebHAPSAcc01.Controllers
         }
 
 
+
         public List<FieldCollectionModel> GetFieldCollectionList(DateTime OpDate, DateTime ClDate)
         {
+
+
+            //**** This code is for session user name carry ****
+            var username = HttpContext.Session.GetString("Username");
+            ViewBag.User = username;
+
+            //**** End of Seession Username ****
+
+            var userLevel = FindUserLevel(username);
+
+
+            var vouchers = new List<FieldCollectionModel>();
+
+            string query;
+
+            if (userLevel == "Level-01")
+            {
+
+                query = @"SELECT     dbo.TBLFIELDCOLLECT.Ref, dbo.TBLFIELDCOLLECT.TDate, dbo.TBLFIELDCOLLECT.SrName, dbo.TBLFIELDCOLLECT.ControlAcc, dbo.TBLFIELDCOLLECT.CustID, 
+                      dbo.TBLSTCBUYDETLS7.BusinessName, dbo.TBLFIELDCOLLECT.CashBank, dbo.TBLFIELDCOLLECT.Amount, dbo.TBLFIELDCOLLECT.ChNo, dbo.TBLFIELDCOLLECT.ImgName, 
+                                          dbo.TBLFIELDCOLLECT.Status, dbo.TBLFIELDCOLLECT.Remarks, dbo.TBLFIELDCOLLECT.CreatedAt
+                    FROM         dbo.TBLFIELDCOLLECT INNER JOIN
+                                          dbo.TBLSTCBUYDETLS7 ON dbo.TBLFIELDCOLLECT.CustID = dbo.TBLSTCBUYDETLS7.CustID AND dbo.TBLFIELDCOLLECT.ControlAcc = dbo.TBLSTCBUYDETLS7.ControlAC
+                    WHERE    (dbo.TBLFIELDCOLLECT.SrName = @User) AND  (dbo.TBLFIELDCOLLECT.TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102))
+                    Order By dbo.TBLFIELDCOLLECT.TDate, dbo.TBLFIELDCOLLECT.Ref";
+
+            }
+            else
+            {
+
+                query = @"SELECT     dbo.TBLFIELDCOLLECT.Ref, dbo.TBLFIELDCOLLECT.TDate, dbo.TBLFIELDCOLLECT.SrName, dbo.TBLFIELDCOLLECT.ControlAcc, dbo.TBLFIELDCOLLECT.CustID, 
+                      dbo.TBLSTCBUYDETLS7.BusinessName, dbo.TBLFIELDCOLLECT.CashBank, dbo.TBLFIELDCOLLECT.Amount, dbo.TBLFIELDCOLLECT.ChNo, dbo.TBLFIELDCOLLECT.ImgName, 
+                                          dbo.TBLFIELDCOLLECT.Status, dbo.TBLFIELDCOLLECT.Remarks, dbo.TBLFIELDCOLLECT.CreatedAt
+                    FROM         dbo.TBLFIELDCOLLECT INNER JOIN
+                                          dbo.TBLSTCBUYDETLS7 ON dbo.TBLFIELDCOLLECT.CustID = dbo.TBLSTCBUYDETLS7.CustID AND dbo.TBLFIELDCOLLECT.ControlAcc = dbo.TBLSTCBUYDETLS7.ControlAC
+                    WHERE     (dbo.TBLFIELDCOLLECT.TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102))
+                    Order By dbo.TBLFIELDCOLLECT.TDate, dbo.TBLFIELDCOLLECT.Ref";
+
+            }
+
+
+            using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            using (SqlCommand cmd = new SqlCommand(query, con))
+            {
+                cmd.CommandType = CommandType.Text;
+                cmd.Parameters.Add("@User", SqlDbType.VarChar).Value = username;
+
+                cmd.Parameters.AddWithValue("@OpDate", OpDate);
+                cmd.Parameters.AddWithValue("@ClDate", ClDate);
+
+                con.Open();
+                using (SqlDataReader rdr = cmd.ExecuteReader())
+                {
+                    while (rdr.Read())
+                    {
+                        vouchers.Add(new FieldCollectionModel
+                        {
+                            Ref = rdr["Ref"].ToString(),
+                            TDate = Convert.ToDateTime(rdr["TDate"]),
+                            CustID = rdr["ControlAcc"].ToString() + " " + rdr["BusinessName"].ToString(),
+                            Amount = Convert.ToInt64(rdr["Amount"]),
+                            ImgName = rdr["ImgName"].ToString(),
+                            Status = rdr["Status"].ToString(),
+                            Remarks = rdr["Remarks"].ToString(),
+                        });
+                    }
+                }
+            }
+
+            return vouchers;
+        }
+
+        public List<FieldCollectionModel> GetFieldCollectionListXXX(DateTime OpDate, DateTime ClDate)
+        {
+
+
+            //**** This code is for session user name carry ****
+            var username = HttpContext.Session.GetString("Username");
+            ViewBag.User = username;
+
+            //**** End of Seession Username ****
+
+            var userLevel = FindUserLevel(username);
+
+
+
             List<FieldCollectionModel> ListOfVoucher = new List<FieldCollectionModel>();
-
-
 
             using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
             {

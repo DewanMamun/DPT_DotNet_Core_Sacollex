@@ -729,6 +729,7 @@ namespace WebHAPSAcc01.Models
         public string CustName { get; set; }
         public string CustContact { get; set; }
         public string CustAddress { get; set; }
+        public string CustBIN { get; set; }
         public double? GrossDiscount { get; set; }
 
         public decimal VAT { get; set; }
@@ -741,6 +742,7 @@ namespace WebHAPSAcc01.Models
         public string Destination { get; set; }
         public string Currency { get; set; }
         public string RemarksDC { get; set; }
+        public string SORef { get; set; }
     }
 
     public class MultipleSalesVocherReportViewModel
