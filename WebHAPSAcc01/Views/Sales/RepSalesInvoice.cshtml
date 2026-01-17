@@ -12,17 +12,23 @@
 
     string myNote = "";
 
+
+
     double GrossDis = 0;
 
     var first = Model?.myVoucherDetails?.FirstOrDefault();
 
     GrossDis = first?.GrossDiscount ?? 0;
-    //myNote = first?.RemarksDC ?? "";
 
+
+    string ckItemcodeForData = first?.ItemCode;
+
+    if (string.IsNullOrWhiteSpace(ckItemcodeForData))
+    {
+        return;
+    }
 
 }
-
-
 
 
 <!DOCTYPE html>
@@ -273,6 +279,6 @@
 
 
 </body>
-</html>
+    </html>
 
 

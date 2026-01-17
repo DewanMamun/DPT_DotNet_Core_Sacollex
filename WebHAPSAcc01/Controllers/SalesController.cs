@@ -454,7 +454,7 @@ namespace WebHAPSAcc01.Controllers
             using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
             {
                 conn.Open();
-                using (SqlCommand cmd = new SqlCommand("SELECT DISTINCT Ref  FROM  dbo.TBLSTCAREAALLO", conn))
+                using (SqlCommand cmd = new SqlCommand("SELECT DISTINCT Ref  FROM  dbo.TBLSTCAREAALLO Where Status = 'Yes'", conn))
                 using (SqlDataReader rdr = cmd.ExecuteReader())
                 {
                     while (rdr.Read())
@@ -1883,8 +1883,12 @@ namespace WebHAPSAcc01.Controllers
             };
 
 
+
+
             return View("RepSalesInvoice", VchDetails);
         }
+
+
 
 
         public List<SalesDetailForReport> GetSalesInvoice(string refNo)
@@ -1982,59 +1986,7 @@ namespace WebHAPSAcc01.Controllers
 
 
 
-        [HttpGet]
-        public JsonResult CheckDeliveryChallanData(string Ref)
-        {
-            string? mySORef = null;
-
-            // Get Inventory Type first (as string)
-            string? myInvType = GetInventoryTypeFromDb(Ref);
-
-            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
-            {
-                conn.Open(); // MUST open connection
-
-                string query;
-
-                if (myInvType == "Common")
-                {
-                    query = @"SELECT     dbo.TBLSTC7000252144.SORef
-                            FROM         dbo.TBLSTC7000252144 INNER JOIN
-                                                    dbo.TBLACC110050250 ON dbo.TBLSTC7000252144.BrID = dbo.TBLACC110050250.BrID INNER JOIN
-                                                    dbo.TBLSTCBUYDETLS7 ON dbo.TBLSTC7000252144.CustID = dbo.TBLSTCBUYDETLS7.CustID INNER JOIN
-                                                    dbo.TBLSTC7000207990 ON dbo.TBLSTC7000252144.ItemCode = dbo.TBLSTC7000207990.ItemCode
-                            WHERE     (dbo.TBLSTC7000252144.SORef = @Ref)";
-
-                }
-                else
-                {
-                    query = @"SELECT     dbo.TBLSTC700UNDTLS.SORef
-                            FROM         dbo.TBLSTC700UNDTLS INNER JOIN
-                                                    dbo.TBLACC110050250 ON dbo.TBLSTC700UNDTLS.BrID = dbo.TBLACC110050250.BrID INNER JOIN
-                                                    dbo.TBLSTCBUYDETLS7 ON dbo.TBLSTC700UNDTLS.CustID = dbo.TBLSTCBUYDETLS7.CustID INNER JOIN
-                                                    dbo.TBLSTC7000207990 ON dbo.TBLSTC700UNDTLS.ItemCode = dbo.TBLSTC7000207990.ItemCode
-                            WHERE     (dbo.TBLSTC700UNDTLS.SORef = @Ref)";
-                }
-
-                using (SqlCommand cmd = new SqlCommand(query, conn))
-                {
-                    cmd.Parameters.Add("@Ref", SqlDbType.VarChar).Value = Ref.Trim();
-
-                    using (SqlDataReader rdr = cmd.ExecuteReader())
-                    {
-                        if (rdr.Read() && !rdr.IsDBNull(0))
-                        {
-                            mySORef = rdr["SORef"].ToString();
-                        }
-                    }
-                }
-            }
-
-            return Json(new { soRef = mySORef });
-        }
-
-
-
+      
 
 
         // ✅ Helper method to get Inventory Type
@@ -2210,7 +2162,7 @@ namespace WebHAPSAcc01.Controllers
 
             ViewBag.User = username;
 
-            //**** End of Seession Username ****
+            //**** End of Session Username ****
 
 
 
@@ -2310,8 +2262,8 @@ namespace WebHAPSAcc01.Controllers
             {
 
                 query = @"SELECT     Ref, TDate, BrName, Amount, Originator, IssTo, Answar, IssNo, Status, BusinessName, ControlAC, Notes
-                        FROM         dbo.Query_SalesOrder_Stages_3
-                        WHERE   (UserName = @User) AND (Originator = N'Sales Person') AND (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102))";
+                        FROM         dbo.Query_SalesOrder_Stages_4
+                        WHERE   (UserName = @User) AND (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102))";
 
             }
             else
@@ -4818,7 +4770,7 @@ namespace WebHAPSAcc01.Controllers
             using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
             {
                 conn.Open();
-                using (SqlCommand cmd = new SqlCommand("SELECT DISTINCT Ref FROM dbo.TBLSTCAREAALLO", conn))
+                using (SqlCommand cmd = new SqlCommand("SELECT DISTINCT Ref FROM dbo.TBLSTCAREAALLO Where Status ='Yes'", conn))
                 using (SqlDataReader rdr = cmd.ExecuteReader())
                 {
                     while (rdr.Read())
