@@ -105,7 +105,7 @@ namespace WebHAPSAcc01.Data
                 {
                     var command = new SqlCommand(@"SELECT TDate, ItemName, PrId, GRType, Pages, Controller, UserName, UserLevel
                                                 FROM dbo.RepeatTask
-                                                WHERE UserLevel = @UserLevel", connection);
+                                                WHERE UserLevel = @UserLevel Order By PrId", connection);
 
                     command.Parameters.AddWithValue("@UserLevel", userLevel);
 

@@ -1919,19 +1919,25 @@ namespace WebHAPSAcc01.Controllers
             }
             else
             {
-                query = @"SELECT     dbo.TBLSTC700UNDTLS.ComID, dbo.TBLSTC700UNDTLS.BrID, dbo.TBLACC110050250.BrName, dbo.TBLSTC700UNDTLS.VrType, dbo.TBLSTC700UNDTLS.VrSL, dbo.TBLSTC700UNDTLS.TDate, 
-                      dbo.TBLSTC700UNDTLS.Ref, dbo.TBLSTC700UNDTLS.ItemCode, dbo.TBLSTC700UNDTLS.ItemName, dbo.TBLSTC700UNDTLS.Qty, dbo.TBLSTC700UNDTLS.Rate, 
-                      dbo.TBLSTC700UNDTLS.Discount, dbo.TBLSTC700UNDTLS.Amount, dbo.TBLSTC700UNDTLS.SDPer, dbo.TBLSTC700UNDTLS.SD, dbo.TBLSTC700UNDTLS.VATPer, dbo.TBLSTC700UNDTLS.VAT, 
-                      dbo.TBLSTC700UNDTLS.GrossDiscount, dbo.TBLSTC700UNDTLS.AIT, dbo.TBLSTC700UNDTLS.CustID, dbo.TBLSTCBUYDETLS7.BusinessName, dbo.TBLSTCBUYDETLS7.PropietorName, 
+                query = @"SELECT     dbo.TBLSTC700UNDTLS.ComID, dbo.TBLSTC700UNDTLS.BrID, dbo.TBLACC110050250.BrName, dbo.TBLSTC700UNDTLS.VrType, MAX(dbo.TBLSTC700UNDTLS.VrSL) AS Expr1, 
+                      dbo.TBLSTC700UNDTLS.TDate, dbo.TBLSTC700UNDTLS.Ref, dbo.TBLSTC700UNDTLS.ItemCode, dbo.TBLSTC700UNDTLS.ItemName, SUM(dbo.TBLSTC700UNDTLS.Qty) AS Qty, 
+                      SUM(dbo.TBLSTC700UNDTLS.Rate) AS Rate, SUM(dbo.TBLSTC700UNDTLS.Discount) AS Discount, SUM(dbo.TBLSTC700UNDTLS.Amount) AS Amount, SUM(dbo.TBLSTC700UNDTLS.SDPer) 
+                      AS SDPer, SUM(dbo.TBLSTC700UNDTLS.SD) AS SD, MAX(dbo.TBLSTC700UNDTLS.VATPer) AS VATPer, SUM(dbo.TBLSTC700UNDTLS.VAT) AS VAT, SUM(dbo.TBLSTC700UNDTLS.GrossDiscount) 
+                      AS GrossDiscount, SUM(dbo.TBLSTC700UNDTLS.AIT) AS AIT, dbo.TBLSTC700UNDTLS.CustID, dbo.TBLSTCBUYDETLS7.BusinessName, dbo.TBLSTCBUYDETLS7.PropietorName, 
                       dbo.TBLSTCBUYDETLS7.CustBIN, dbo.TBLSTCBUYDETLS7.CustAddress, dbo.TBLSTCBUYDETLS7.CustContact, dbo.TBLSTCBUYDETLS7.VATReg, dbo.TBLSTC7000207990.Unit, 
                       dbo.TBLSTC700UNDTLS.UserName, dbo.TBLSTC700UNDTLS.Destination, dbo.TBLSTC700UNDTLS.VechileNo, dbo.TBLSTC700UNDTLS.CustContact AS ContactNo, 
                       dbo.TBLSTC700UNDTLS.Currency, dbo.TBLSTC700UNDTLS.Unit2, dbo.TBLSTC700UNDTLS.Narration2, dbo.TBLSTC7000207990.ChGroup, dbo.TBLSTCBUYDETLS7.ControlAC, 
-                                              dbo.TBLSTC700UNDTLS.SORef
+                      dbo.TBLSTC700UNDTLS.SORef
                         FROM         dbo.TBLSTC700UNDTLS INNER JOIN
-                                              dbo.TBLACC110050250 ON dbo.TBLSTC700UNDTLS.BrID = dbo.TBLACC110050250.BrID INNER JOIN
-                                              dbo.TBLSTCBUYDETLS7 ON dbo.TBLSTC700UNDTLS.CustID = dbo.TBLSTCBUYDETLS7.CustID INNER JOIN
-                                              dbo.TBLSTC7000207990 ON dbo.TBLSTC700UNDTLS.ItemCode = dbo.TBLSTC7000207990.ItemCode
-                        WHERE     (dbo.TBLSTC700UNDTLS.SORef = @Ref)";
+                                                dbo.TBLACC110050250 ON dbo.TBLSTC700UNDTLS.BrID = dbo.TBLACC110050250.BrID INNER JOIN
+                                                dbo.TBLSTCBUYDETLS7 ON dbo.TBLSTC700UNDTLS.CustID = dbo.TBLSTCBUYDETLS7.CustID INNER JOIN
+                                                dbo.TBLSTC7000207990 ON dbo.TBLSTC700UNDTLS.ItemCode = dbo.TBLSTC7000207990.ItemCode
+                        GROUP BY dbo.TBLSTC700UNDTLS.ComID, dbo.TBLSTC700UNDTLS.BrID, dbo.TBLACC110050250.BrName, dbo.TBLSTC700UNDTLS.VrType, dbo.TBLSTC700UNDTLS.TDate, dbo.TBLSTC700UNDTLS.Ref, 
+                                                dbo.TBLSTC700UNDTLS.ItemCode, dbo.TBLSTC700UNDTLS.ItemName, dbo.TBLSTC700UNDTLS.CustID, dbo.TBLSTCBUYDETLS7.BusinessName, dbo.TBLSTCBUYDETLS7.PropietorName, 
+                                                dbo.TBLSTCBUYDETLS7.CustBIN, dbo.TBLSTCBUYDETLS7.CustAddress, dbo.TBLSTCBUYDETLS7.CustContact, dbo.TBLSTCBUYDETLS7.VATReg, dbo.TBLSTC7000207990.Unit, 
+                                                dbo.TBLSTC700UNDTLS.UserName, dbo.TBLSTC700UNDTLS.Destination, dbo.TBLSTC700UNDTLS.VechileNo, dbo.TBLSTC700UNDTLS.CustContact, dbo.TBLSTC700UNDTLS.Currency, 
+                                                dbo.TBLSTC700UNDTLS.Unit2, dbo.TBLSTC700UNDTLS.Narration2, dbo.TBLSTC7000207990.ChGroup, dbo.TBLSTCBUYDETLS7.ControlAC, dbo.TBLSTC700UNDTLS.SORef
+                        HAVING      (dbo.TBLSTC700UNDTLS.SORef = @Ref)";
             }
                 
 
@@ -2598,6 +2604,11 @@ namespace WebHAPSAcc01.Controllers
                             cmd.Parameters.Add("@Originator", SqlDbType.NChar).Value = "NSM";
                         }
 
+                        if (HAPSMenuItem == "SO Recommendation")
+                        {
+                            cmd.Parameters.Add("@Originator", SqlDbType.NChar).Value = "General Manager";
+                        }
+
                         if (HAPSMenuItem == "Management Review")
                         {
                             cmd.Parameters.Add("@Originator", SqlDbType.NChar).Value = "Management/CEO";
@@ -2730,6 +2741,102 @@ namespace WebHAPSAcc01.Controllers
                 }
             }
         }
+
+        //***************************************************//
+        //******* 5- SORecommendation   ********//
+        //***************************************************//
+
+
+        [HttpGet("Sales/SORecommendation")]
+        public IActionResult SORecommendation(DateTime myOpDate, DateTime myClDate)
+        {
+            //**** This code is for session user name carry ****
+            var username = HttpContext.Session.GetString("Username");
+            if (string.IsNullOrEmpty(username))
+            {
+                return RedirectToAction("Login"); // Redirect if not logged in
+            }
+
+            ViewBag.User = username;
+
+            //**** End of Seession Username ****
+
+
+
+            if (myOpDate.Date == DateTime.MinValue)
+            {
+
+                myOpDate = DateTime.Today;
+            }
+
+            if (myClDate.Date == DateTime.MinValue)
+            {
+                myClDate = DateTime.Today;
+
+            }
+
+
+            var myVch = GetPendingOrderSORecommendation(myOpDate, myClDate);
+
+
+            SalesOrderModel SOVchlList = new SalesOrderModel()
+            {
+
+                mySOVoucher = myVch
+
+            };
+
+            return View("SORecommendation", SOVchlList);
+
+        }
+
+
+        public List<SalesOrderVoucherModel> GetPendingOrderSORecommendation(DateTime OpDate, DateTime ClDate)
+        {
+            List<SalesOrderVoucherModel> ListOfVoucher = new List<SalesOrderVoucherModel>();
+
+
+
+            using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                SqlCommand cmd = new SqlCommand(@"SELECT     Ref, TDate, BrName, Amount, Originator, IssTo, Answar, IssNo, Status, CustID, BusinessName, ControlAC, Notes
+                                                    FROM         dbo.Query_SalesOrder_Stages
+                                                WHERE     (Status = N'Active') AND (IssTo = N'General Manager')", con);
+
+                con.Open();
+
+                cmd.Parameters.AddWithValue("@OpDate", OpDate);
+                cmd.Parameters.AddWithValue("@ClDate", ClDate);
+
+
+                cmd.CommandType = CommandType.Text;
+                SqlDataReader rdr = cmd.ExecuteReader();
+
+                while (rdr.Read())
+                {
+
+                    SalesOrderVoucherModel myDetails = new SalesOrderVoucherModel();
+
+                    //MyAccHead.Id = Convert.ToInt32(rdr["Id"]);
+                    myDetails.Ref = rdr["Ref"].ToString();
+                    myDetails.TDate = Convert.ToDateTime(rdr["TDate"]);
+                    myDetails.Customer = rdr["ControlAC"].ToString() + " " + rdr["BusinessName"].ToString();
+                    myDetails.Amount = Convert.ToInt64(rdr["Amount"]);
+                    myDetails.Answar = rdr["Answar"].ToString();
+                    myDetails.Notes = rdr["Notes"].ToString();
+
+                    ListOfVoucher.Add(myDetails);
+                }
+                con.Close();
+
+            }
+
+            return ListOfVoucher;
+
+        }
+
+
+
 
         //***************************************************//
         //******* 5- ManagementReview  ********//
