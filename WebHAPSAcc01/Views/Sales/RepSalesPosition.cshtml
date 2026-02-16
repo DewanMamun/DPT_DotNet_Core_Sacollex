@@ -51,11 +51,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-type" content="text/html; charset=utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
     <link rel="shortcut icon" type="image/png" href="/media/images/favicon.png">
+
 
 
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
@@ -75,18 +78,22 @@
     </script>
 
 
+
+
 </head>
 
 
 
 
-<div id='printable_div_id' class="card" style="padding:20px">
+
+
+<div  class="card" style="padding:20px">
 	<!-- Printing Area Start -->
    
     
     
     <!-- Report Header (only shows once, not repeated) -->
-    <div style="text-align:center; margin-bottom:10px;">
+    <div id='reportHeader' style="text-align:center; margin-bottom:10px;">
         <div style="font-size:20px; font-weight:bold;">@myComName</div>
         <div style="font-size:16px; font-weight:bold;">@Model.myCompany[0].Address1, @Model.myCompany[0].Address2</div>
         <div style="font-size:16px;">CUSTOMER POSITION</div>
@@ -96,7 +103,7 @@
     </div>
 
 
-	<table id="example4" class="table caption-top table table-sm">
+	<table id="reportBody" class="table caption-top table table-sm">
 
 
 

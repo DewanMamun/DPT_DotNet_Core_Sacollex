@@ -1663,6 +1663,14 @@ namespace WebHAPSAcc01.Controllers
 
             ViewBag.User = username;
 
+
+
+            var ULevel = FindUserLevel(username);
+
+            ViewBag.userLevel = ULevel;
+
+
+
             //**** End of Seession Username ****
 
 
@@ -2275,9 +2283,13 @@ namespace WebHAPSAcc01.Controllers
             else
             {
 
-                query = @"SELECT     Ref, TDate, BrName, Amount, Originator, IssTo, Answar, IssNo, Status,  BusinessName, ControlAC, Notes
-                        FROM         dbo.Query_SalesOrder_Stages
-                        WHERE   (Originator = N'Sales Person') AND (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102))";
+                query = @"SELECT     TOP (100) PERCENT Ref, TDate, BrName, Amount, Originator, IssTo, Answar, IssNo, Status, BusinessName, ControlAC, Notes
+                        FROM         dbo.Query_SalesOrder_Stages AS s
+                        WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (IssNo =
+                                                  (SELECT     MAX(IssNo) AS Expr1
+                                                    FROM          dbo.Query_SalesOrder_Stages
+                                                    WHERE      (Ref = s.Ref) AND (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102))))
+                        ORDER BY Ref, TDate";
 
             }
 
@@ -2302,9 +2314,9 @@ namespace WebHAPSAcc01.Controllers
                             TDate = Convert.ToDateTime(rdr["TDate"]),
                             Customer = $"{rdr["ControlAC"]} {rdr["BusinessName"]}",
                             Amount = Convert.ToInt64(rdr["Amount"]),
-                           // Status = rdr["Status"].ToString(),
-                           // Answar = rdr["Answar"].ToString(),
-                           // Notes = rdr["Notes"].ToString()
+                            //Status = rdr["Status"].ToString(),
+                            Answar = rdr["Answar"].ToString(),
+                            Notes = rdr["Notes"].ToString()
                         });
                     }
                 }

@@ -64,11 +64,16 @@
 <body onload="ConvertToWord()">
 
 
-    <div class="container-md" id="accounts_voucher">
-
-
-
+    <div class="container-md" id="expButton">
+        <button class="btn btn-outline-dark" onclick="generatePDF()"> PDF </button>
         <hr>
+    </div>
+
+   
+
+    <div class="container-md" id="pdfContent">
+
+
 
         <table id="example" class="display nowrap" style="width:100%">
 
@@ -76,6 +81,8 @@
             </thead>
             <tbody>
 
+           
+            
                 <tr></tr>
                 <tr></tr>
                 <tr align="center"> <th style="font-size: 22px;"> @Model.myCompany[0].ComName</th>  </tr>
@@ -281,4 +288,45 @@
 </body>
     </html>
 
+<!-- html2canvas -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
+<!-- jsPDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+
+<script>
+    async function generatePDF() {
+
+        const { jsPDF } = window.jspdf;
+
+        const element = document.getElementById("pdfContent");
+
+        const canvas = await html2canvas(element);
+
+        const imgData = canvas.toDataURL("image/png");
+
+        const pdf = new jsPDF("p", "mm", "a4");
+
+        const imgWidth = 190;
+        const pageHeight = 295;
+        const imgHeight = canvas.height * imgWidth / canvas.width;
+
+        let heightLeft = imgHeight;
+
+        let position = 10;
+
+        pdf.addImage(imgData, "PNG", 10, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+
+        // For multi-page support
+        while (heightLeft >= 0) {
+            position = heightLeft - imgHeight;
+            pdf.addPage();
+            pdf.addImage(imgData, "PNG", 10, position, imgWidth, imgHeight);
+            heightLeft -= pageHeight;
+        }
+
+        pdf.save("Invoice.pdf");
+    }
+</script>

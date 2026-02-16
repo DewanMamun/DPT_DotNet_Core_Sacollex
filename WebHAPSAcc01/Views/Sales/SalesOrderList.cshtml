@@ -22,6 +22,8 @@
 
 	var userName = ViewBag.User;
 
+	var userLevel = ViewBag.userLevel;
+
 	double TotalAmount = 0;
 
 }
@@ -98,7 +100,7 @@
 
 						<tr>
 
-							@if (@userName == "Admin")
+							@if (@userLevel == "Level-01" || @userLevel == "Level-06")
 							{
 							   <a onclick="editProduct();"><button type="button" class="btn btn-link">Edit</button></a>
 							}
