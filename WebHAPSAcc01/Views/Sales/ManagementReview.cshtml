@@ -88,7 +88,7 @@
 
 					<tr>
 
-
+						<a href="" onclick=openPageOrederStatus()><button type="button" class="btn btn-link">Preview Status</button></a>
 						<button type="button" class="btn btn-link" onclick="approveOrder()">Approved</button>
 						<button type="button" class="btn btn-link" onclick="rejectOrder()">Reject</button>
 						<a href="" onclick=openPage()><button type="button" class="btn btn-link">Preview</button></a>
@@ -360,6 +360,32 @@
 		///window.location.href = '/Sales/RepSalesVoucher?Ref=' + ref;
 
 		var page = 'RepSalesVoucher?Ref=' + ref;
+		var myWindow = window.open(page);
+		myWindow.focus();
+
+
+	}
+
+
+	function openPageOrederStatus() {
+
+
+		// Get the selected radio button value
+
+		var selected = document.querySelector('input[name="Ref"]:checked');
+		if (!selected) {
+			alert("Please select a reference first.");
+			return;
+		}
+
+
+		var parts = selected.value.split("|");
+		var ref = parts[0];
+
+		// Redirect to controller action with selected ID
+		///window.location.href = '/Sales/RepSalesVoucher?Ref=' + ref;
+
+		var page = 'RepOrderStatus?Ref=' + ref;
 		var myWindow = window.open(page);
 		myWindow.focus();
 

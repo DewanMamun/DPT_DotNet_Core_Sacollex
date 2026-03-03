@@ -1,4 +1,4 @@
-﻿@model WebHAPSAcc01.Models.SalesOrderModel
+﻿@model WebHAPSAcc01.Models.SalesOrderPageModel
 
 
 @{
@@ -102,15 +102,6 @@
                     </select>
 
 
-              @*   <select name="br_id" id="br_id" required asp-for="mySOVoucherDetails[0].BrID"
-                        asp-items="@(new SelectList(Model.Branches, "BrID", "BrName", Model.mySOVoucherDetails?[0].BrID))"
-                        class="form-select form-select-sm">
-                    <option value="">-- Select Branch --</option>
-
-                </select> *@
-
-                  
-
                 </div>
 
 
@@ -156,7 +147,7 @@
                     <label class="form-label">Area/Zone Ref:</label>
                     <select name="areaZone" id="areaZone" class="form-select form-select-sm">
 
-                        <option value="SelectAreaRef">--Select Area Ref--</option>
+                        <option value="">--Select Area Ref--</option>
 
                         @foreach (var item in Model.areaZoneRef)
 
@@ -194,14 +185,28 @@
 
                 <div class="col-12">
                     <label class="form-label">Mobile:</label>
-                    <input readonly id="CustContact" name="CustContact" type="text" class="form-control form-control-sm" maxlength="50">
+                    <input required id="CustContact" name="CustContact" type="text" class="form-control form-control-sm" maxlength="50">
                 </div>
 
                 <div class="col-12">
                     <label class="form-label">Address:</label>
-                    <input readonly Name="CustAddress" id="CustAddress" type="text" class="form-control form-control-sm" maxlength="50">
+                    <input required Name="CustAddress" id="CustAddress" type="text" class="form-control form-control-sm" maxlength="200">
                 </div>
 
+
+                <div class="col-12">
+                    <label class="form-label">Transport:</label>
+                    <select name="Transport" id="Transport" class="form-select form-select-sm">
+
+                        <option value="">--Select Transport--</option>
+
+                        @foreach (var item in Model.Transport)
+
+                        {
+                           <option value="@item.TrnName"> @item.TrnName </option>
+                        }
+                    </select>
+                </div>
 
             </div>
 
@@ -509,7 +514,7 @@
             return false; // prevent submission
         }
 
-
+       
 
 
         // ✅ Store Data 2 Database
@@ -529,7 +534,12 @@
 
         const myCustName = document.getElementById("CustName").value;
 
-       
+        const myCustContact = document.getElementById("CustContact").value;
+
+        const myCustAddress = document.getElementById("CustAddress").value;
+
+        const myTransport = document.getElementById("Transport").value;
+ 
 
         document.querySelectorAll("#myTbody_02 tr").forEach(row => {
             salesOrders.push({
@@ -542,6 +552,9 @@
                 RemarksDC: myRemarksDC,
                 GrossDiscount: myGRDis,
                 CustID: myCustName,
+                Destination: myCustAddress,
+                ContactNo: myCustContact,
+                VechileNo: myTransport,
                 TotalAmount: total, // This total comes from var total = parseInt(document.getElementById("myTotal").value, 10);
 
                 // ✅ Differnt value for all rows from Table
@@ -1469,3 +1482,119 @@
 
 </script>
 
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        var salesOrderTab = document.getElementById("SalesOrderAdd-tab");
+
+        salesOrderTab.addEventListener("show.bs.tab", function (event) {
+
+            var branchSelect = document.getElementById("br_id");
+            var productSelect = document.getElementById("Product");
+            var priceSelect = document.getElementById("PriceType");
+            var schemeSelect = document.getElementById("Scheme");
+           
+            var areaSelect = document.getElementById("areaZone");
+
+            var controlAccSelect = document.getElementById("ControlAcc");
+
+            var customerSelect = document.getElementById("CustName");
+
+
+            var mobileInput = document.getElementById("CustContact");
+            var addressInput = document.getElementById("CustAddress");
+
+            var transportSelect = document.getElementById("Transport");
+
+
+             // Check Branch
+            if (branchSelect.value === "") {
+                alert("Please select a Branch before going to Sales Order tab.");
+                event.preventDefault();
+                branchSelect.focus();
+                return;
+            }
+
+             // Check Product
+            if (productSelect.value === "") {
+                alert("Please select a Product before going to Sales Order tab.");
+                event.preventDefault();
+                productSelect.focus();
+                return;
+            }
+
+             // Check PriceType
+            if (priceSelect.value === "") {
+                alert("Please select a Price Type before going to Sales Order tab.");
+                event.preventDefault();
+                priceSelect.focus();
+                return;
+            }
+
+
+             // Check Scheme
+            if (schemeSelect.value === "") {
+                alert("Please select a Scheme before going to Sales Order tab.");
+                event.preventDefault();
+                schemeSelect.focus();
+                return;
+            }
+
+             // Check Area
+            if (areaSelect.value === "") {
+                alert("Please select a Area Referance before going to Sales Order tab.");
+                event.preventDefault();
+                areaSelect.focus();
+                return;
+            }
+
+            // Check Control Account
+            if (controlAccSelect.value.trim() === "") {
+                alert("Please select a Control A/C before going to Sales Order tab.");
+                event.preventDefault();
+                controlAccSelect.focus();
+                return;
+            }
+
+
+            // Check Customer
+            if (customerSelect.value === "") {
+                alert("Please select a Customer Name before going to Sales Order tab.");
+                event.preventDefault();
+                customerSelect.focus();
+                return;
+            }
+
+
+
+            // Check Mobile
+            if (mobileInput.value.trim() === "") {
+                alert("Please enter Mobile number before going to Sales Order tab.");
+                event.preventDefault();
+                mobileInput.focus();
+                return;
+            }
+
+
+            // Check Address
+            if (addressInput.value.trim() === "") {
+                alert("Please enter Customer Address before going to Sales Order tab.");
+                event.preventDefault();
+                addressInput.focus();
+                return;
+            }
+
+
+            // Check Transport
+            if (transportSelect.value === "") {
+                alert("Please select a Transport Name before going to Sales Order tab.");
+                event.preventDefault();
+                transportSelect.focus();
+                return;
+            }
+          
+
+        });
+
+    });
+</script>

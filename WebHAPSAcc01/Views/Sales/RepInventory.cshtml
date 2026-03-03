@@ -1,0 +1,230 @@
+﻿@model WebHAPSAcc01.Models.InventoryReportViewModel
+
+
+@{
+    
+    Layout = null;
+
+    //string myFDate = Context.Request.Query["f_date"];  // Get Parameter
+	string myTDate = Context.Request.Query["t_date"];  // Get Parameter
+	string myAccount = Context.Request.Query["account"];  // Get Parameter
+	string myBranch = Context.Request.Query["branch"];  // Get Parameter
+
+	string myComName = Model.myCompany[0].ComName;
+
+	//DateTime dt_from = DateTime.Parse(myFDate);
+	DateTime dt_to = DateTime.Parse(myTDate);
+
+
+    decimal runningBalance = 0;
+
+	//decimal myOpBalance = Model.myOpeningBalance;
+	//decimal myBalance = myOpBalance;
+
+	
+
+    string myNote = "";
+
+    double GrossDis = 0;
+
+   
+
+    decimal totalQty = 0;
+    decimal totalDiscount = 0;
+    decimal totalAmount = 0;
+    decimal totalGrossDiscount = 0;
+    decimal totalVAT = 0;
+    decimal totalNet = 0;
+
+
+}
+
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+    <link rel="shortcut icon" type="image/png" href="/media/images/favicon.png">
+
+
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
+
+    <title>Inventory Report</title>
+
+    <script src="~/js/convertword.js"></script>
+
+    <script type="text/javascript">
+        function ConvertToWord() {
+
+
+
+
+        }
+
+    </script>
+
+
+</head>
+
+
+
+@* <button class="btn btn-outline-dark" onclick="generatePDF()"> PDF </button> *@
+  
+
+
+
+<div id='pdfContent' class="card" style="padding:20px">
+
+
+        <!-- Report Header (only shows once, not repeated) -->
+        <div style="text-align:center; margin-bottom:10px;">
+            <div style="font-size:20px; font-weight:bold;">@myComName</div>
+            <div style="font-size:16px; font-weight:bold;">@Model.myCompany[0].Address1, @Model.myCompany[0].Address2</div>
+        <div style="font-size:16px;"> INVENTORY REPORT (Assigned Branch Only) </div>
+            @* <div style="font-size:16px;">@Model.myCustomerLedger[0].CustID-@Model.myCustomerLedger[0].CustName-@Model.myCustomerLedger[0].ControlAcc </div> *@
+            <div style="font-size:16px;">
+                As on : @dt_to.ToString("dd-MMM-yyyy")
+            </div>
+        </div>
+
+
+
+        <table class="table table-bordered table-sm">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Item Name</th>
+                    
+                    @foreach (var branch in Model.BranchList)
+                    {
+                        <th class="text-center">@branch</th>
+                    }
+
+                    <th class="text-center">Total</th>
+                </tr>
+            </thead>
+
+        <tbody>
+
+            @foreach (var group in Model.PivotInventory.GroupBy(x => x.ChGroup))
+            {
+                var groupTotals = new Dictionary<string, decimal>();
+
+                // Initialize totals
+                foreach (var branch in Model.BranchList)
+                {
+                    groupTotals[branch] = group.Sum(x => x.BranchQty[branch]);
+                }
+
+                var groupGrandTotal = group.Sum(x => x.Total);
+
+                <!-- GROUP HEADER ROW -->
+                <tr style="font-weight:bold; background-color:#f2f2f2;">
+                    <td>@group.Key</td>
+                    <td></td>
+
+                    @foreach (var branch in Model.BranchList)
+                    {
+                        <td class="text-center">
+                            @(groupTotals[branch] == 0 ? "0" : groupTotals[branch].ToString("N0"))
+                        </td>
+                    }
+
+                    <td class="text-center">@groupGrandTotal.ToString("N0")</td>
+                </tr>
+
+                <!-- GROUP ITEMS -->
+                @foreach (var item in group)
+                {
+                    <tr>
+                        <td>@item.ItemCode</td>
+                        <td>@item.ItemName</td>
+
+                        @foreach (var branch in Model.BranchList)
+                        {
+                            <td class="text-center">
+                                @(item.BranchQty[branch] == 0 ? "" : item.BranchQty[branch].ToString("N0"))
+                            </td>
+                        }
+
+                        <td class="text-center">@item.Total.ToString("N0")</td>
+                    </tr>
+                }
+            }
+
+            <!-- GRAND TOTAL ROW -->
+            <tr style="font-weight: bold;">
+                <td colspan="2">Total:</td>
+
+                @foreach (var branch in Model.BranchList)
+                {
+                    <td class="text-center">
+                        @Model.ColumnTotals[branch].ToString("N0")
+                    </td>
+                }
+
+                <td class="text-center">
+                    @Model.GrandTotal.ToString("N0")
+                </td>
+            </tr>
+
+        </tbody>
+
+
+
+       </table>
+
+    </div>
+
+
+
+</html>
+
+
+<!-- html2canvas -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<!-- jsPDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+
+<script>
+    async function generatePDF() {
+
+        const { jsPDF } = window.jspdf;
+
+        const element = document.getElementById("pdfContent");
+
+        const canvas = await html2canvas(element);
+
+        const imgData = canvas.toDataURL("image/png");
+
+        const pdf = new jsPDF("p", "mm", "a4");
+
+        const imgWidth = 190;
+        const pageHeight = 295;
+        const imgHeight = canvas.height * imgWidth / canvas.width;
+
+        let heightLeft = imgHeight;
+
+        let position = 10;
+
+        pdf.addImage(imgData, "PNG", 10, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+
+        // For multi-page support
+        while (heightLeft >= 0) {
+            position = heightLeft - imgHeight;
+            pdf.addPage();
+            pdf.addImage(imgData, "PNG", 10, position, imgWidth, imgHeight);
+            heightLeft -= pageHeight;
+        }
+
+        pdf.save("Ledger.pdf");
+    }
+</script>

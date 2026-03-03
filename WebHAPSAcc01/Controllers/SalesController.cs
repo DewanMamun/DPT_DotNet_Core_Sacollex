@@ -119,12 +119,13 @@ namespace WebHAPSAcc01.Controllers
             if (!string.IsNullOrEmpty(Ref))
             {
 
-                var model = new SalesOrderModel
+                var model = new SalesOrderPageModel
                 {
                     Branches = GetBranches(),
                     Product = GetProducts(),
-                    //ControlAcc = GetControlAcc()
-                    areaZoneRef = GetAreaZoneRef(),
+					Transport = GetTransport(),
+					//ControlAcc = GetControlAcc()
+					areaZoneRef = GetAreaZoneRef(),
                     myReferance_SO = Ref,
                     mySOVoucherDetails = GetVoucherDetails(Ref),
                     myProductEdit = GetProductForEdit(Ref),
@@ -135,12 +136,13 @@ namespace WebHAPSAcc01.Controllers
             else
             {
 
-                var model = new SalesOrderModel
+                var model = new SalesOrderPageModel
                 {
                     Branches = GetBranches(),
                     Product = GetProducts(),
-                    //ControlAcc = GetControlAcc()
-                    areaZoneRef = GetAreaZoneRef(),
+					Transport = GetTransport(),
+					//ControlAcc = GetControlAcc()
+					areaZoneRef = GetAreaZoneRef(),
                     myReferance_SO = myVch_SO
                 };
 
@@ -558,10 +560,31 @@ namespace WebHAPSAcc01.Controllers
             return list;
         }
 
+		private List<TransportModel> GetTransport()
+		{
+			var list = new List<TransportModel>();
+			using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+			{
+				conn.Open();
+				using (SqlCommand cmd = new SqlCommand(@"SELECT     TrnID, TrnName, TrnAddress, TrnContact
+                                                        FROM         dbo.TBLCOMTRNPORT Order by TrnName", conn))
+				using (SqlDataReader rdr = cmd.ExecuteReader())
+				{
+					while (rdr.Read())
+					{
+						list.Add(new TransportModel
+						{
+							TrnID = rdr.GetInt32(0),
+							TrnName = rdr.GetString(1)
+						});
+					}
+				}
+			}
+			return list;
+		}
 
 
-
-        public JsonResult GetControlAcc(string srName, string productName, string refNo)
+		public JsonResult GetControlAcc(string srName, string productName, string refNo)
         {
             var username = HttpContext.Session.GetString("Username");
 
@@ -884,10 +907,10 @@ namespace WebHAPSAcc01.Controllers
                     using (SqlCommand cmd = new SqlCommand(@"
                             INSERT INTO TBLSTC7000253755
                             (ComID, IssNo, BrID, VrSL, VrType, TDate, Ref, ItemCode,  ItemName, Qty, Rate, Discount, Amount,
-                             RemarksDO, RemarksApp, StatusDO, ActiveMode, StatusDC, RefDO, RemarksDC, CustID, SrID, GrossDiscount)
+                             RemarksDO, RemarksApp, StatusDO, ActiveMode, StatusDC, RefDO, RemarksDC, CustID, SrID, GrossDiscount, Destination, ContactNo,VechileNo)
                             VALUES
                             (@ComID, @IssNo, @BrID, @VrSL, @VrType, @TDate, @Ref, @ItemCode, @ItemName, @Qty, @Rate, @Discount, @Amount,
-                             @RemarksDO, @RemarksApp, @StatusDO, @ActiveMode, @StatusDC, @RefDO, @RemarksDC, @CustID, @SrID, @GrossDiscount);
+                             @RemarksDO, @RemarksApp, @StatusDO, @ActiveMode, @StatusDC, @RefDO, @RemarksDC, @CustID, @SrID, @GrossDiscount, @Destination, @ContactNo, @VechileNo);
                             ", conn))
                     {
                         cmd.Parameters.AddWithValue("@ComID", 1);
@@ -924,6 +947,11 @@ namespace WebHAPSAcc01.Controllers
                         cmd.Parameters.AddWithValue("@RemarksDC", (object?)order.RemarksDC ?? DBNull.Value);
 
                         cmd.Parameters.AddWithValue("@CustID", (object?)order.CustID ?? DBNull.Value);
+
+                        cmd.Parameters.AddWithValue("@Destination", (object?)order.Destination ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@ContactNo", (object?)order.ContactNo ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@VechileNo", (object?)order.VechileNo ?? DBNull.Value);
+
 
                         cmd.Parameters.AddWithValue("@SrID", (object?)order.SrID ?? mySrId);
                         cmd.Parameters.AddWithValue("@GrossDiscount", (object?)order.GrossDiscount ?? 0);
@@ -2286,7 +2314,7 @@ namespace WebHAPSAcc01.Controllers
                 query = @"SELECT     TOP (100) PERCENT Ref, TDate, BrName, Amount, Originator, IssTo, Answar, IssNo, Status, BusinessName, ControlAC, Notes
                         FROM         dbo.Query_SalesOrder_Stages AS s
                         WHERE     (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (IssNo =
-                                                  (SELECT     MAX(IssNo) AS Expr1
+                                                  (SELECT     MIN(IssNo) AS Expr1
                                                     FROM          dbo.Query_SalesOrder_Stages
                                                     WHERE      (Ref = s.Ref) AND (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102))))
                         ORDER BY Ref, TDate";
@@ -5244,14 +5272,14 @@ namespace WebHAPSAcc01.Controllers
 
 
         //***************************************************//
-        //******* 13- Inventory Report ********//
+        //******* 13- Inventory Report Filter ********//
         //***************************************************//
 
 
 
 
         [HttpGet("Sales/RepInventoryFilter")]
-        public IActionResult RepInventoryFilter()
+        public IActionResult RepInventoryFilter(DateTime f_date, DateTime t_date, string option, string branch)
         {
             //**** This code is for session user name carry ****
             var username = HttpContext.Session.GetString("Username");
@@ -5264,9 +5292,213 @@ namespace WebHAPSAcc01.Controllers
 
 
 
-            return View();
+
+            var myCom = GetComapnyInfo();
+            var myArea = GetAreaZoneRef();
+            var myPrd = GetProducts();
+            var myLOB = GetLineOfBusiness();
+
+            //var myJrl = GetAllJournal(f_date, t_date, option, branch);
+
+            SalesOrderModel AccVchlList = new SalesOrderModel()
+            {
+                myCompany = myCom,
+                areaZoneRef = myArea,
+                Product = myPrd,
+                myLineOfBusiness = myLOB
+
+            };
+
+            return View("RepInventoryFilter", AccVchlList);
         }
 
+
+        public JsonResult FindInvTypeForReport(string prdName)
+        {
+            string? productType = null;
+
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                conn.Open();
+
+                string query = @"SELECT     InvType
+                                FROM         dbo.TBLSTCPRODUCTS
+                                WHERE     (ProductName = @prdName)";
+
+
+                using (SqlCommand cmd = new SqlCommand(query, conn))
+                {
+                    cmd.Parameters.Add("@prdName", SqlDbType.VarChar).Value = prdName.Trim();
+
+                    using (SqlDataReader rdr = cmd.ExecuteReader())
+                    {
+                        if (rdr.Read() && !rdr.IsDBNull(0))
+                        {
+                            productType = rdr["InvType"].ToString();
+                        }
+                    }
+                }
+            }
+
+            return Json(new
+            {
+                invType = productType
+            });
+        }
+
+
+        //***************************************************//
+        //******* 13 A- Inventory Report Page ********//
+        //***************************************************//
+
+
+        [HttpGet("Sales/RepInventory")]
+        public IActionResult RepInventory(string ProductName, string ProductType, DateTime t_date)
+        {
+
+            //**** This code is for session user name carry ****
+            var username = HttpContext.Session.GetString("Username");
+            if (string.IsNullOrEmpty(username))
+            {
+                return RedirectToAction("Login"); // Redirect if not logged in
+            }
+
+            ViewBag.User = username;
+
+
+            var myCom = GetComapnyInfo();
+
+            // This would normally come from DB
+            var data = GetInventoryReport(ProductName, ProductType, username, t_date);
+
+            var branchList = data
+                .Select(x => x.Branch)
+                .Distinct()
+                .ToList();
+
+            var pivotInventory = data
+                .GroupBy(x => new { x.ItemCode, x.ItemName, x.ChGroup })
+                .Select(g =>
+                {
+                    var model = new InventoryPivotViewModel
+                    {
+                        ItemCode = g.Key.ItemCode,
+                        ItemName = g.Key.ItemName,
+                        ChGroup = g.Key.ChGroup
+                    };
+
+                    foreach (var branch in branchList)
+                    {
+                        model.BranchQty[branch] = g
+                            .Where(x => x.Branch == branch)
+                            .Sum(x => x.Qty);
+                    }
+
+                    return model;
+                })
+                .ToList();
+
+            var columnTotals = new Dictionary<string, decimal>();
+
+            foreach (var branch in branchList)
+            {
+                columnTotals[branch] = pivotInventory
+                    .Sum(x => x.BranchQty.ContainsKey(branch)
+                        ? x.BranchQty[branch]
+                        : 0);
+            }
+
+            var viewModel = new InventoryReportViewModel
+            {
+                myCompany = myCom,
+                BranchList = branchList,
+                PivotInventory = pivotInventory,
+                ColumnTotals = columnTotals
+            };
+
+            return View(viewModel);
+        }
+
+
+
+        [HttpGet("Sales/RepInventoryXXX")]
+        public IActionResult RepInventoryXXX(string ProductName, string ProductType, DateTime t_date)
+        {
+
+            //**** This code is for session user name carry ****
+            var username = HttpContext.Session.GetString("Username");
+            if (string.IsNullOrEmpty(username))
+            {
+                return RedirectToAction("Login"); // Redirect if not logged in
+            }
+
+            ViewBag.User = username;
+
+
+            var myCom = GetComapnyInfo();
+
+            var myVch = GetInventoryReport(ProductName, ProductType, username, t_date);
+
+
+            SalesOrderModel VchDetails = new SalesOrderModel()
+            {
+                myCompany = myCom,
+                //myCustomerLedger = myCustLed,
+
+                myInventoryReport = myVch
+
+
+            };
+
+
+            return View("RepInventory", VchDetails);
+        }
+
+        public List<InventoryReport> GetInventoryReport(string ProductName, string ProductType, string UserName, DateTime ClDate)
+        {
+            List<InventoryReport> ListOfData = new List<InventoryReport>();
+
+            using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                using (SqlCommand cmd = new SqlCommand("SP_INV_REPORT_Qty", con))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.Add("@ProductType", SqlDbType.VarChar, 50).Value = ProductType;
+                    cmd.Parameters.Add("@ProductName", SqlDbType.VarChar, 50).Value = ProductName;
+                    cmd.Parameters.Add("@UserName", SqlDbType.VarChar, 50).Value = UserName;
+                    cmd.Parameters.Add("@ClosingDate", SqlDbType.DateTime).Value = ClDate;
+
+                    con.Open();
+
+                    using (SqlDataReader rdr = cmd.ExecuteReader())
+                    {
+                        while (rdr.Read())
+                        {
+                            InventoryReport myData = new InventoryReport
+                            {
+                                ItemCode = rdr["ItemCode"]?.ToString() ?? string.Empty,
+                                ItemName = rdr["ItemName"]?.ToString() ?? string.Empty,
+                                ChGroup = rdr["ChGroup"]?.ToString() ?? string.Empty,
+                                Qty = rdr["Qty"] != DBNull.Value ? Convert.ToDecimal(rdr["Qty"]) : 0,
+                                Branch = rdr["BrName"]?.ToString() ?? string.Empty
+                            };
+
+                            ListOfData.Add(myData);
+                        }
+                    }
+                }
+
+
+                return ListOfData;
+            }
+
+
+        }
+
+     
+
+      
 
         //***************************************************//
         //******* 14- Tour Confirmation ********//
@@ -5275,7 +5507,7 @@ namespace WebHAPSAcc01.Controllers
 
 
 
-        [HttpGet("Sales/TourConfirmation")]
+       [HttpGet("Sales/TourConfirmation")]
         public IActionResult TourConfirmation()
         {
             //**** This code is for session user name carry ****

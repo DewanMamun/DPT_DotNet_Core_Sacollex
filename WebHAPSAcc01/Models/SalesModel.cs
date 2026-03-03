@@ -5,6 +5,31 @@ namespace WebHAPSAcc01.Models
 {
 
 
+    public class SalesOrderPageModel
+    {
+
+        // For dropdown lists
+        public List<BranchModel> Branches { get; set; } = new();
+        public List<ProductModel> Product { get; set; } = new();
+      
+        public List<AreaZoneModel> areaZoneRef { get; set; } = new();
+
+		public List<TransportModel> Transport { get; set; } = new();
+
+		// For Creating SO
+		public string myReferance_SO { get; set; }
+        public List<SalesOrderCreateModel> Items { get; set; } = new List<SalesOrderCreateModel>();
+
+      
+        // For Editing SO
+
+        public String myProductEdit { get; set; }
+        public List<SalesOrderCreateModel> mySOVoucherDetails { get; set; }
+
+    }
+
+
+
     public class SalesOrderModel
     {
         // For Data Entry Purpose
@@ -67,6 +92,52 @@ namespace WebHAPSAcc01.Models
 
         public List<TourExpense> myTourExpVoucher{ get; set; }
 
+        public List<InventoryReport> myInventoryReport { get; set; }
+       
+       
+    }
+
+
+
+    public class InventoryReportViewModel
+    {
+        public List<Company> myCompany { get; set; }
+        public List<string> BranchList { get; set; }
+        public List<InventoryPivotViewModel> PivotInventory { get; set; }
+        
+        // NEW
+        public Dictionary<string, decimal> ColumnTotals { get; set; }
+
+        public decimal GrandTotal => ColumnTotals?.Values.Sum() ?? 0;
+    }
+
+    public class InventoryPivotViewModel
+    {
+        public string ItemCode { get; set; }
+        public string ItemName { get; set; }
+        public string ChGroup { get; set; }
+
+        public Dictionary<string, decimal> BranchQty { get; set; } = new Dictionary<string, decimal>();
+
+        public decimal Total => BranchQty.Values.Sum();
+    }
+
+  
+
+    public class InventoryReport
+    {
+
+        public string? ItemCode { get; set; }
+
+        public string? ItemName { get; set; }
+
+        public string? ProductName { get; set; }
+
+        public string? ChGroup { get; set; }
+
+        public decimal Qty { get; set; }
+
+        public string? Branch { get; set; }
     }
 
 
@@ -349,8 +420,19 @@ namespace WebHAPSAcc01.Models
 
     }
 
+	public class TransportModel
+	{
+		public int TrnID { get; set; }
 
-    public class ProductModel
+		public String TrnName { get; set; } = "";
+
+		public String TrnAddress { get; set; }
+		public String TrnContact { get; set; }
+
+
+	}
+
+	public class ProductModel
     {
         public int Bus_ID { get; set; }
 
@@ -486,6 +568,15 @@ namespace WebHAPSAcc01.Models
 
         [MaxLength(50)]
         public string? CustID { get; set; }
+
+        [MaxLength(50)]
+        public string? Destination { get; set; }
+
+        [MaxLength(50)]
+        public string? ContactNo { get; set; }
+
+        [MaxLength(50)]
+        public string? VechileNo { get; set; }
 
         [MaxLength(50)]
         public string? SrID { get; set; }
