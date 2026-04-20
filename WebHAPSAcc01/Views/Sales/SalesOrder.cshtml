@@ -121,7 +121,10 @@
                     </select>
                 </div>
 
-          
+                <div hidden class="mb-3">
+                    <td>Type </td>
+                    <td><input class="form-control form-control-sm" name="myPDType" id="myPDType" required></td>
+                </div>
 
                 <div class="col-12">
                     <label class="form-label">Price:</label>
@@ -279,7 +282,7 @@
                             <td class="table-primary text-danger">
                               
                                 <label class="form-check-label">
-                                    Pending SO Qty
+                                    Pen. in SO
                                 </label>
                                
                             </td>
@@ -292,6 +295,36 @@
 
                         </tr>
 
+                        <tr class="table-primary text-dark">
+
+                            <td>
+                               
+                            </td>
+
+                            <td>
+                                 <div hidden class="form-check">
+                                    <input type="text" value="0" name="soQty" id="soQty" class="form-control form-control-sm">
+                                </div>
+
+                             </td>
+
+                            <td class="table-primary text-success">
+                              
+                                <label class="form-check-label">
+                                    Av. for SO
+                                </label>
+                               
+                            </td>
+
+                            <td>
+                                <div class="form-check">
+                                    <input disabled type="text" value="0" name="avQty" id="avQty" class="form-control form-control-sm">
+                                </div>
+                            </td>
+
+                        </tr>
+
+                       
 
                     </tbody>
 
@@ -795,14 +828,21 @@
 
 
  
-    $("#myItemName").change(function () {
+
+
+      $("#myItemName").change(function () {
 
         var inputValue = $(this).val();
+
+        var ProductType = $("#myPDType").val();
+
+        var userName = "@ViewBag.User";
 
         //alert(inputValue)
 
         // Split on " - " to get the second part
         var parts = inputValue.split(" : ");
+        var ItemCode = parts.length > 0 ? parts[0].trim() : "";
         var itemName = parts.length > 1 ? parts[1].trim() : "";
 
         //console.log(itemName);
@@ -811,7 +851,7 @@
             $.ajax({
                 url: '/Sales/GetInventoryBalance',
                 type: 'GET',
-                data: { itemName: itemName },
+                data: { productType: ProductType, itemCode: ItemCode,  userName: userName },
                 success: function (data) {
                     //console.log(data);
                     // Use the property name returned from controller
@@ -826,11 +866,10 @@
             });
         }
 
-     
+
 
 
     });
-
 
     function GetPendingOrder() {
 
@@ -839,27 +878,50 @@
         let value = $("#invtBal").val() || "";     // "7,414.00 PCS"
         let parts = value.trim().split(/\s+/);
 
+        let inQty = parts.length > 1 ? parts[0] : "0";
         let unit = parts.length > 1 ? parts[1] : "";
 
+        // convert to number
+        let inQtyNum = parseFloat(inQty.replace(/,/g, '')) || 0;
+
+        var userName = "@ViewBag.User";
 
         if (!itemCode) return;
 
         $.ajax({
             url: '/Sales/GetPendingOrderQty',
             type: 'GET',
-            data: { itemCode: itemCode },
+            data: { itemCode: itemCode, userName: userName },
             success: function (data) {
 
-                let balance = data.balanceText ?? "";
+                //console.log(data);
 
-                $('#poQty').val(balance + (unit ? " " + unit : ""));
+                let balance = parseFloat(data.balance) || 0;
+
+                // format balance with comma
+                let formattedBalance = balance.toLocaleString(undefined, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+
+                $('#poQty').val(formattedBalance + (unit ? " " + unit : ""));
+
+                let available = inQtyNum - balance;
+
+                // format with comma
+                let formattedAvailable = available.toLocaleString(undefined, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+
+                $('#avQty').val(formattedAvailable + (unit ? " " + unit : ""));
+                $('#soQty').val(available);
             },
             error: function (xhr, status, error) {
                 console.error("Error fetching balance: " + error);
             }
         });
     }
-
 
 
 
@@ -1483,6 +1545,68 @@
 </script>
 
 <script>
+
+    $(document).ready(function () {
+
+        $('#myQty').on('input', function () {
+
+            var soQty = parseFloat($('#soQty').val()) || 0;
+            var myQty = parseFloat($(this).val()) || 0;
+
+            if (soQty < 0){
+
+                 $('#myQty').val(0);
+                 
+
+            }else{
+                    if (myQty > soQty) {
+                        $('#msg').text('Qty cannot be greater than available Qty');
+                        $('#myQty').val(soQty);
+                    } else {
+                        $('#msg').text('');
+                    }
+            }
+
+           
+
+        });
+
+    });
+
+
+
+    $("#Product").on("change", function () {
+
+        const productName = $.trim($(this).val());
+
+        $("#myPDType").val("");
+
+        if (!productName) return;
+
+        $.ajax({
+            url: '/Sales/FindInvTypeForReport',
+            type: 'GET',
+            data: { prdName: productName },
+            success: function (data) {
+
+                console.log(data); // check structure
+
+                if (data && data.invType) {
+                    $("#myPDType").val(data.invType);
+                }
+            },
+            error: function (err) {
+                console.error(err);
+            }
+        });
+    });
+
+</script>
+
+
+<script>
+
+
     document.addEventListener("DOMContentLoaded", function () {
 
         var salesOrderTab = document.getElementById("SalesOrderAdd-tab");

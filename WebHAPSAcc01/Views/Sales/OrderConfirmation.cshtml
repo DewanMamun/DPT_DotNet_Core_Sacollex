@@ -37,7 +37,7 @@
 							<h4> Order Confirmation </h4>
 
 							
-						</tr>
+						@* </tr>
 
 						<tr class="table-danger text-dark">
 							<td>Approval Stages:</td>
@@ -65,7 +65,7 @@
 									</select>
 								</div>
 							</td>
-						</tr>
+						</tr> *@
 
 					</tbody>
 				</table>
@@ -89,10 +89,10 @@
 
 					<tr>
 
-
-						<button type="button" class="btn btn-link" onclick="approveOrder()">Approved</button>
+						<a href="" onclick=openPageOrederStatus()><button type="button" class="btn btn-link">Preview Status for Confirmation</button></a>
+						@* <button type="button" class="btn btn-link" onclick="approveOrder()">Approved</button>
 						<button type="button" class="btn btn-link" onclick="rejectOrder()">Reject</button>
-						<a href="" onclick=openPage()><button type="button" class="btn btn-link">Preview</button></a>
+						<a href="" onclick=openPage()><button type="button" class="btn btn-link">Preview</button></a> *@
 
 					</tr>
 
@@ -109,12 +109,12 @@
 				<thead>
 					<tr>
 						<th>Select</th>
-						<th>Ref</th>
-						<th>Date</th>
-						<th>Customer</th>
-						<th>Amount</th>
-						<th>Status</th>
-						<th>Notes</th>
+						<th style="width: 13%">Ref</th>
+						<th style="width: 10%">Date</th>
+						<th style="width: 27%">Customer</th>
+						<th style="width: 10%">Amount</th>
+						<th style="width: 10%">Status</th>
+						<th style="width: 30%">Notes</th>
 					</tr>
 				</thead>
 				<tbody id="myBody">
@@ -126,7 +126,7 @@
 
 							<td><input type="radio" name="Ref" value="@item.Ref|@item.Amount" /></td>
 							<td>@item.Ref</td>
-							<td>@item.TDate.ToString("dd-MM-yyyy")</td>
+							<td>@item.TDate.ToString("dd-MMM-yy")</td>
 							<td>@item.Customer</td>
 							<td>@Convert.ToInt64(@item.Amount).ToString("#,###.00##")</td>
 							<td>@item.Answar</td>
@@ -145,7 +145,7 @@
 
 			</table>
 
-			<table class="table table-striped table-bordered table-sm">
+			@* <table class="table table-striped table-bordered table-sm">
 				
 				<tr>
 					
@@ -155,7 +155,7 @@
 					</td>
 				</tr>
 
-			</table>
+			</table> *@
 
 
 
@@ -367,6 +367,42 @@
 
 
 	}
+
+
+	function openPageOrederStatus() {
+
+
+		var selected = document.querySelector('input[name="Ref"]:checked');
+
+		if (!selected) {
+			alert("Please select a reference first.");
+			return;
+		}
+
+		var parts = selected.value.split("|");
+		var ref = parts[0];
+
+		// Get the row of the selected radio button
+		var row = selected.closest("tr");
+
+		// Get values from columns
+		var customer = row.cells[3].innerText;
+
+		// Get Amount from columns
+		var amount = row.cells[4].innerText;
+
+		var page = '/Sales/RepOrderStatusConfirmation?Ref=' + encodeURIComponent(ref) +
+			'&Customer=' + encodeURIComponent(customer) +
+			'&Amount=' + encodeURIComponent(amount);
+
+		var myWindow = window.open(page, '_blank');
+		if (myWindow) {
+			myWindow.focus();
+		}
+
+
+	}
+
 
 
 </script>

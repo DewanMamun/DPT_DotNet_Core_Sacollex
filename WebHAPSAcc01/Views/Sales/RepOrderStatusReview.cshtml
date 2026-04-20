@@ -1,0 +1,567 @@
+﻿@model WebHAPSAcc01.Models.RepOrderStatusPageModel
+
+
+@{
+    Layout = null;
+
+    double TotalQty = 0;
+    double TotalDis = 0;
+    double TotalAmount = 0;
+    double TotalVAT = 0;
+    double GrandTotal = 0;
+
+
+   
+    double GrossDis = 0;
+
+
+
+    string mySORef = Context.Request.Query["Ref"];
+
+    string myCustomer = Context.Request.Query["Customer"];
+
+    double myAmount = double.Parse(Context.Request.Query["Amount"]);
+
+
+    string myControlAcc = "";
+    string myProductAcc = "";
+
+    if (!string.IsNullOrEmpty(myCustomer))
+    {
+        var parts = myCustomer.Split(':');
+
+        if (parts.Length > 0)
+            myControlAcc = parts[0].Trim();
+
+        if (parts.Length > 1)
+            myProductAcc = parts[1].Trim();
+    }
+
+}
+
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+    <link rel="shortcut icon" type="image/png" href="/media/images/favicon.png">
+
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <title>Management Review</title>
+
+    <script src="~/js/convertword.js"></script>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+   
+
+</head>
+
+
+<body>
+
+
+    <div class="container-md" id="accounts_voucher">
+
+
+
+        <input hidden type="text" value="@mySORef" id="SORef" class="form-control form-control-sm">
+        <input hidden type="text" value="@myAmount" id="myAmt" class="form-control form-control-sm">
+        <input hidden type="text" value="@Model.myCustomerProduct[0].CustID" id="custID" class="form-control form-control-sm">
+        <input hidden type="text" value="@Model.myCustomerProduct[0].ProductName"  id="productName" class="form-control form-control-sm">
+
+        <input hidden type="text" value="@myControlAcc" class="form-control form-control-sm" name="ControlAcc" id="ControlAcc">
+        <input hidden id="ControlAcBal" class="form-control form-control-sm">
+
+        <input hidden type="text" value="@myProductAcc" class="form-control form-control-sm" name="CustName" id="CustName">
+        <input hidden type="text" id="CustBal" class="form-control form-control-sm">
+
+        <br />
+
+
+        <div class="table-responsive">
+
+
+
+            <form>
+
+
+                <div class="table-responsive">
+                    <table id="myTable_01" class="table table-light table-striped">
+
+                        <tbody>
+
+                            <tr>
+                                <td autofocus colspan="2" class=" table-secondary text-center">
+                                    <h4> Management Review </h4>
+                                </td>
+                            </tr>
+
+                            <tr align="center"> <th colspan="5" class=" table-secondary text-center"  style="text-transform:uppercase"> ORDER NO : @Model.mySalesOrderStages[0].Ref </th>  </tr>
+
+                            <tr class="text-dark">
+                                <td>Approval Stages:</td>
+                                <td>
+                                    <div class="select">
+                                        <select autofocus name="date_range" id="date_range" class="form-select form-select-sm">
+                                            <option value="Management/CEO">Management/CEO</option>
+
+                                        </select>
+                                    </div>
+                                </td>
+
+
+                            </tr>
+                            <tr class="text-dark">
+
+                                <td>Approve To:</td>
+                                <td>
+                                    <div class="select">
+                                        <select name="myIssTo" id="myIssTo" autofocus name="date_range" id="date_range" class="form-select form-select-sm">
+                                            <option value="Accounts">Accounts</option>
+
+
+                                        </select>
+                                    </div>
+                                </td>
+                            </tr>
+
+                        </tbody>
+                    </table>
+
+                </div>
+
+
+            </form>
+
+            
+
+
+                <table id="myTable_02" class="table table-success table-striped">
+
+                    <tbody>
+
+
+
+                        <tr>
+
+                            <button type="button" class="btn btn-link" onclick="approveOrder()">Approved</button>
+                            <button type="button" class="btn btn-link" onclick="rejectOrder()">Reject</button>
+                            <a href="" onclick=openPage()><button type="button" class="btn btn-link">Preview</button></a>
+
+                        </tr>
+
+                    </tbody>
+                </table>
+
+
+
+         </div>
+
+
+        <table id="myTable_02" class="table table-striped ">
+
+            <thead>
+            </thead>
+            <tbody>
+
+                <tr></tr>
+
+                <tr>
+                    <td>
+
+                        <b> <u> Control A/C Info </u></b> <br />
+
+                        <strong style="font-weight: normal;">
+                            Control A/C:  @myControlAcc <br />
+                            Balance: <b> <span id="BalControl"></span> </b>  <br />
+                            Age: <b> <span id="BalAge"></span> </b>  <br />
+                            Product  : @Model.myCustomerProduct[0].ProductName
+                        </strong>
+
+                    </td>
+
+
+                    <td></td>
+
+                    <td>
+                        <b><u>Customer Info</u></b> <br />
+                        <strong style="font-weight: normal;">
+                            Name: @myProductAcc <br />
+                            Balance: <b> <span id="BalCustomer"></span> </b> <br />
+
+                            Sales Person:
+                            @if (Model.mySalesPerson != null && Model.mySalesPerson.Count > 0)
+                            {
+                                @Model.mySalesPerson[0].SrName
+                            }
+
+                            <br />
+                        </strong>
+                    </td>
+
+                </tr>
+
+
+            </tbody>
+
+        </table>
+
+        
+
+
+        <table id="myTable_04" class="table table-sm table-bordered">
+            <thead>
+                <tr>
+                    <th style="width: 5%">SL</th>
+                    <th style="width: 10%">Originator</th>
+                    <th style="width: 10%">Issue To</th>
+                    <th style="width: 10%">Amount</th>
+                    <th style="width: 10%">Answar</th>
+                    <th style="width: 25%">Note</th>
+                    <th style="width: 10%">Status</th>
+                    <th style="width: 10%">App. Date</th>
+                    <th style="width: 10%">App. Time</th>
+                    
+                
+                </tr>
+            </thead>
+
+            <tbody>
+
+
+
+                @foreach (var item in Model.mySalesOrderStages)
+                {
+                    <tr>
+                        <td>@item.IssNo</td>
+                        <td>@item.Originator</td>
+                        <td>@item.IssTo</td>
+                        <td style="text-align:justify"> @Convert.ToDecimal(@item.Amount).ToString("#,##0.00")</td>
+                        <td>@item.Answar</td>
+                        <td>@item.Notes</td>
+                        <td>@item.Status</td>
+                        <td>@item.CreateAt.ToString("dd-MMM-yyyy")</td>
+                        <td>@item.CreateAt.ToString("hh:mm tt")</td>
+                    </tr>
+
+                }
+
+
+
+            </tbody>
+
+   
+            <tr style="font-weight:bold">
+
+              
+               
+                
+               
+     
+
+            </tr>
+
+           
+
+
+        </table>
+        
+       
+     
+
+        <table class="table table-striped table-bordered table-sm">
+
+            <tr>
+
+                <td colspan="5">
+                    <input id="myNote" name="myNote" type="text" placeholder="Enter note..."
+                           class="form-control form-control-sm" maxlength="200" value="">
+                </td>
+            </tr>
+
+        </table>
+
+       
+
+
+
+
+    </div>
+
+
+
+</body>
+</html>
+
+
+
+
+<script>
+
+$(document).ready(function () {
+
+       
+         // First load control acc balance
+        loadControlAccBalance();
+
+        $('#ControlAcc').on('change keyup', function () {
+            loadControlAccBalance();
+        });
+
+        // Second load customer balance
+
+            loadCustomerBalance();
+
+            $('#custID').change(function () {
+                loadCustomerBalance();
+            });
+
+        // Third load customer Age
+        loadCustomerAge()
+
+       
+
+    });
+
+</script>
+
+
+<script>
+
+
+
+
+    function loadControlAccBalance() {
+
+        var inputValue = $('#ControlAcc').val();
+        $('#ControlAcBal').val(0);
+
+        if (inputValue && inputValue.trim() !== "") {
+
+            $.ajax({
+                url: '/Sales/GetControlAccBalance',
+                type: 'GET',
+                data: { debitAC: inputValue },
+                success: function (data) {
+                    $('#ControlAcBal').val(data.balance);
+                    $('#BalControl').text(data.balance);    // span display only text
+
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error fetching balance: " + error);
+                }
+            });
+
+        }
+    }
+
+
+
+  
+
+    function loadCustomerBalance() {
+
+        
+        var debitAC = $('#ControlAcc').val();
+        var subID = $('#custID').val();
+
+        //alert("Control Account: " + debitAC + "\nCustomer ID: " + subID);
+
+        $('#CustBal').val(0);
+
+        if (subID && subID.trim() !== "") {
+
+            $.ajax({
+                url: '/Sales/GetCustomerBalance',
+                type: 'GET',
+                data: {  debitAC: debitAC, subID: subID },
+                success: function (data) {
+
+                    //console.log(data);
+
+                    $('#CustBal').val(data.balance);
+                    $('#BalCustomer').text(data.balance);    // span display only text
+
+                },
+                error: function (xhr, status, error) {
+                    console.error("AJAX Error:", status, error);
+                }
+            });
+
+        }
+    }
+
+       function loadCustomerAge() {
+
+        var debitAC = $('#ControlAcc').val();
+
+        if (debitAC.trim() !== "") {
+
+            $.ajax({
+                url: '/Sales/GetCustomerAge',
+                type: 'GET',
+                data: { controlAcc: debitAC },
+                success: function (data) {
+
+                    console.log(data);
+
+                    var slab1 = Number(data.ageSlab1 || 0).toLocaleString();
+                    var slab2 = Number(data.ageSlab2 || 0).toLocaleString();
+                    var slab3 = Number(data.ageSlab3 || 0).toLocaleString();
+                    var slab4 = Number(data.ageSlab4 || 0).toLocaleString();
+                    var slab5 = Number(data.ageSlab5 || 0).toLocaleString();
+
+                    $('#BalAge').html(
+                        '<span style="color:gray;font-weight:bold;">' + slab1 + ' 30Days</span> | ' +
+                        '<span style="color:green;font-weight:bold;">' + slab2 + ' 90Days</span> | ' +
+                        '<span style="color:#8B8000;font-weight:bold;">' + slab3 + ' 180Days</span> | ' +
+                        '<span style="color:#B22222;font-weight:bold;">' + slab4 + ' 360Days</span> | ' +
+                        '<span style="color:red;">' + slab5 + ' 360Days+</span>'
+                    );
+
+                },
+                error: function (xhr, status, error) {
+                    console.error("AJAX Error:", status, error);
+                }
+            });
+
+        }
+    }
+
+
+</script>
+
+
+
+<script>
+
+
+
+    function approveOrder() {
+
+        var Ref = $('#SORef').val();
+
+        var amount = $('#myAmt').val();
+
+        //alert(Ref);
+
+        //alert(amount);
+
+        // Show confirmation dialog
+        var isConfirmed = confirm('Are you sure you want to approve?');
+        if (!isConfirmed) {
+            return;
+        }
+
+        // Update Data to Database via AJAX
+
+        var HAPSMenuItem = "Management Review";
+
+        var remarks = $("#myNote").val();
+        var IssTo = $("#myIssTo").val();
+        var appType = "Approve";
+
+        $.ajax({
+            url: '/Sales/OrderConfirmation',
+            type: 'POST',
+            data: { Ref: Ref, HAPSMenuItem: HAPSMenuItem, amount: amount, remarks: remarks, IssTo: IssTo, appType: appType },   // ✅ send Ref instead of itemName
+            success: function (data) {
+                console.log("Order approved successfully:", data);
+                alert("Order approved successfully!");
+
+                // Refresh parent page if exists
+                if (window.opener && !window.opener.closed) {
+                    window.opener.location.reload(); // Refresh parent page
+                }
+
+                // Close this page
+                window.close();
+            },
+            error: function (xhr, status, error) {
+                console.error("Error " + error);
+                alert("An error occurred: " + error);
+            }
+        });
+    }
+
+
+    function rejectOrder() {
+
+       var Ref = $('#SORef').val();
+
+        var amount = $('#myAmt').val();
+
+        //alert(Ref);
+
+        //alert(amount);
+
+        // Show confirmation dialog
+        var isConfirmed = confirm('Are you sure you want to reject?');
+        if (!isConfirmed) {
+            return;
+        }
+
+
+        var remarks = $("#myNote").val().trim(); // trim removes extra spaces
+        if (remarks === "") {
+            alert("Please give reason!");
+            $("#myNote").select();
+            return;
+        }
+        // Update Data to Database via AJAX
+
+        var HAPSMenuItem = "Management Review";
+
+
+        var IssTo = $("#myIssTo").val();
+        var appType = "Reject";
+
+        $.ajax({
+            url: '/Sales/OrderConfirmation',
+            type: 'POST',
+            data: { Ref: Ref, HAPSMenuItem: HAPSMenuItem, amount: amount, remarks: remarks, IssTo: IssTo, appType: appType },   // ✅ send Ref instead of itemName
+            success: function (data) {
+                console.log("Order approved successfully:", data);
+                alert("Order approved successfully!");
+
+                // Refresh parent page if exists
+                if (window.opener && !window.opener.closed) {
+                    window.opener.location.reload(); // Refresh parent page
+                }
+
+                // Close this page
+                window.close();
+            },
+            error: function (xhr, status, error) {
+                console.error("Error " + error);
+                alert("An error occurred: " + error);
+            }
+        });
+    }
+
+
+    function openPage() {
+
+
+        var ref = $('#SORef').val();
+
+     
+
+        // Redirect to controller action with selected ID
+        ///window.location.href = '/Sales/RepSalesVoucher?Ref=' + ref;
+
+        var page = 'RepSalesVoucher?Ref=' + ref;
+        var myWindow = window.open(page);
+        myWindow.focus();
+
+
+    }
+
+</script>

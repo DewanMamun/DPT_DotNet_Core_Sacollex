@@ -9,6 +9,7 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Diagnostics.Contracts;
 using System.Diagnostics.Eventing.Reader;
+using System.Drawing;
 using System.IO;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
@@ -387,8 +388,51 @@ namespace WebHAPSAcc01.Controllers
         }
 
 
-
         private string create_ref_sales_order(DateTime trnDate)
+        {
+            string prefix = $"SO-{trnDate:yyyy}/{trnDate:MM}-";
+            string newRef = "";
+
+            using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                con.Open();
+
+                using (SqlTransaction tran = con.BeginTransaction(System.Data.IsolationLevel.Serializable))
+                {
+                    try
+                    {
+                        int nextNumber = 1;
+
+                        using (SqlCommand cmd = new SqlCommand(@"SELECT ISNULL(MAX(CAST(RIGHT(Ref, LEN(Ref) - LEN(@prefix)) AS INT)), 0) + 1
+                                                                FROM dbo.TBLSTC7000253755 WITH (UPDLOCK, HOLDLOCK)
+                                                                 WHERE Ref LIKE @prefix + '%'
+                                                                ", con, tran))
+                        {
+                            cmd.Parameters.AddWithValue("@prefix", prefix);
+
+                            var result = cmd.ExecuteScalar();
+                            nextNumber = Convert.ToInt32(result);
+                        }
+
+                        // Format with leading zeros (adjust padding as needed)
+                        string numberPart = nextNumber.ToString("D3");
+
+                        newRef = prefix + numberPart;
+
+                        tran.Commit();
+                    }
+                    catch
+                    {
+                        tran.Rollback();
+                        throw;
+                    }
+                }
+            }
+
+            return newRef;
+        }
+
+        private string create_ref_sales_orderXX(DateTime trnDate)
         {
 
             var myYear = "";
@@ -664,7 +708,7 @@ namespace WebHAPSAcc01.Controllers
 
 
 
-        [HttpGet]
+    
       
 
 
@@ -738,6 +782,9 @@ namespace WebHAPSAcc01.Controllers
 
             return Json(customers);
         }
+
+
+
 
 
 
@@ -1284,7 +1331,7 @@ namespace WebHAPSAcc01.Controllers
                         {
                             Ref = rdr["Ref"].ToString(),
                             TDate = Convert.ToDateTime(rdr["TDate"]),
-                            Customer = $"{rdr["ControlAC"]} {rdr["BusinessName"]}",
+                            Customer = $"{rdr["ControlAC"]} : {rdr["BusinessName"]}",
                             Amount = Convert.ToInt64(rdr["Amount"]),
                             Status = rdr["Status"].ToString(),
                             Answar = rdr["Answar"].ToString(),
@@ -1329,7 +1376,7 @@ namespace WebHAPSAcc01.Controllers
                     //MyAccHead.Id = Convert.ToInt32(rdr["Id"]);
                     myDetails.Ref = rdr["Ref"].ToString();
                     myDetails.TDate = Convert.ToDateTime(rdr["TDate"]);
-                    myDetails.Customer = rdr["ControlAC"].ToString() + " " + rdr["BusinessName"].ToString();
+                    myDetails.Customer = rdr["ControlAC"].ToString() + " : " + rdr["BusinessName"].ToString();
                     myDetails.Amount = Convert.ToInt64(rdr["Amount"]);
                     myDetails.Status = rdr["Status"].ToString();
                     myDetails.Answar = rdr["Answar"].ToString();
@@ -1586,7 +1633,110 @@ namespace WebHAPSAcc01.Controllers
 
 
         [HttpGet]
-        public IActionResult GetInventoryBalance(string itemName)
+        public IActionResult GetCustomerAge(string controlAcc)
+        {
+            string myControlAcc = "";
+            double myAge1 = 0;
+            double myAge2 = 0;
+            double myAge3 = 0;
+            double myAge4 = 0;
+            double myAge5 = 0;
+
+            using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                using (SqlCommand cmd = new SqlCommand("SP_SALES_IND_AGE", con))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.Add("@ControlAcc", SqlDbType.VarChar, 100).Value = controlAcc;
+                    cmd.Parameters.Add("@OpeningDate", SqlDbType.DateTime).Value = new DateTime(2025, 1, 1);
+                    cmd.Parameters.Add("@ClosingDate", SqlDbType.DateTime).Value = DateTime.Now;
+                    cmd.Parameters.Add("@AgeSlab1", SqlDbType.Int).Value = 30;
+                    cmd.Parameters.Add("@AgeSlab2", SqlDbType.Int).Value = 90;
+                    cmd.Parameters.Add("@AgeSlab3", SqlDbType.Int).Value = 180;
+                    cmd.Parameters.Add("@AgeSlab4", SqlDbType.Int).Value = 360;
+
+                    con.Open();
+
+                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                    {
+                        DataTable dt = new DataTable();
+                        da.Fill(dt);
+
+                        if (dt.Rows.Count > 0)
+                        {
+                            DataRow row = dt.Rows[0];
+
+                            myControlAcc = row["ControlAC"]?.ToString();
+
+                            myAge1 = row["AgeSlab1"] != DBNull.Value ? Convert.ToDouble(row["AgeSlab1"]) : 0;
+                            myAge2 = row["AgeSlab2"] != DBNull.Value ? Convert.ToDouble(row["AgeSlab2"]) : 0;
+                            myAge3 = row["AgeSlab3"] != DBNull.Value ? Convert.ToDouble(row["AgeSlab3"]) : 0;
+                            myAge4 = row["AgeSlab4"] != DBNull.Value ? Convert.ToDouble(row["AgeSlab4"]) : 0;
+                            myAge5 = row["AgeSlab5"] != DBNull.Value ? Convert.ToDouble(row["AgeSlab5"]) : 0;
+                        }
+                    }
+                }
+            }
+
+            return Json(new
+            {
+                ControlAC = myControlAcc,
+                AgeSlab1 = myAge1,
+                AgeSlab2 = myAge2,
+                AgeSlab3 = myAge3,
+                AgeSlab4 = myAge4,
+                AgeSlab5 = myAge5
+            });
+        }
+
+        [HttpGet]
+        public IActionResult GetInventoryBalance(string productType, string itemCode, string username)
+        {
+            //var username = HttpContext.Session.GetString("Username");
+
+            double myBalance = 0;
+            string myUnit = "";
+            string myBalanceText = "";
+
+            using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                using (SqlCommand cmd = new SqlCommand("SP_INV_REP_IND_Qty", con))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    // Correct parameter order
+                    cmd.Parameters.Add("@ProductType", SqlDbType.VarChar, 50).Value = productType;
+                    cmd.Parameters.Add("@ItemCode", SqlDbType.VarChar, 50).Value = itemCode;
+                    cmd.Parameters.Add("@UserName", SqlDbType.VarChar, 50).Value = username;
+                    cmd.Parameters.Add("@ClosingDate", SqlDbType.DateTime).Value = DateTime.Now;
+
+                    con.Open();
+
+                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                    {
+                        DataTable dt = new DataTable();
+                        da.Fill(dt);
+
+                        if (dt.Rows.Count > 0 && dt.Rows[0]["Qty"] != DBNull.Value)
+                        {
+                            myBalance = Convert.ToDouble(dt.Rows[0]["Qty"]);
+                            myUnit = dt.Rows[0]["Unit"].ToString();
+                        }
+
+                        myBalanceText = myBalance.ToString("#,###.00") + " " + myUnit;
+                    }
+                }
+            }
+
+
+
+            return Json(new { Balance = myBalance, Unit = myUnit, BalanceText = myBalanceText });
+        }
+
+
+        [HttpGet]
+        public IActionResult GetInventoryBalanceXX(string itemName)
         {
             double myBalance = 0;
             string myBalanceText = string.Empty;
@@ -1630,7 +1780,7 @@ namespace WebHAPSAcc01.Controllers
 
 
         [HttpGet]
-        public IActionResult GetPendingOrderQty(string itemCode)
+        public IActionResult GetPendingOrderQty(string itemCode, string userName)
         {
             double myBalance = 0;
            
@@ -1642,29 +1792,83 @@ namespace WebHAPSAcc01.Controllers
             {
                 conn.Open();
 
-                string sqlStatement = @"SELECT     SUM(dbo.TBLSTC7000253755.Qty) AS Qty
-                                    FROM         dbo.TBLSTC7000253755 INNER JOIN
-                                                          dbo.TBLSTCORDSTAGE ON dbo.TBLSTC7000253755.Ref = dbo.TBLSTCORDSTAGE.Ref
-                                    WHERE     (dbo.TBLSTC7000253755.ItemCode = @ItemCode) AND (dbo.TBLSTCORDSTAGE.Status = N'Active')";
-
-                using (SqlCommand sqlCmd = new SqlCommand(sqlStatement, conn))
+                if (userName == "Admin")
                 {
-                    sqlCmd.Parameters.AddWithValue("@ItemCode", itemCode);
+                    //string sqlStatement = @"SELECT     SUM(dbo.TBLSTC7000253755.Qty) AS Qty
+                    //                FROM         dbo.TBLSTC7000253755 INNER JOIN
+                    //                                      dbo.TBLSTCORDSTAGE ON dbo.TBLSTC7000253755.Ref = dbo.TBLSTCORDSTAGE.Ref
+                    //                WHERE     (dbo.TBLSTC7000253755.ItemCode = @ItemCode) AND (dbo.TBLSTCORDSTAGE.Status = N'Active') AND (dbo.TBLSTCORDSTAGE.Originator = N'Accounts')";
 
-                    using (SqlDataAdapter sqlDa = new SqlDataAdapter(sqlCmd))
+                    string sqlStatement = @"SELECT     SUM(dbo.TBLSTC7000253755.Qty) AS Qty
+                                        FROM         dbo.TBLSTC7000253755 INNER JOIN
+                                                                dbo.TBLSTCORDSTAGE ON dbo.TBLSTC7000253755.Ref = dbo.TBLSTCORDSTAGE.Ref
+                                        WHERE     (dbo.TBLSTC7000253755.ItemCode = @ItemCode) AND (dbo.TBLSTCORDSTAGE.Status = N'Active') AND (dbo.TBLSTCORDSTAGE.Answar = N'Pending')";
+
+
+
+                    using (SqlCommand sqlCmd = new SqlCommand(sqlStatement, conn))
                     {
-                        DataTable dt = new DataTable();
-                        sqlDa.Fill(dt);
+                        sqlCmd.Parameters.AddWithValue("@ItemCode", itemCode);
 
-                        if (dt.Rows.Count > 0 && dt.Rows[0]["Qty"] != DBNull.Value)
+                        using (SqlDataAdapter sqlDa = new SqlDataAdapter(sqlCmd))
                         {
-                            myBalance = Convert.ToDouble(dt.Rows[0]["Qty"]);
-                          
-                        }
+                            DataTable dt = new DataTable();
+                            sqlDa.Fill(dt);
 
-                        myBalanceText = myBalance.ToString("#,###.00");
+                            if (dt.Rows.Count > 0 && dt.Rows[0]["Qty"] != DBNull.Value)
+                            {
+                                myBalance = Convert.ToDouble(dt.Rows[0]["Qty"]);
+
+                            }
+
+                            myBalanceText = myBalance.ToString("#,###.00");
+                        }
                     }
                 }
+                else
+                {
+                    //string sqlStatement = @"SELECT     SUM(dbo.TBLSTC7000253755.Qty) AS Qty
+                    //                        FROM         dbo.TBLSTC7000253755 INNER JOIN
+                    //                                              dbo.TBLSTCORDSTAGE ON dbo.TBLSTC7000253755.Ref = dbo.TBLSTCORDSTAGE.Ref
+                    //                        WHERE     (dbo.TBLSTC7000253755.ItemCode = @ItemCode) AND (dbo.TBLSTCORDSTAGE.Status = N'Active') AND (dbo.TBLSTCORDSTAGE.Originator = N'Accounts') AND 
+                    //                                              (dbo.TBLSTC7000253755.BrID IN
+                    //                                                  (SELECT     Id
+                    //                                                    FROM          dbo.TBLCOM110070105
+                    //                                                    WHERE      (UserName = @UserName) AND (ModuleName = N'Branch')))";
+
+                    string sqlStatement = @"SELECT     SUM(dbo.TBLSTC7000253755.Qty) AS Qty
+                                            FROM         dbo.TBLSTC7000253755 INNER JOIN
+                                                                  dbo.TBLSTCORDSTAGE ON dbo.TBLSTC7000253755.Ref = dbo.TBLSTCORDSTAGE.Ref
+                                            WHERE     (dbo.TBLSTC7000253755.ItemCode = @ItemCode) AND (dbo.TBLSTCORDSTAGE.Status = N'Active') AND (dbo.TBLSTCORDSTAGE.Answar = N'Pending') AND 
+                                                                  (dbo.TBLSTC7000253755.BrID IN
+                                                                      (SELECT     Id
+                                                                        FROM          dbo.TBLCOM110070105
+                                                                        WHERE      (UserName = @UserName) AND (ModuleName = N'Branch')))";
+
+
+                    using (SqlCommand sqlCmd = new SqlCommand(sqlStatement, conn))
+                    {
+                        sqlCmd.Parameters.AddWithValue("@ItemCode", itemCode);
+                        sqlCmd.Parameters.AddWithValue("@UserName", userName);
+
+                        using (SqlDataAdapter sqlDa = new SqlDataAdapter(sqlCmd))
+                        {
+                            DataTable dt = new DataTable();
+                            sqlDa.Fill(dt);
+
+                            if (dt.Rows.Count > 0 && dt.Rows[0]["Qty"] != DBNull.Value)
+                            {
+                                myBalance = Convert.ToDouble(dt.Rows[0]["Qty"]);
+
+                            }
+
+                            myBalanceText = myBalance.ToString("#,###.00");
+                        }
+                    }
+
+                }
+
+               
             }
 
             // You can return as JSON or pass to Razor View
@@ -2340,7 +2544,7 @@ namespace WebHAPSAcc01.Controllers
                         {
                             Ref = rdr["Ref"].ToString(),
                             TDate = Convert.ToDateTime(rdr["TDate"]),
-                            Customer = $"{rdr["ControlAC"]} {rdr["BusinessName"]}",
+                            Customer = $"{rdr["ControlAC"]} : {rdr["BusinessName"]}",
                             Amount = Convert.ToInt64(rdr["Amount"]),
                             //Status = rdr["Status"].ToString(),
                             Answar = rdr["Answar"].ToString(),
@@ -2362,15 +2566,16 @@ namespace WebHAPSAcc01.Controllers
         {
             var myCom = GetComapnyInfo();
             var myVch = GetSalesOrderStagesDetails(Ref);
+            var mySORef = GetCustomerProduct(Ref);
+            var mySPerson = GetSOSalesPerson(Ref);
 
 
-
-            SalesOrderModel VchDetails = new SalesOrderModel()
+            RepOrderStatusPageModel VchDetails = new RepOrderStatusPageModel()
             {
                 myCompany = myCom,
                 mySalesOrderStages = myVch,
-
-
+                myCustomerProduct = mySORef,
+                mySalesPerson = mySPerson
 
             };
 
@@ -2379,7 +2584,97 @@ namespace WebHAPSAcc01.Controllers
         }
 
 
+        [HttpGet("Sales/RepOrderStatusConfirmation")]
+        public IActionResult RepOrderStatusConfirmation(string Ref)
+        {
+            var myCom = GetComapnyInfo();
+            var myVch = GetSalesOrderStagesDetails(Ref);
+            var mySORef = GetCustomerProduct(Ref);
+            var mySPerson = GetSOSalesPerson(Ref);
 
+
+            RepOrderStatusPageModel VchDetails = new RepOrderStatusPageModel()
+            {
+                myCompany = myCom,
+                mySalesOrderStages = myVch,
+                myCustomerProduct = mySORef,
+                mySalesPerson = mySPerson
+
+            };
+
+
+            return View("RepOrderStatusConfirmation", VchDetails);
+        }
+
+        [HttpGet("Sales/RepOrderStatusRecommend")]
+        public IActionResult RepOrderStatusRecommend(string Ref)
+        {
+            var myCom = GetComapnyInfo();
+            var myVch = GetSalesOrderStagesDetails(Ref);
+            var mySORef = GetCustomerProduct(Ref);
+            var mySPerson = GetSOSalesPerson(Ref);
+
+
+            RepOrderStatusPageModel VchDetails = new RepOrderStatusPageModel()
+            {
+                myCompany = myCom,
+                mySalesOrderStages = myVch,
+                myCustomerProduct = mySORef,
+                mySalesPerson = mySPerson
+
+            };
+
+
+            return View("RepOrderStatusRecommend", VchDetails);
+        }
+
+        [HttpGet("Sales/RepOrderStatusReview")]
+        public IActionResult RepOrderStatusReview(string Ref)
+        {
+            var myCom = GetComapnyInfo();
+            var myVch = GetSalesOrderStagesDetails(Ref);
+            var mySORef = GetCustomerProduct(Ref);
+            var mySPerson = GetSOSalesPerson(Ref);
+
+
+            RepOrderStatusPageModel VchDetails = new RepOrderStatusPageModel()
+            {
+                myCompany = myCom,
+                mySalesOrderStages = myVch,
+                myCustomerProduct = mySORef,
+                mySalesPerson = mySPerson
+
+            };
+
+
+            return View("RepOrderStatusReview", VchDetails);
+        }
+
+        [HttpGet("Sales/RepOrderStatusApproval")]
+		public IActionResult RepOrderStatusApproval(string Ref)
+		{
+			var myCom = GetComapnyInfo();
+			var myVch = GetSalesOrderStagesDetails(Ref);
+			var mySORef = GetCustomerProduct(Ref);
+			var mySPerson = GetSOSalesPerson(Ref);
+
+
+			RepOrderStatusPageModel VchDetails = new RepOrderStatusPageModel()
+			{
+				myCompany = myCom,
+				mySalesOrderStages = myVch,
+				myCustomerProduct = mySORef,
+				mySalesPerson = mySPerson
+
+			};
+
+
+			return View("RepOrderStatusApproval", VchDetails);
+		}
+
+
+
+       
         public List<SalesOrderStageModel> GetSalesOrderStagesDetails(string Ref)
         {
 
@@ -2391,10 +2686,10 @@ namespace WebHAPSAcc01.Controllers
             {
                 SqlCommand cmd = new SqlCommand(@"
                                                 SELECT TOP (100) PERCENT 
-                                                    Ref, Originator, FullName, IssNo, IssTo, Amount, Answar, Notes, Status
+                                                    Ref, Originator, FullName, IssNo, IssTo, Amount, Answar, Notes, Status, CreateAt
                                                 FROM dbo.TBLSTCORDSTAGE
                                                 WHERE Ref = @Ref
-                                                ORDER BY IssNo", con);
+                                                ORDER BY CreateAt", con);
 
 
                 cmd.CommandType = CommandType.Text;
@@ -2420,6 +2715,55 @@ namespace WebHAPSAcc01.Controllers
                     MyData.Answar = rdr["Answar"].ToString();
                     MyData.Notes = rdr["Notes"].ToString();
                     MyData.Status = rdr["Status"].ToString();
+                    MyData.CreateAt = Convert.ToDateTime(rdr["CreateAt"]);
+
+
+
+
+                    ListOfData.Add(MyData);
+                }
+                con.Close();
+
+            }
+
+            return ListOfData;
+
+        }
+
+
+        public List<CustomerProductModel> GetCustomerProduct(string Ref)
+        {
+
+
+            List<CustomerProductModel> ListOfData = new List<CustomerProductModel>();
+
+
+            using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                SqlCommand cmd = new SqlCommand(@"
+                                                SELECT     TOP (1) dbo.TBLSTC7000253755.Ref, dbo.TBLSTC7000253755.CustID, dbo.TBLSTC7000207990.ProductName
+                                                FROM         dbo.TBLSTC7000253755 INNER JOIN
+                                                                      dbo.TBLSTC7000207990 ON dbo.TBLSTC7000253755.ItemCode = dbo.TBLSTC7000207990.ItemCode
+                                                WHERE     (dbo.TBLSTC7000253755.Ref = @Ref)", con);
+
+
+                cmd.CommandType = CommandType.Text;
+                con.Open();
+
+                cmd.Parameters.AddWithValue("@Ref", Ref);
+
+
+                SqlDataReader rdr = cmd.ExecuteReader();
+
+                while (rdr.Read())
+                {
+
+                    CustomerProductModel MyData = new CustomerProductModel();
+
+
+                    MyData.CustID = rdr["CustID"].ToString();
+                    MyData.ProductName = rdr["ProductName"].ToString();
+                   
 
 
 
@@ -2434,6 +2778,57 @@ namespace WebHAPSAcc01.Controllers
             return ListOfData;
 
         }
+
+
+        public List<SalesPersonModel> GetSOSalesPerson(string Ref)
+        {
+
+
+            List<SalesPersonModel> ListOfData = new List<SalesPersonModel>();
+
+
+            using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                SqlCommand cmd = new SqlCommand(@"
+                                                SELECT     TOP (1) dbo.TBLSTC7000253622.SrName
+                                                FROM         dbo.TBLSTC7000253755 INNER JOIN
+                                                                      dbo.TBLSTC7000253622 ON dbo.TBLSTC7000253755.SrID = dbo.TBLSTC7000253622.SrID
+                                                WHERE     (dbo.TBLSTC7000253755.Ref = @Ref)", con);
+
+
+                cmd.CommandType = CommandType.Text;
+                con.Open();
+
+                cmd.Parameters.AddWithValue("@Ref", Ref);
+
+
+                SqlDataReader rdr = cmd.ExecuteReader();
+
+                while (rdr.Read())
+                {
+
+                    SalesPersonModel MyData = new SalesPersonModel();
+
+
+                    MyData.SrName = rdr["SrName"].ToString();
+                   
+
+
+
+
+                    ListOfData.Add(MyData);
+                }
+                con.Close();
+
+            }
+
+            return ListOfData;
+
+        }
+
+
+
+
 
 
 
@@ -2518,7 +2913,7 @@ namespace WebHAPSAcc01.Controllers
                     //MyAccHead.Id = Convert.ToInt32(rdr["Id"]);
                     myDetails.Ref = rdr["Ref"].ToString();
                     myDetails.TDate = Convert.ToDateTime(rdr["TDate"]);
-                    myDetails.Customer = rdr["ControlAC"].ToString() + " " + rdr["BusinessName"].ToString();
+                    myDetails.Customer = rdr["ControlAC"].ToString() + " : " + rdr["BusinessName"].ToString();
                     myDetails.Amount = Convert.ToInt64(rdr["Amount"]);
                     myDetails.Answar = rdr["Answar"].ToString();
                     myDetails.Notes = rdr["Notes"].ToString();
@@ -2860,7 +3255,7 @@ namespace WebHAPSAcc01.Controllers
                     //MyAccHead.Id = Convert.ToInt32(rdr["Id"]);
                     myDetails.Ref = rdr["Ref"].ToString();
                     myDetails.TDate = Convert.ToDateTime(rdr["TDate"]);
-                    myDetails.Customer = rdr["ControlAC"].ToString() + " " + rdr["BusinessName"].ToString();
+                    myDetails.Customer = rdr["ControlAC"].ToString() + " : " + rdr["BusinessName"].ToString();
                     myDetails.Amount = Convert.ToInt64(rdr["Amount"]);
                     myDetails.Answar = rdr["Answar"].ToString();
                     myDetails.Notes = rdr["Notes"].ToString();
@@ -2957,7 +3352,7 @@ namespace WebHAPSAcc01.Controllers
                     //MyAccHead.Id = Convert.ToInt32(rdr["Id"]);
                     myDetails.Ref = rdr["Ref"].ToString();
                     myDetails.TDate = Convert.ToDateTime(rdr["TDate"]);
-                    myDetails.Customer = rdr["ControlAC"].ToString() + " " + rdr["BusinessName"].ToString();
+                    myDetails.Customer = rdr["ControlAC"].ToString() + " : " + rdr["BusinessName"].ToString();
                     myDetails.Amount = Convert.ToInt64(rdr["Amount"]);
                     myDetails.Answar = rdr["Answar"].ToString();
                     myDetails.Notes = rdr["Notes"].ToString();
@@ -3055,7 +3450,7 @@ namespace WebHAPSAcc01.Controllers
                     //MyAccHead.Id = Convert.ToInt32(rdr["Id"]);
                     myDetails.Ref = rdr["Ref"].ToString();
                     myDetails.TDate = Convert.ToDateTime(rdr["TDate"]);
-                    myDetails.Customer = rdr["ControlAC"].ToString() + " " + rdr["BusinessName"].ToString();
+                    myDetails.Customer = rdr["ControlAC"].ToString() + " : " + rdr["BusinessName"].ToString();
                     myDetails.Amount = Convert.ToInt64(rdr["Amount"]);
                     myDetails.Answar = rdr["Answar"].ToString();
                     myDetails.Notes = rdr["Notes"].ToString();
@@ -3157,7 +3552,51 @@ namespace WebHAPSAcc01.Controllers
         }
 
 
+
         private string create_ref_field_coll(DateTime trnDate)
+        {
+            string prefix = $"FCL-{trnDate:yyyy}/{trnDate:MM}-";
+            string newRef = "";
+
+            using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                con.Open();
+
+                using (SqlTransaction tran = con.BeginTransaction(System.Data.IsolationLevel.Serializable))
+                {
+                    try
+                    {
+                        int nextNumber = 1;
+
+                        using (SqlCommand cmd = new SqlCommand(@"SELECT ISNULL(MAX(CAST(RIGHT(Ref, LEN(Ref) - LEN(@prefix)) AS INT)), 0) + 1
+                                                                FROM dbo.TBLFIELDCOLLECT WITH (UPDLOCK, HOLDLOCK)
+                                                                 WHERE Ref LIKE @prefix + '%'
+                                                                ", con, tran))
+                        {
+                            cmd.Parameters.AddWithValue("@prefix", prefix);
+
+                            var result = cmd.ExecuteScalar();
+                            nextNumber = Convert.ToInt32(result);
+                        }
+
+                        // Format with leading zeros (adjust padding as needed)
+                        string numberPart = nextNumber.ToString("D3");
+
+                        newRef = prefix + numberPart;
+
+                        tran.Commit();
+                    }
+                    catch
+                    {
+                        tran.Rollback();
+                        throw;
+                    }
+                }
+            }
+
+            return newRef;
+        }
+        private string create_ref_field_collXX(DateTime trnDate)
         {
 
             var myYear = "";
@@ -3179,7 +3618,10 @@ namespace WebHAPSAcc01.Controllers
             {
                 con.Open();
 
-                using (SqlCommand command = new SqlCommand("SELECT MAX(Ref) AS Ref FROM  dbo.TBLFIELDCOLLECT WHERE Ref LIKE '%' + @Ref + '%'", con))
+                using (SqlCommand command = new SqlCommand(@"SELECT TOP 1 Ref
+                                    FROM dbo.TBLFIELDCOLLECT
+                                    WHERE Ref LIKE @Ref + '%'
+                                    ORDER BY CAST(RIGHT(Ref, 3) AS INT) DESC", con))
                 {
                     command.Parameters.AddWithValue("@Ref", myRef);
 
@@ -3203,7 +3645,7 @@ namespace WebHAPSAcc01.Controllers
             }
             if (string.IsNullOrEmpty(myDBRef))
             {
-                myRef_SO = myRef + "000";
+                myRef_SO = myRef + "0000";
             }
             else
             {
@@ -5160,6 +5602,7 @@ namespace WebHAPSAcc01.Controllers
                 using (SqlCommand cmd = new SqlCommand("SPSALE76650355", con))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.CommandTimeout = 280;
 
                     cmd.Parameters.Add("@BrID", SqlDbType.Int).Value = 0;
                     cmd.Parameters.Add("@Bus_ID", SqlDbType.Int).Value = businessId;

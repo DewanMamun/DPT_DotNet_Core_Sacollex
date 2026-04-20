@@ -1,4 +1,4 @@
-﻿@model WebHAPSAcc01.Models.SalesOrderModel
+﻿@model WebHAPSAcc01.Models.RepOrderStatusPageModel
 
 
 @{
@@ -14,7 +14,25 @@
    
     double GrossDis = 0;
 
-  
+
+
+    string mySORef = Context.Request.Query["Ref"];
+
+    string myCustomer = Context.Request.Query["Customer"];
+
+    string myControlAcc = "";
+    string myProductAcc = "";
+
+    if (!string.IsNullOrEmpty(myCustomer))
+    {
+        var parts = myCustomer.Split(':');
+
+        if (parts.Length > 0)
+            myControlAcc = parts[0].Trim();
+
+        if (parts.Length > 1)
+            myProductAcc = parts[1].Trim();
+    }
 
 }
 
@@ -33,28 +51,31 @@
 
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
 
-    <title>Sales Voucher</title>
+    <title>Order Status</title>
 
     <script src="~/js/convertword.js"></script>
 
-    <script type="text/javascript">
-        function ConvertToWord() {
-
-           
-
-
-        }
-
-    </script>
-
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+   
 
 </head>
 
 
-<body onload="ConvertToWord()">
+<body>
 
 
     <div class="container-md" id="accounts_voucher">
+
+
+        <input hidden type="text" value="@mySORef" id="SORef" class="form-control form-control-sm">
+        <input hidden type="text" value="@Model.myCustomerProduct[0].CustID" id="custID" class="form-control form-control-sm">
+        <input hidden type="text" value="@Model.myCustomerProduct[0].ProductName"  id="productName" class="form-control form-control-sm">
+
+        <input hidden type="text" value="@myControlAcc" class="form-control form-control-sm" name="ControlAcc" id="ControlAcc">
+        <input hidden id="ControlAcBal" class="form-control form-control-sm">
+
+        <input hidden type="text" value="@myProductAcc" class="form-control form-control-sm" name="CustName" id="CustName">
+        <input hidden type="text" id="CustBal" class="form-control form-control-sm">
 
 
 
@@ -81,37 +102,63 @@
             </thead>
             <tbody>
 
-                <tr align="center"> <th style="text-transform:uppercase"> ORDER STATUS : @Model.mySalesOrderStages[0].Ref </th>  </tr>
+                <tr align="center"> <th colspan="5" style="text-transform:uppercase"> ORDER STATUS : @Model.mySalesOrderStages[0].Ref </th>  </tr>
+
+                <tr>
+                    <td>
+
+                        <b> <u> Control A/C Info </u></b> <br />
+
+                        <strong style="font-weight: normal;">
+                            Control A/C:  @myControlAcc <br />
+                            Balance: <b> <span id="BalControl"></span> </b>  <br />
+                            Age: <b> <span id="BalAge"></span> </b>  <br />
+                            Product  : @Model.myCustomerProduct[0].ProductName
+                        </strong>
+
+                    </td>
+
+
+                    <td></td>
+
+                    <td>
+                        <b><u>Customer Info</u></b> <br />
+                        <strong style="font-weight: normal;">
+                            Name: @myProductAcc <br />
+                            Balance: <b> <span id="BalCustomer"></span> </b> <br />
+
+                            Sales Person:
+                            @if (Model.mySalesPerson != null && Model.mySalesPerson.Count > 0)
+                            {
+                                @Model.mySalesPerson[0].SrName
+                            }
+
+                            <br />
+                        </strong>
+                    </td>
+
+                </tr>
+
 
             </tbody>
 
         </table>
 
-        <table id="myTable_03" class="table ">
-
-            <thead>
-            </thead>
-            <tbody>
-
-               
-
-               
-            </tbody>
-
-        </table>
+        
 
 
         <table id="myTable_04" class="table table-sm table-bordered">
             <thead>
                 <tr>
-                    <th style="width: 10%">Issue No</th>
-                    <th style="width: 15%">Originator</th>
-                    <th style="width: 20%">Issue To</th>
+                    <th style="width: 5%">SL</th>
+                    <th style="width: 10%">Originator</th>
+                    <th style="width: 10%">Issue To</th>
                     <th style="width: 10%">Amount</th>
                     <th style="width: 10%">Answar</th>
                     <th style="width: 25%">Note</th>
                     <th style="width: 10%">Status</th>
-     
+                    <th style="width: 10%">App. Date</th>
+                    <th style="width: 10%">App. Time</th>
                     
                 
                 </tr>
@@ -131,7 +178,8 @@
                         <td>@item.Answar</td>
                         <td>@item.Notes</td>
                         <td>@item.Status</td>
-                     
+                        <td>@item.CreateAt.ToString("dd-MMM-yyyy")</td>
+                        <td>@item.CreateAt.ToString("hh:mm tt")</td>
                     </tr>
 
                 }
@@ -182,5 +230,141 @@
 
 </body>
 </html>
+
+
+
+
+<script>
+
+$(document).ready(function () {
+
+       
+         // First load control acc balance
+        loadControlAccBalance();
+
+        $('#ControlAcc').on('change keyup', function () {
+            loadControlAccBalance();
+        });
+
+        // Second load customer balance
+
+            loadCustomerBalance();
+
+            $('#custID').change(function () {
+                loadCustomerBalance();
+            });
+
+        // Third load customer Age
+        loadCustomerAge()
+
+    });
+
+</script>
+
+
+<script>
+
+
+
+
+    function loadControlAccBalance() {
+
+        var inputValue = $('#ControlAcc').val();
+        $('#ControlAcBal').val(0);
+
+        if (inputValue && inputValue.trim() !== "") {
+
+            $.ajax({
+                url: '/Sales/GetControlAccBalance',
+                type: 'GET',
+                data: { debitAC: inputValue },
+                success: function (data) {
+                    $('#ControlAcBal').val(data.balance);
+                    $('#BalControl').text(data.balance);    // span display only text
+
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error fetching balance: " + error);
+                }
+            });
+
+        }
+    }
+
+
+
+  
+
+    function loadCustomerBalance() {
+
+        
+        var debitAC = $('#ControlAcc').val();
+        var subID = $('#custID').val();
+
+        //alert("Control Account: " + debitAC + "\nCustomer ID: " + subID);
+
+        $('#CustBal').val(0);
+
+        if (subID && subID.trim() !== "") {
+
+            $.ajax({
+                url: '/Sales/GetCustomerBalance',
+                type: 'GET',
+                data: {  debitAC: debitAC, subID: subID },
+                success: function (data) {
+
+                    //console.log(data);
+
+                    $('#CustBal').val(data.balance);
+                    $('#BalCustomer').text(data.balance);    // span display only text
+
+                },
+                error: function (xhr, status, error) {
+                    console.error("AJAX Error:", status, error);
+                }
+            });
+
+        }
+    }
+
+       function loadCustomerAge() {
+
+        var debitAC = $('#ControlAcc').val();
+
+        if (debitAC.trim() !== "") {
+
+            $.ajax({
+                url: '/Sales/GetCustomerAge',
+                type: 'GET',
+                data: { controlAcc: debitAC },
+                success: function (data) {
+
+                    console.log(data);
+
+                    var slab1 = Number(data.ageSlab1 || 0).toLocaleString();
+                    var slab2 = Number(data.ageSlab2 || 0).toLocaleString();
+                    var slab3 = Number(data.ageSlab3 || 0).toLocaleString();
+                    var slab4 = Number(data.ageSlab4 || 0).toLocaleString();
+                    var slab5 = Number(data.ageSlab5 || 0).toLocaleString();
+
+                    $('#BalAge').html(
+                        '<span style="color:gray;font-weight:bold;">' + slab1 + ' 30Days</span> | ' +
+                        '<span style="color:green;font-weight:bold;">' + slab2 + ' 90Days</span> | ' +
+                        '<span style="color:#8B8000;font-weight:bold;">' + slab3 + ' 180Days</span> | ' +
+                        '<span style="color:#B22222;font-weight:bold;">' + slab4 + ' 360Days</span> | ' +
+                        '<span style="color:red;">' + slab5 + ' 360Days+</span>'
+                    );
+
+                },
+                error: function (xhr, status, error) {
+                    console.error("AJAX Error:", status, error);
+                }
+            });
+
+        }
+    }
+
+
+</script>
 
 

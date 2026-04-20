@@ -5,6 +5,8 @@ namespace WebHAPSAcc01.Models
 {
 
 
+
+   
     public class SalesOrderPageModel
     {
 
@@ -25,6 +27,39 @@ namespace WebHAPSAcc01.Models
 
         public String myProductEdit { get; set; }
         public List<SalesOrderCreateModel> mySOVoucherDetails { get; set; }
+
+    }
+
+
+    public class RepOrderStatusPageModel
+    {
+
+        public List<SalesOrderStageModel> mySalesOrderStages { get; set; }
+
+        public List<Company> myCompany { get; set; }
+
+        public List<CustomerProductModel> myCustomerProduct { get; set; }
+
+        public List<SalesPersonModel> mySalesPerson { get; set; }
+
+    }
+
+    public class CustomerProductModel
+    {
+
+        public string? CustID { get; set; }
+
+        public string? ProductName { get; set; }
+
+      
+
+    }
+
+    public class SalesPersonModel
+    {
+
+       
+        public string? SrName { get; set; }
 
     }
 
@@ -373,7 +408,9 @@ namespace WebHAPSAcc01.Models
 		public string Notes { get; set; }
 
 		public string Status { get; set; }
-	}
+
+        public DateTime CreateAt { get; set; } = DateTime.Now;
+    }
 
 	public class ProductEditModel
     {
