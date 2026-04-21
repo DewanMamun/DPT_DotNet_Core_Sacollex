@@ -973,13 +973,14 @@
         function fetchRateAndCalc() {
             let itemCode = $("#myItemCode").val();
             let scheme = $("#Scheme").val();
+            let price = $("#PriceType").val();
             let qty = parseFloat($("#myQty").val()) || 0;
 
             if (itemCode !== "" && qty > 0 && scheme !== "") {
                 $.ajax({
                     url: "/Sales/GetRate",
                     type: "GET",
-                    data: { itemCode: itemCode, scheme: scheme },
+                    data: { itemCode: itemCode, scheme: scheme, price: price },
                     success: function (response) {
                         let rate = parseFloat(response.rate) || 0;
 

@@ -1431,24 +1431,44 @@ namespace WebHAPSAcc01.Controllers
 
 
         [HttpGet]
-        public IActionResult GetRate(string itemCode, string scheme)
+        public IActionResult GetRate(string itemCode, string scheme, string price)
         {
             decimal rate = 0;
 
             using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
             {
-                using (SqlCommand cmd = new SqlCommand("SELECT DealerPrice As Rate FROM TBLSTC7000252155 WHERE ItemCode = @ProductId AND Scheme=@Scheme", con))
+                if(price == "MRP")
                 {
-                    cmd.Parameters.AddWithValue("@ProductId", itemCode);
-                    cmd.Parameters.AddWithValue("@Scheme", scheme);
-
-                    con.Open();
-                    var result = cmd.ExecuteScalar();
-                    if (result != null)
+                    using (SqlCommand cmd = new SqlCommand("SELECT MRP As Rate FROM TBLSTC7000252155 WHERE ItemCode = @ProductId AND Scheme=@Scheme", con))
                     {
-                        rate = Convert.ToDecimal(result);
+                        cmd.Parameters.AddWithValue("@ProductId", itemCode);
+                        cmd.Parameters.AddWithValue("@Scheme", scheme);
+
+                        con.Open();
+                        var result = cmd.ExecuteScalar();
+                        if (result != null)
+                        {
+                            rate = Convert.ToDecimal(result);
+                        }
                     }
                 }
+                else
+                {
+                    using (SqlCommand cmd = new SqlCommand("SELECT DealerPrice As Rate FROM TBLSTC7000252155 WHERE ItemCode = @ProductId AND Scheme=@Scheme", con))
+                    {
+                        cmd.Parameters.AddWithValue("@ProductId", itemCode);
+                        cmd.Parameters.AddWithValue("@Scheme", scheme);
+
+                        con.Open();
+                        var result = cmd.ExecuteScalar();
+                        if (result != null)
+                        {
+                            rate = Convert.ToDecimal(result);
+                        }
+                    }
+                }
+
+              
             }
 
             return Json(new { rate });
