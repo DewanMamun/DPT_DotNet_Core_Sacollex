@@ -25,473 +25,516 @@
 
 
 <ul class="nav nav-tabs" id="myTab" role="tablist">
-    
     <li class="nav-item" role="presentation">
         <button class="nav-link active" id="Invoice-tab" data-bs-toggle="tab" data-bs-target="#Invoice" type="button" role="tab" aria-controls="Invoice" aria-selected="true">Invoice</button>
     </li>
-    
     <li class="nav-item" role="presentation">
         <button class="nav-link" id="SalesOrderAdd-tab" data-bs-toggle="tab" data-bs-target="#SalesOrderAdd" type="button" role="tab" aria-controls="SalesOrderAdd" aria-selected="false"> Sales Order</button>
     </li>
-   
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="PDC-tab" data-bs-toggle="tab" data-bs-target="#PDC" type="button" role="tab" aria-controls="PDC" aria-selected="false"> Payment </button>
+    </li>
 </ul>
+
 
 
 @* <form id="Form01"   asp-controller="Sales" asp-action="StoreSalesOrder" method="post"> *@
 
+<div class="tab-content" id="myTabContent">
+
+        <!-- ************************** -->
+        <!-- DIV-01 For Invoice -->
+        <!-- ************************** -->
+
+        <div class="tab-pane fade show active" id="Invoice" role="tabpanel" aria-labelledby="Invoice-tab">
+
+            @* This is the content for the Invoice tab. *@
+
+            <div class="col-12">
 
 
-    <div class="tab-content" id="myTabContent">
+                @if (Model.mySOVoucherDetails == null)
+                {
+                    <input hidden type="Text" name="editRef" id="editRef" value="" class="form-control form-control-sm">
+                }
+                else
+                {
+                    <input hidden type="Text" name="editRef" id="editRef" value="@Model.mySOVoucherDetails[0].Ref" class="form-control form-control-sm">
+                }
 
-            <!-- ************************** -->
-            <!-- DIV-01 For Invoice -->
-            <!-- ************************** -->
+                <label class="form-label">Ref:</label>
 
-            <div class="tab-pane fade show active" id="Invoice" role="tabpanel" aria-labelledby="Invoice-tab">
+                @if (Model.mySOVoucherDetails == null)
+                {
+                    <td><input autofocus readonly type="Text" name="voucherRef" id="voucherRef" value="@Model.myReferance_SO" class="form-control form-control-sm" required></td>
+                }
+                else
+                {
+                    <td><input autofocus readonly type="Text" name="voucherRef" id="voucherRef" value="@Model.mySOVoucherDetails[0].Ref" class="form-control form-control-sm" required></td>
 
-                @* This is the content for the Invoice tab. *@
-
-                <div class="col-12">
+                }
 
 
-                    @if (Model.mySOVoucherDetails == null)
+
+            </div>
+
+            <div class="col-12">
+                <label class="form-label">Date:</label>
+                <input type="Date" name="trnDate" id="trnDate" value="@dateNow" class="form-control form-control-sm" required>
+            </div>
+
+            <div class="col-12">
+                <label class="form-label">Branch:</label>
+                <select name="br_id" id="br_id" class="form-select form-select-sm" required asp-for="mySOVoucherDetails[0].BrID">
+
+                    <option value="">-- Select Branch --</option>
+                    @foreach (var item in Model.Branches)
+
                     {
-                        <input hidden type="Text" name="editRef" id="editRef" value="" class="form-control form-control-sm">
-                    }
-                    else
-                    {
-                        <input hidden type="Text" name="editRef" id="editRef" value="@Model.mySOVoucherDetails[0].Ref" class="form-control form-control-sm">
+
+                        <option value="@item.BrID"> @item.BrName </option>
                     }
 
-                    <label class="form-label">Ref:</label>
-                
-                    @if (Model.mySOVoucherDetails == null)
-                    {
-                        <td><input autofocus  readonly type="Text" name="voucherRef" id="voucherRef" value="@Model.myReferance_SO" class="form-control form-control-sm" required></td>
-                    }
-                    else
-                    {
-                        <td><input autofocus readonly type="Text" name="voucherRef" id="voucherRef" value="@Model.mySOVoucherDetails[0].Ref" class="form-control form-control-sm" required></td>
-
-                    }
-
-                   
-
-                </div>
-
-                <div class="col-12">
-                    <label class="form-label">Date:</label>
-                        <input   type="Date" name="trnDate" id="trnDate" value="@dateNow" class="form-control form-control-sm" required>
-                </div>
-
-                <div class="col-12">
-                    <label class="form-label">Branch:</label>
-                    <select name="br_id" id="br_id" class="form-select form-select-sm" required asp-for="mySOVoucherDetails[0].BrID">
-
-                        <option value="">-- Select Branch --</option>
-                        @foreach (var item in Model.Branches)
-
-                        {
-
-                            <option value="@item.BrID"> @item.BrName </option>
-                        }
-
-                      
-                       
-
-                    </select>
-
-
-                </div>
-
-
-                <div class="col-12">
-                    <label class="form-label">Product:</label>
-                    <select name="Product" id="Product" class="form-select form-select-sm" required asp-for="myProductEdit">
-
-                        <option value="">-- Select Product --</option>
-                        @foreach (var item in Model.Product)
-
-                        {
-                            <option value="@item.ProductName"> @item.ProductName </option>
-                        }
 
 
 
-                    </select>
-                </div>
+                </select>
 
-                <div hidden class="mb-3">
-                    <td>Type </td>
-                    <td><input class="form-control form-control-sm" name="myPDType" id="myPDType" required></td>
-                </div>
-
-                <div class="col-12">
-                    <label class="form-label">Price:</label>
-                    <select name="PriceType" id="PriceType" class="form-select form-select-sm">
-
-                        <option value="">-- Select Price Type --</option>
-                        <option value="Dealer Price"> Dealer Price </option>
-                        <option value="MRP"> MRP </option>
-
-                    </select>
-                </div>
-
-
-                <div class="col-12">
-                    <label class="form-label">Scheme:</label>
-                    <select name="Scheme" id="Scheme" class="form-select form-select-sm" required>
-                        <option value="">-- Select Scheme --</option>
-                    </select>
-                </div>
-
-
-                <div class="col-12">
-                    <label class="form-label">Area/Zone Ref:</label>
-                    <select name="areaZone" id="areaZone" class="form-select form-select-sm">
-
-                        <option value="">--Select Area Ref--</option>
-
-                        @foreach (var item in Model.areaZoneRef)
-
-                        {
-                            <option value="@item.AreaRef"> @item.AreaRef </option>
-                        }
-                    </select>
-                </div>
-
-
-
-                <div class="col-12">
-                    <label class="form-label">Control A/c:</label>
-                    @* <select name="ControlAcc" id="ControlAcc" class="form-select form-select-sm" required> *@
-                        <input autocomplete="off" name="ControlAcc" id="ControlAcc" type="text" placeholder="Enter control A/C ..." class="form-control form-control-sm">
-                   @*  </select> *@
-
-                </div>
-
-                <div class="col-12">
-                    <label class="form-label">Control A/c Balance:</label>
-                    <input disabled id="ControlAcBal" name="ControlAcBal" type="text" class="form-control form-control-sm" maxlength="50">
-                </div>
-
-                <div class="col-12">
-                    <label class="form-label">Customer Name:</label>
-                    <select name="CustName" id="CustName" class="form-select form-select-sm" required>
-                    </select>
-                </div>
-
-                <div class="col-12">
-                    <label class="form-label">Customer Balance:</label>
-                    <input disabled id="CustBal" name="CustBal" type="text" class="form-control form-control-sm" maxlength="50">
-                </div>
-
-                <div class="col-12">
-                    <label class="form-label">Mobile:</label>
-                    <input required id="CustContact" name="CustContact" type="text" class="form-control form-control-sm" maxlength="50">
-                </div>
-
-                <div class="col-12">
-                    <label class="form-label">Address:</label>
-                    <input required Name="CustAddress" id="CustAddress" type="text" class="form-control form-control-sm" maxlength="200">
-                </div>
-
-
-                <div class="col-12">
-                    <label class="form-label">Transport:</label>
-                    <select name="Transport" id="Transport" class="form-select form-select-sm">
-
-                        <option value="">--Select Transport--</option>
-
-                        @foreach (var item in Model.Transport)
-
-                        {
-                           <option value="@item.TrnName"> @item.TrnName </option>
-                        }
-                    </select>
-                </div>
 
             </div>
 
 
+            <div class="col-12">
+                <label class="form-label">Product:</label>
+                <select name="Product" id="Product" class="form-select form-select-sm" required asp-for="myProductEdit">
+
+                    <option value="">-- Select Product --</option>
+                    @foreach (var item in Model.Product)
+
+                    {
+                        <option value="@item.ProductName"> @item.ProductName </option>
+                    }
+
+
+
+                </select>
+            </div>
+
+            <div hidden class="mb-3">
+                <td>Type </td>
+                <td><input class="form-control form-control-sm" name="myPDType" id="myPDType" required></td>
+            </div>
+
+            <div class="col-12">
+                <label class="form-label">Price:</label>
+                <select name="PriceType" id="PriceType" class="form-select form-select-sm">
+
+                    <option value="">-- Select Price Type --</option>
+                    <option value="Dealer Price"> Dealer Price </option>
+                    <option value="MRP"> MRP </option>
+
+                </select>
+            </div>
+
+
+            <div class="col-12">
+                <label class="form-label">Scheme:</label>
+                <select name="Scheme" id="Scheme" class="form-select form-select-sm" required>
+                    <option value="">-- Select Scheme --</option>
+                </select>
+            </div>
+
+
+            <div class="col-12">
+                <label class="form-label">Area/Zone Ref:</label>
+                <select name="areaZone" id="areaZone" class="form-select form-select-sm">
+
+                    <option value="">--Select Area Ref--</option>
+
+                    @foreach (var item in Model.areaZoneRef)
+
+                    {
+                        <option value="@item.AreaRef"> @item.AreaRef </option>
+                    }
+                </select>
+            </div>
+
+
+
+            <div class="col-12">
+                <label class="form-label">Control A/c:</label>
+                @* <select name="ControlAcc" id="ControlAcc" class="form-select form-select-sm" required> *@
+                <input autocomplete="off" name="ControlAcc" id="ControlAcc" type="text" placeholder="Enter control A/C ..." class="form-control form-control-sm">
+                @*  </select> *@
+
+            </div>
+
+            <div class="col-12">
+                <label class="form-label">Control A/c Balance:</label>
+                <input disabled id="ControlAcBal" name="ControlAcBal" type="text" class="form-control form-control-sm" maxlength="50">
+            </div>
+
+            <div class="col-12">
+                <label class="form-label">Customer Name:</label>
+                <select name="CustName" id="CustName" class="form-select form-select-sm" required>
+                </select>
+            </div>
+
+            <div class="col-12">
+                <label class="form-label">Customer Balance:</label>
+                <input disabled id="CustBal" name="CustBal" type="text" class="form-control form-control-sm" maxlength="50">
+            </div>
+
+            <div class="col-12">
+                <label class="form-label">Mobile:</label>
+                <input required id="CustContact" name="CustContact" type="text" class="form-control form-control-sm" maxlength="50">
+            </div>
+
+            <div class="col-12">
+                <label class="form-label">Address:</label>
+                <input required Name="CustAddress" id="CustAddress" type="text" class="form-control form-control-sm" maxlength="200">
+            </div>
+
+
+            <div class="col-12">
+                <label class="form-label">Transport:</label>
+                <select name="Transport" id="Transport" class="form-select form-select-sm">
+
+                    <option value="">--Select Transport--</option>
+
+                    @foreach (var item in Model.Transport)
+
+                    {
+                        <option value="@item.TrnName"> @item.TrnName </option>
+                    }
+                </select>
+            </div>
+
+        </div>
 
         <!-- ************************** -->
         <!-- DIV-02 For Sales Order  -->
         <!-- ************************** -->
-           
-           
 
+        <div class="tab-pane fade" id="SalesOrderAdd" role="tabpanel" aria-labelledby="SalesOrderAdd-tab">
+            @* This is the content for the Sales Order Add tab. *@
 
-            <div class="tab-pane fade" id="SalesOrderAdd" role="tabpanel" aria-labelledby="SalesOrderAdd-tab">
-                @* This is the content for the Sales Order Add tab. *@
+            <h5> Add Order Items</h5>
 
-                <h5> Add Order Items</h5>
-
-                <table class="table table-sm">
-                    <tbody>
-                        <tr class="table-primary text-dark">
-                            <td>
-                                <div class="form-check">
+            <table class="table table-sm">
+                <tbody>
+                    <tr class="table-primary text-dark">
+                        <td>
+                            <div class="form-check">
                                 <input class="form-check-input" type="radio" name="discountMode" id="rbDiscAmount" value="rbDiscAmount" checked>
-                                    <label class="form-check-label" for="amount">
-                                        Dis. in Amt
-                                    </label>
-                                </div>
-                            </td>
+                                <label class="form-check-label" for="amount">
+                                    Dis. in Amt
+                                </label>
+                            </div>
+                        </td>
 
-                            <td>
-                                <div class="form-check">
+                        <td>
+                            <div class="form-check">
                                 <input type="number" value="0" name="myDiscountAmt" id="myDiscountAmt" class="form-control form-control-sm">
-                                </div>
-                            </td>
+                            </div>
+                        </td>
 
-                            <td class="table-primary text-danger">
-                                
-                                <label class="form-check-label">
-                                    Inv. in Hand
+                        <td class="table-primary text-danger">
+
+                            <label class="form-check-label">
+                                Inv. in Hand
+                            </label>
+
+                        </td>
+
+                        <td>
+                            <div class="form-check">
+                                <input disabled type="text" value="0" name="invtBal" id="invtBal" class="form-control form-control-sm">
+                            </div>
+                        </td>
+
+                    </tr>
+                    <tr class="table-primary text-dark">
+
+                        <td>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="discountMode" id="rbDiscPercent" value="rbDiscPercent">
+                                <label class="form-check-label" for="percentage">
+                                    Dis. in %
                                 </label>
-                                
-                            </td>
+                            </div>
+                        </td>
 
-                            <td >
-                                <div class="form-check">
-                                    <input disabled type="text" value="0" name="invtBal" id="invtBal" class="form-control form-control-sm">
-                                </div>
-                            </td>
-
-                        </tr>
-                        <tr class="table-primary text-dark">
-
-                            <td>
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="discountMode" id="rbDiscPercent" value="rbDiscPercent">
-                                    <label class="form-check-label" for="percentage">
-                                        Dis. in %
-                                    </label>
-                                </div>
-                            </td>
-
-                            <td>
-                                <div class="form-check">
-                                    <input disabled type="number" value="0" name="myDiscountPct" id="myDiscountPct" class="form-control form-control-sm">
-                                </div>
-                            </td>
+                        <td>
+                            <div class="form-check">
+                                <input disabled type="number" value="0" name="myDiscountPct" id="myDiscountPct" class="form-control form-control-sm">
+                            </div>
+                        </td>
 
 
 
-                            <td class="table-primary text-danger">
-                              
-                                <label class="form-check-label">
-                                    Pen. in SO
-                                </label>
-                               
-                            </td>
+                        <td class="table-primary text-danger">
 
-                            <td>
-                                <div class="form-check">
-                                    <input disabled type="text" value="0" name="poQty" id="poQty" class="form-control form-control-sm">
-                                </div>
-                            </td>
+                            <label class="form-check-label">
+                                Pen. in SO
+                            </label>
 
-                        </tr>
+                        </td>
 
-                        <tr class="table-primary text-dark">
+                        <td>
+                            <div class="form-check">
+                                <input disabled type="text" value="0" name="poQty" id="poQty" class="form-control form-control-sm">
+                            </div>
+                        </td>
 
-                            <td>
-                               
-                            </td>
+                    </tr>
 
-                            <td>
-                                 <div hidden class="form-check">
-                                    <input type="text" value="0" name="soQty" id="soQty" class="form-control form-control-sm">
-                                </div>
+                    <tr class="table-primary text-dark">
 
-                             </td>
+                        <td>
+                        </td>
 
-                            <td class="table-primary text-success">
-                              
-                                <label class="form-check-label">
-                                    Av. for SO
-                                </label>
-                               
-                            </td>
+                        <td>
+                            <div hidden class="form-check">
+                                <input type="text" value="0" name="soQty" id="soQty" class="form-control form-control-sm">
+                            </div>
 
-                            <td>
-                                <div class="form-check">
-                                    <input disabled type="text" value="0" name="avQty" id="avQty" class="form-control form-control-sm">
-                                </div>
-                            </td>
+                        </td>
 
-                        </tr>
+                        <td class="table-primary text-success">
 
-                       
+                            <label class="form-check-label">
+                                Av. for SO
+                            </label>
 
-                    </tbody>
+                        </td>
 
-                </table>
+                        <td>
+                            <div class="form-check">
+                                <input disabled type="text" value="0" name="avQty" id="avQty" class="form-control form-control-sm">
+                            </div>
+                        </td>
 
-              
+                    </tr>
 
-                <hr>
 
-                <div class="col-12">
-                    <label class="form-label">Item Name:</label>
-                    <input autofocus autocomplete="off" name="myItemName" id="myItemName" type="text" placeholder="Enter item name ..." class="form-control form-control-sm">
-                </div>
 
-                 <div hidden class="col-12"> 
-                    <label class="form-label">Item Name Trace:</label>
-                    <input type="text"  name="myItemTrace" id="myItemTrace" class="form-control form-control-sm">
-                </div>
-                <div hidden class="col-12"> 
-                    <label class="form-label">Item Code:</label>
-                    <input type="text"  name="myItemCode" id="myItemCode" class="form-control form-control-sm">
-                </div>
+                </tbody>
 
-                <div class="col-12">
-                    <label class="form-label">Qty:</label>
-                    <input type="number" value="0" name="myQty" id="myQty" class="form-control form-control-sm">
-                 </div>
+            </table>
 
-                <div class="col-12">
-                    <label class="form-label">Rate:</label>
-                    <input readonly type="number" value="0" name="myRate" id="myRate" class="form-control form-control-sm">
-                </div>
 
-              
-                @*   <div class="col-12">
-                    <label class="form-label">Discount:</label>
-                    <input type="number" value="0" name="myDis" id="myDis" class="form-control form-control-sm">
-                </div>  *@
 
-                <div class="col-12">
-                    <label class="form-label">Discount:</label>
-                    <input disabled type="number" value="0" name="myTDis" id="myTDis" class="form-control form-control-sm">
-                </div>
+            <hr>
 
-                <div class="col-12">
-                    <label class="form-label">Amount:</label>
-                    <input disabled type="number" value="0" name="myAmount" id="myAmount" class="form-control form-control-sm">
-                </div>
+            <div class="col-12">
+                <label class="form-label">Item Name:</label>
+                <input autofocus autocomplete="off" name="myItemName" id="myItemName" type="text" placeholder="Enter item name ..." class="form-control form-control-sm">
+            </div>
 
-                <br />
+            <div hidden class="col-12">
+                <label class="form-label">Item Name Trace:</label>
+                <input type="text" name="myItemTrace" id="myItemTrace" class="form-control form-control-sm">
+            </div>
+            <div hidden class="col-12">
+                <label class="form-label">Item Code:</label>
+                <input type="text" name="myItemCode" id="myItemCode" class="form-control form-control-sm">
+            </div>
 
-                <div class="mb-3">
+            <div class="col-12">
+                <label class="form-label">Qty:</label>
+                <input type="number" value="0" name="myQty" id="myQty" class="form-control form-control-sm">
+            </div>
+
+            <div class="col-12">
+                <label class="form-label">Rate:</label>
+                <input readonly type="number" value="0" name="myRate" id="myRate" class="form-control form-control-sm">
+            </div>
+
+
+            @*   <div class="col-12">
+                        <label class="form-label">Discount:</label>
+                        <input type="number" value="0" name="myDis" id="myDis" class="form-control form-control-sm">
+                    </div>  *@
+
+            <div class="col-12">
+                <label class="form-label">Discount:</label>
+                <input disabled type="number" value="0" name="myTDis" id="myTDis" class="form-control form-control-sm">
+            </div>
+
+            <div class="col-12">
+                <label class="form-label">Amount:</label>
+                <input disabled type="number" value="0" name="myAmount" id="myAmount" class="form-control form-control-sm">
+            </div>
+
+            <br />
+
+            <div class="mb-3">
 
 
                 <a href="javascript:;" class="btn btn-info btn-sm" onclick="addRow()"> + Add</a>
 
-                   @*  <a href="javascript:;" class="btn btn-info btn-sm addRow"> Add  </a> *@
+                @*  <a href="javascript:;" class="btn btn-info btn-sm addRow"> Add  </a> *@
 
-                    @* <button type="button" class="btn btn-primary btn-sm" style="width: 90px;"><i class="fa-solid fa-plus">   </i>   Add  </button> *@
-
-                </div>
-
-
-
-
-                 <!-- List of Items  -->
-       
-
-                <hr>
-
-                <h5> List of Order Items</h5>
-
-
-                <table id="productTable" class="table table-sm">
-
-                    <thead>
-
-                        <tr>
-
-                            <th hidden> Item Code </th>
-                            <th hidden> Item Trace </th>
-
-                            <th> Item Name </th>
-                            <th> Qty </th>
-                            <th> Rate </th>
-                            <th> Discount</th>
-                            <th> Amount </th>
-                            <th> </th>
-                        </tr>
-
-                    </thead>
-
-                    <tbody id="myTbody_02">
-
-                        <!-- AJAX will fill -->
-
-
-                    </tbody>
-
-                    <tfoot>
-                        <tr>
-                            <th>Totals:</th>
-                            <th id="totalQty">0</th>
-                            <th> </th>
-                            <th id="totalDis">0.00</th>
-                            <th id="totalAmount">0.00</th>
-
-                        </tr>
-
-                        <tr>
-                            <td colspan="5">
-                                <input id="RemarksDC" name="RemarksDC" type="text" placeholder="Enter note..."
-                                       class="form-control form-control-sm" maxlength="200" asp-for="mySOVoucherDetails[0].RemarksDC">
-
-                                <input hidden type="number" name="myTotal" id="myTotal" class="form-control form-control-sm">
-
-                            </td>
-
-
-                        </tr>
-
-                        <tr>
-
-                            <td>
-                                <div class="mb-3">
-
-                                    <button type="button" class="btn btn-success btn-sm" onclick="return StoreSalesOrder2DB();"> Submit  </button>
-
-
-                                </div>
-                            </td>
-
-
-                            <td> <input hidden type="number" value="-1" name="myRowIndex" id="myRowIndex" class="form-control form-control-sm"> </td>
-
-
-                            <td colspan="1" align="right">
-                               @*  Gross Discount: *@
-                            </td>
-
-                            <td>
-                                <input hidden type="number" value="@myGrossDis" name="myGDis" id="myGDis" class="form-control form-control-sm">
-                            </td>
-
-                            <td>
-                                <input hidden disabled style="background-color: lightgray;" readonly type="number" value="0" name="myNet" id="myNet" class="form-control form-control-sm">
-                            </td>
-
-                        </tr>
-                    </tfoot>
-                </table>
-
-
+                @* <button type="button" class="btn btn-primary btn-sm" style="width: 90px;"><i class="fa-solid fa-plus">   </i>   Add  </button> *@
 
             </div>
 
 
 
 
+            <!-- List of Items  -->
+
+
+            <hr>
+
+            <h5> List of Order Items</h5>
+
+
+            <table id="productTable" class="table table-sm">
+
+                <thead>
+
+                    <tr>
+
+                        <th hidden> Item Code </th>
+                        <th hidden> Item Trace </th>
+
+                        <th> Item Name </th>
+                        <th> Qty </th>
+                        <th> Rate </th>
+                        <th> Discount</th>
+                        <th> Amount </th>
+                        <th> </th>
+                    </tr>
+
+                </thead>
+
+                <tbody id="myTbody_02">
+
+                    <!-- AJAX will fill -->
+
+
+                </tbody>
+
+                <tfoot>
+                    <tr>
+                        <th>Totals:</th>
+                        <th id="totalQty">0</th>
+                        <th> </th>
+                        <th id="totalDis">0.00</th>
+                        <th id="totalAmount">0.00</th>
+
+                    </tr>
+
+                    <tr>
+                        <td colspan="5">
+                        </td>
+
+
+                    </tr>
+
+                    <tr>
+
+                        <td>
+                        </td>
+
+
+                        <td> <input hidden type="number" value="-1" name="myRowIndex" id="myRowIndex" class="form-control form-control-sm"> </td>
+
+
+                        <td colspan="1" align="right">
+                            @*  Gross Discount: *@
+                        </td>
+
+                        <td>
+                            <input hidden type="number" value="@myGrossDis" name="myGDis" id="myGDis" class="form-control form-control-sm">
+                        </td>
+
+                        <td>
+                            <input hidden disabled style="background-color: lightgray;" readonly type="number" value="0" name="myNet" id="myNet" class="form-control form-control-sm">
+                        </td>
+
+                    </tr>
+                </tfoot>
+            </table>
+
+
+        </div>
+
+        <!-- ************************** -->
+        <!-- DIV-03 For PDC  -->
+        <!-- ************************** -->
+
+        <div class="tab-pane fade" id="PDC" role="tabpanel" aria-labelledby="PDC-tab">
+            @* This is the content for the PDC tab. *@
+           @*  <h5> PDC Details</h5> *@
+            <!-- Your PDC components go here -->
+            <div class="col-12">
+                <label class="form-label">Payment Mode:</label>
+                <select name="PayMode" id="PayMode" class="form-select form-select-sm">
+
+                    <option value="">-- Select Payment Mode --</option>
+                    <option value="Dealer Price"> PDC </option>
+                    <option value="MRP"> COD </option>
+                    <option value="MRP"> Credit </option>
+                    <option value="MRP"> Advance </option>
+                    <option value="MRP"> Cash </option>
+
+                </select>
+            </div>
+
+             <div class="col-12">
+                    <label class="form-label">Payment Date:</label>
+                    <input type="Date" name="pdcDate" id="pdcDate" value="@dateNow" class="form-control form-control-sm" required>
+                </div>
+
+                <div class="col-12">
+
+                    <label class="form-label">Payment Amount:</label>
+                    <input id="payAmount" name="payAmount" type="number" placeholder="Enter payment amount..."
+                           class="form-control form-control-sm" maxlength="200" asp-for="mySOVoucherDetails[0].RemarksDC">
+
+
+                </div>
+
+                <div class="col-12">
+
+                    <label class="form-label">Remarks:</label>
+                    <input id="RemarksDC" name="RemarksDC" type="text" placeholder="Enter note..."
+                           class="form-control form-control-sm" maxlength="200" asp-for="mySOVoucherDetails[0].RemarksDC">
+
+                    <input hidden type="number" name="myTotal" id="myTotal" class="form-control form-control-sm">
+
+
+                </div>
+
+                <hr />
+
+
+                <div class="mb-3">
+
+                    <button type="button" class="btn btn-success btn-sm" onclick="return StoreSalesOrder2DB();"> Submit  </button>
+
+
+                </div>
+
+
+
+        </div>
+     
 
 
 
 
 
-     </div>
+</div>   <!-- Close Tab-Content Container -->
 
-  @*   </form> *@
+
+
+
+
+@*   </form> *@
 
 
 
@@ -1722,4 +1765,124 @@
         });
 
     });
+
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        var pdcTab = document.getElementById("PDC-tab");
+
+        pdcTab.addEventListener("show.bs.tab", function (event) {
+
+            var branchSelect = document.getElementById("br_id");
+            var productSelect = document.getElementById("Product");
+            var priceSelect = document.getElementById("PriceType");
+            var schemeSelect = document.getElementById("Scheme");
+
+            var areaSelect = document.getElementById("areaZone");
+
+            var controlAccSelect = document.getElementById("ControlAcc");
+
+            var customerSelect = document.getElementById("CustName");
+
+
+            var mobileInput = document.getElementById("CustContact");
+            var addressInput = document.getElementById("CustAddress");
+
+            var transportSelect = document.getElementById("Transport");
+
+
+                // Check Branch
+            if (branchSelect.value === "") {
+                alert("Please select a Branch before going to Sales Order tab.");
+                event.preventDefault();
+                branchSelect.focus();
+                return;
+            }
+
+                // Check Product
+            if (productSelect.value === "") {
+                alert("Please select a Product before going to Sales Order tab.");
+                event.preventDefault();
+                productSelect.focus();
+                return;
+            }
+
+                // Check PriceType
+            if (priceSelect.value === "") {
+                alert("Please select a Price Type before going to Sales Order tab.");
+                event.preventDefault();
+                priceSelect.focus();
+                return;
+            }
+
+
+                // Check Scheme
+            if (schemeSelect.value === "") {
+                alert("Please select a Scheme before going to Sales Order tab.");
+                event.preventDefault();
+                schemeSelect.focus();
+                return;
+            }
+
+                // Check Area
+            if (areaSelect.value === "") {
+                alert("Please select a Area Referance before going to Sales Order tab.");
+                event.preventDefault();
+                areaSelect.focus();
+                return;
+            }
+
+            // Check Control Account
+            if (controlAccSelect.value.trim() === "") {
+                alert("Please select a Control A/C before going to Sales Order tab.");
+                event.preventDefault();
+                controlAccSelect.focus();
+                return;
+            }
+
+
+            // Check Customer
+            if (customerSelect.value === "") {
+                alert("Please select a Customer Name before going to Sales Order tab.");
+                event.preventDefault();
+                customerSelect.focus();
+                return;
+            }
+
+
+
+            // Check Mobile
+            if (mobileInput.value.trim() === "") {
+                alert("Please enter Mobile number before going to Sales Order tab.");
+                event.preventDefault();
+                mobileInput.focus();
+                return;
+            }
+
+
+            // Check Address
+            if (addressInput.value.trim() === "") {
+                alert("Please enter Customer Address before going to Sales Order tab.");
+                event.preventDefault();
+                addressInput.focus();
+                return;
+            }
+
+
+            // Check Transport
+            if (transportSelect.value === "") {
+                alert("Please select a Transport Name before going to Sales Order tab.");
+                event.preventDefault();
+                transportSelect.focus();
+                return;
+            }
+
+
+        });
+
+    });
+
+
+
+
 </script>
