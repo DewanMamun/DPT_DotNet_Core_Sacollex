@@ -620,6 +620,15 @@ namespace WebHAPSAcc01.Models
 
         public decimal GrossDiscount { get; set; }
 
+        [MaxLength(50)]
+        public string? PayMode { get; set; }
+
+        [Column(TypeName = "datetime")]
+        public DateTime PayDate { get; set; }
+
+        [Column(TypeName = "float")]
+        public double PayAmount { get; set; } = 0d;
+
     }
 
 

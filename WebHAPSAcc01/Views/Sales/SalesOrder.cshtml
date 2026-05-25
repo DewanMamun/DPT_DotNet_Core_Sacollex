@@ -475,24 +475,24 @@
                 <select name="PayMode" id="PayMode" class="form-select form-select-sm">
 
                     <option value="">-- Select Payment Mode --</option>
-                    <option value="Dealer Price"> PDC </option>
-                    <option value="MRP"> COD </option>
-                    <option value="MRP"> Credit </option>
-                    <option value="MRP"> Advance </option>
-                    <option value="MRP"> Cash </option>
-
+                    <option value="PDC"> PDC </option>
+                    <option value="COD"> COD </option>
+                    <option value="Credit"> Credit </option>
+                    <option value="Advance"> Advance </option>
+                    <option value="Cash"> Cash </option>
+                    <option value="Adjustment"> Adjustment </option>
                 </select>
             </div>
 
              <div class="col-12">
                     <label class="form-label">Payment Date:</label>
-                    <input type="Date" name="pdcDate" id="pdcDate" value="@dateNow" class="form-control form-control-sm" required>
+                    <input type="Date" name="PayDate" id="PayDate" value="@dateNow" class="form-control form-control-sm" required>
                 </div>
 
                 <div class="col-12">
 
                     <label class="form-label">Payment Amount:</label>
-                    <input id="payAmount" name="payAmount" type="number" placeholder="Enter payment amount..."
+                    <input id="PayAmount" name="PayAmount" type="number" placeholder="Enter payment amount..."
                            class="form-control form-control-sm" maxlength="200" asp-for="mySOVoucherDetails[0].RemarksDC">
 
 
@@ -590,6 +590,33 @@
             return false; // prevent submission
         }
 
+         // 1. Get the actual HTML element
+        var paymentModeField = document.getElementById("PayMode");
+
+        // 2. Get the value from that element
+        var paymentModeValue = paymentModeField.value;
+
+        // 3. Check if the value is empty
+        if (paymentModeValue === "") {
+            alert("Please select a payment mode.");
+            paymentModeField.focus(); // Call focus on the ELEMENT, not the value
+            return false; // Prevent submission
+        }
+
+
+        // 1. Get the actual HTML element
+        var paymentAmountField = document.getElementById("PayAmount");
+
+        // 2. Get the value and convert it to an integer
+        var paymentAmountValue = parseInt(paymentAmountField.value, 10);
+
+        // 3. Check if the value is missing, 0, or negative
+        if (isNaN(paymentAmountValue) || paymentAmountValue <= 0) {
+            alert("Payment amount can not be empty or zero.");
+            paymentAmountField.focus(); // Call focus on the ELEMENT
+            return false; // Prevent submission
+        }
+
        
 
 
@@ -615,7 +642,10 @@
         const myCustAddress = document.getElementById("CustAddress").value;
 
         const myTransport = document.getElementById("Transport").value;
- 
+
+        const myPayMode = document.getElementById("PayMode").value;
+        const myPayDate = document.getElementById("PayDate").value;
+        const myPayAmount = document.getElementById("PayAmount").value;
 
         document.querySelectorAll("#myTbody_02 tr").forEach(row => {
             salesOrders.push({
@@ -632,6 +662,9 @@
                 ContactNo: myCustContact,
                 VechileNo: myTransport,
                 TotalAmount: total, // This total comes from var total = parseInt(document.getElementById("myTotal").value, 10);
+                PayMode: myPayMode,
+                PayDate: myPayDate,
+                PayAmount: myPayAmount,
 
                 // ✅ Differnt value for all rows from Table
                 itemCode: row.querySelector(".itemCode").value,
@@ -1790,6 +1823,15 @@
 
             var transportSelect = document.getElementById("Transport");
 
+            var transferAmt = document.getElementById("PayAmount");
+
+            // 1. Get the text content from the <th> element
+            var totalAmtText = document.getElementById("totalAmount").textContent;
+
+            // 2. Convert the text to a number for comparison
+            var totalAmtValue = parseFloat(totalAmtText) || 0;
+
+
 
                 // Check Branch
             if (branchSelect.value === "") {
@@ -1874,6 +1916,22 @@
                 alert("Please select a Transport Name before going to Sales Order tab.");
                 event.preventDefault();
                 transportSelect.focus();
+                return;
+            }
+
+
+            // Transfer total order amount to payment amount
+             transferAmt.value = totalAmtValue;
+
+            // Check Total Amount (If it is 0 or less, no order exists)
+            if (totalAmtValue <= 0) {
+
+                //console.log("Total Amount: " + totalAmtValue); // Debug log to check value
+
+                alert("No order found in sales order tab.");
+                
+                event.preventDefault();
+               
                 return;
             }
 

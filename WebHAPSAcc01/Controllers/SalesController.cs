@@ -954,10 +954,10 @@ namespace WebHAPSAcc01.Controllers
                     using (SqlCommand cmd = new SqlCommand(@"
                             INSERT INTO TBLSTC7000253755
                             (ComID, IssNo, BrID, VrSL, VrType, TDate, Ref, ItemCode,  ItemName, Qty, Rate, Discount, Amount,
-                             RemarksDO, RemarksApp, StatusDO, ActiveMode, StatusDC, RefDO, RemarksDC, CustID, SrID, GrossDiscount, Destination, ContactNo,VechileNo)
+                             RemarksDO, RemarksApp, StatusDO, ActiveMode, StatusDC, RefDO, RemarksDC, CustID, SrID, GrossDiscount, Destination, ContactNo,VechileNo, PayMode, PayDate, PayAmount)
                             VALUES
                             (@ComID, @IssNo, @BrID, @VrSL, @VrType, @TDate, @Ref, @ItemCode, @ItemName, @Qty, @Rate, @Discount, @Amount,
-                             @RemarksDO, @RemarksApp, @StatusDO, @ActiveMode, @StatusDC, @RefDO, @RemarksDC, @CustID, @SrID, @GrossDiscount, @Destination, @ContactNo, @VechileNo);
+                             @RemarksDO, @RemarksApp, @StatusDO, @ActiveMode, @StatusDC, @RefDO, @RemarksDC, @CustID, @SrID, @GrossDiscount, @Destination, @ContactNo, @VechileNo, @PayMode, @PayDate, @PayAmount);
                             ", conn))
                     {
                         cmd.Parameters.AddWithValue("@ComID", 1);
@@ -1002,6 +1002,10 @@ namespace WebHAPSAcc01.Controllers
 
                         cmd.Parameters.AddWithValue("@SrID", (object?)order.SrID ?? mySrId);
                         cmd.Parameters.AddWithValue("@GrossDiscount", (object?)order.GrossDiscount ?? 0);
+
+                        cmd.Parameters.AddWithValue("@PayMode", (object?)order.PayMode ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@PayDate", (object?)order.PayDate ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@PayAmount", (object?)order.PayAmount ?? 0);   
 
                         cmd.ExecuteNonQuery();
 
