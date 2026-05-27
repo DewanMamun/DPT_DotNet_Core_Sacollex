@@ -202,7 +202,14 @@
                             {
                                 @Model.mySalesPerson[0].SrName
                             }
-
+                             <br />
+                            Payment:
+                            @if (Model.myPayDetails != null && Model.myPayDetails.Count > 0)
+                            {
+                                @Model.myPayDetails[0].PayMode @:, dt: 
+                                @Model.myPayDetails[0].PayDate?.ToString("dd-MMM-yy")@:, Tk.
+                                @Model.myPayDetails[0].PayAmount?.ToString("#,##0.00")
+                            }
                             <br />
                         </strong>
                     </td>

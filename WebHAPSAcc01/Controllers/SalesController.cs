@@ -2592,6 +2592,7 @@ namespace WebHAPSAcc01.Controllers
             var myVch = GetSalesOrderStagesDetails(Ref);
             var mySORef = GetCustomerProduct(Ref);
             var mySPerson = GetSOSalesPerson(Ref);
+            var myPayment = GetSOPaymentDetails(Ref);
 
 
             RepOrderStatusPageModel VchDetails = new RepOrderStatusPageModel()
@@ -2599,7 +2600,8 @@ namespace WebHAPSAcc01.Controllers
                 myCompany = myCom,
                 mySalesOrderStages = myVch,
                 myCustomerProduct = mySORef,
-                mySalesPerson = mySPerson
+                mySalesPerson = mySPerson,
+                myPayDetails = myPayment
 
             };
 
@@ -2615,6 +2617,7 @@ namespace WebHAPSAcc01.Controllers
             var myVch = GetSalesOrderStagesDetails(Ref);
             var mySORef = GetCustomerProduct(Ref);
             var mySPerson = GetSOSalesPerson(Ref);
+            var myPayment = GetSOPaymentDetails(Ref);
 
 
             RepOrderStatusPageModel VchDetails = new RepOrderStatusPageModel()
@@ -2622,7 +2625,8 @@ namespace WebHAPSAcc01.Controllers
                 myCompany = myCom,
                 mySalesOrderStages = myVch,
                 myCustomerProduct = mySORef,
-                mySalesPerson = mySPerson
+                mySalesPerson = mySPerson,
+                myPayDetails = myPayment
 
             };
 
@@ -2637,14 +2641,15 @@ namespace WebHAPSAcc01.Controllers
             var myVch = GetSalesOrderStagesDetails(Ref);
             var mySORef = GetCustomerProduct(Ref);
             var mySPerson = GetSOSalesPerson(Ref);
-
+            var myPayment = GetSOPaymentDetails(Ref);
 
             RepOrderStatusPageModel VchDetails = new RepOrderStatusPageModel()
             {
                 myCompany = myCom,
                 mySalesOrderStages = myVch,
                 myCustomerProduct = mySORef,
-                mySalesPerson = mySPerson
+                mySalesPerson = mySPerson,
+                myPayDetails = myPayment
 
             };
 
@@ -2659,6 +2664,7 @@ namespace WebHAPSAcc01.Controllers
             var myVch = GetSalesOrderStagesDetails(Ref);
             var mySORef = GetCustomerProduct(Ref);
             var mySPerson = GetSOSalesPerson(Ref);
+            var myPayment = GetSOPaymentDetails(Ref);
 
 
             RepOrderStatusPageModel VchDetails = new RepOrderStatusPageModel()
@@ -2666,7 +2672,8 @@ namespace WebHAPSAcc01.Controllers
                 myCompany = myCom,
                 mySalesOrderStages = myVch,
                 myCustomerProduct = mySORef,
-                mySalesPerson = mySPerson
+                mySalesPerson = mySPerson,
+                myPayDetails = myPayment
 
             };
 
@@ -2681,16 +2688,18 @@ namespace WebHAPSAcc01.Controllers
 			var myVch = GetSalesOrderStagesDetails(Ref);
 			var mySORef = GetCustomerProduct(Ref);
 			var mySPerson = GetSOSalesPerson(Ref);
+            var myPayment = GetSOPaymentDetails(Ref);
 
 
-			RepOrderStatusPageModel VchDetails = new RepOrderStatusPageModel()
+            RepOrderStatusPageModel VchDetails = new RepOrderStatusPageModel()
 			{
 				myCompany = myCom,
 				mySalesOrderStages = myVch,
 				myCustomerProduct = mySORef,
-				mySalesPerson = mySPerson
+				mySalesPerson = mySPerson,
+                myPayDetails = myPayment
 
-			};
+            };
 
 
 			return View("RepOrderStatusApproval", VchDetails);
@@ -2790,9 +2799,6 @@ namespace WebHAPSAcc01.Controllers
                    
 
 
-
-
-
                     ListOfData.Add(MyData);
                 }
                 con.Close();
@@ -2851,6 +2857,53 @@ namespace WebHAPSAcc01.Controllers
         }
 
 
+        public List<PaymentDetail> GetSOPaymentDetails(string Ref)
+        {
+
+
+            List<PaymentDetail> ListOfData = new List<PaymentDetail>();
+
+
+            using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                SqlCommand cmd = new SqlCommand(@"SELECT     TOP (1) PayMode, PayDate, PayAmount
+                                                FROM         dbo.TBLSTC7000253755
+                                                WHERE     (Ref = @Ref)", con);
+
+
+                cmd.CommandType = CommandType.Text;
+                con.Open();
+
+                cmd.Parameters.AddWithValue("@Ref", Ref);
+
+
+                SqlDataReader rdr = cmd.ExecuteReader();
+
+                while (rdr.Read())
+                {
+
+                    PaymentDetail MyData = new PaymentDetail();
+
+
+                    // Safe conversion for PayAmount (Float to Double/Decimal)
+                    MyData.PayAmount = rdr["PayAmount"] != DBNull.Value ? Convert.ToDouble(rdr["PayAmount"]) : 0;
+
+                    // Safe conversion for Nullable PayDate
+                    MyData.PayDate = rdr["PayDate"] != DBNull.Value ? Convert.ToDateTime(rdr["PayDate"]) : null;
+
+                    // Safe conversion for Nullable PayMode
+                    MyData.PayMode = rdr["PayMode"] != DBNull.Value ? rdr["PayMode"].ToString() : null;
+
+
+                    ListOfData.Add(MyData);
+                }
+                con.Close();
+
+            }
+
+            return ListOfData;
+
+        }
 
 
 

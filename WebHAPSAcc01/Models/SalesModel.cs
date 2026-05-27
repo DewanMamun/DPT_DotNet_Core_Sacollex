@@ -41,7 +41,17 @@ namespace WebHAPSAcc01.Models
         public List<CustomerProductModel> myCustomerProduct { get; set; }
 
         public List<SalesPersonModel> mySalesPerson { get; set; }
+        public List<PaymentDetail> myPayDetails { get; set; }
 
+    }
+    public class PaymentDetail
+    {
+        [StringLength(50)]
+        public string? PayMode { get; set; }
+
+        public DateTime? PayDate { get; set; }
+
+        public double? PayAmount { get; set; } = 0;
     }
 
     public class CustomerProductModel
