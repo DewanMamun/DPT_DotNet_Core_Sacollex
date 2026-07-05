@@ -2185,7 +2185,7 @@ namespace WebHAPSAcc01.Controllers
             {
                 query = @"SELECT     dbo.TBLSTC700UNDTLS.ComID, dbo.TBLSTC700UNDTLS.BrID, dbo.TBLACC110050250.BrName, dbo.TBLSTC700UNDTLS.VrType, MAX(dbo.TBLSTC700UNDTLS.VrSL) AS Expr1, 
                       dbo.TBLSTC700UNDTLS.TDate, dbo.TBLSTC700UNDTLS.Ref, dbo.TBLSTC700UNDTLS.ItemCode, dbo.TBLSTC700UNDTLS.ItemName, SUM(dbo.TBLSTC700UNDTLS.Qty) AS Qty, 
-                      SUM(dbo.TBLSTC700UNDTLS.Rate) AS Rate, SUM(dbo.TBLSTC700UNDTLS.Discount) AS Discount, SUM(dbo.TBLSTC700UNDTLS.Amount) AS Amount, SUM(dbo.TBLSTC700UNDTLS.SDPer) 
+                      AVG(dbo.TBLSTC700UNDTLS.Rate) AS Rate, AVG(dbo.TBLSTC700UNDTLS.Discount) AS Discount, SUM(dbo.TBLSTC700UNDTLS.Amount) AS Amount, SUM(dbo.TBLSTC700UNDTLS.SDPer) 
                       AS SDPer, SUM(dbo.TBLSTC700UNDTLS.SD) AS SD, MAX(dbo.TBLSTC700UNDTLS.VATPer) AS VATPer, SUM(dbo.TBLSTC700UNDTLS.VAT) AS VAT, SUM(dbo.TBLSTC700UNDTLS.GrossDiscount) 
                       AS GrossDiscount, SUM(dbo.TBLSTC700UNDTLS.AIT) AS AIT, dbo.TBLSTC700UNDTLS.CustID, dbo.TBLSTCBUYDETLS7.BusinessName, dbo.TBLSTCBUYDETLS7.PropietorName, 
                       dbo.TBLSTCBUYDETLS7.CustBIN, dbo.TBLSTCBUYDETLS7.CustAddress, dbo.TBLSTCBUYDETLS7.CustContact, dbo.TBLSTCBUYDETLS7.VATReg, dbo.TBLSTC7000207990.Unit, 
