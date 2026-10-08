@@ -5279,6 +5279,91 @@ namespace WebHAPSAcc01.Controllers
         }
 
 
+        // Store your connection string securely, ideally retrieved via IConfiguration
+        private readonly string _uploadFolder = @"E:\HAPSUploads";
+
+        [HttpPost]
+        public IActionResult DeleteTourExpenses(string refId)
+        {
+            if (string.IsNullOrEmpty(refId))
+            {
+                return Json(new { success = false, message = "Invalid reference ID provided." });
+            }
+
+            List<string> imageNames = new List<string>();
+
+            try
+            {
+                // Step 1: Retrieve all image names matching the Ref from SQL Server 2005
+                using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+                {
+                    string selectQuery = "SELECT ImgName FROM TBLTOUREXPENSES WHERE Ref = @Ref";
+
+                    using (SqlCommand cmd = new SqlCommand(selectQuery, conn))
+                    {
+                        cmd.Parameters.AddWithValue("@Ref", refId);
+                        conn.Open();
+
+                        using (SqlDataReader reader = cmd.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                if (reader["ImgName"] != DBNull.Value)
+                                {
+                                    imageNames.Add(reader["ImgName"].ToString());
+                                }
+                            }
+                        }
+                    }
+
+                    // Step 2: Loop and delete the physical image files from E:\HAPSUploads
+                    foreach (string imgName in imageNames)
+                    {
+                        if (!string.IsNullOrWhiteSpace(imgName))
+                        {
+                            string fullPath = Path.Combine(_uploadFolder, imgName);
+
+                            // Check if file exists on disk before attempting deletion
+                            if (System.IO.File.Exists(fullPath))
+                            {
+                                System.IO.File.Delete(fullPath);
+                            }
+                        }
+                    }
+
+
+
+                    // Step 3: Delete all records matching the Ref from TBLTOURVHSTAGE
+                    string deleteQueryApp = "DELETE FROM TBLTOURVHSTAGE WHERE Ref = @Ref";
+
+                    using (SqlCommand deleteCmd = new SqlCommand(deleteQueryApp, conn))
+                    {
+                        deleteCmd.Parameters.AddWithValue("@Ref", refId);
+                        deleteCmd.ExecuteNonQuery();
+                    }
+
+
+
+                    // Step 4: Delete all records matching the Ref from TBLTOUREXPENSES
+                    string deleteQuery = "DELETE FROM TBLTOUREXPENSES WHERE Ref = @Ref";
+
+                    using (SqlCommand deleteCmd = new SqlCommand(deleteQuery, conn))
+                    {
+                        deleteCmd.Parameters.AddWithValue("@Ref", refId);
+                        int rowsAffected = deleteCmd.ExecuteNonQuery();
+
+                        return Json(new { success = true, message = $"{rowsAffected} records and associated images deleted successfully." });
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // Log the exception details here for production troubleshooting
+                return Json(new { success = false, message = "An error occurred: " + ex.Message });
+            }
+        }
+
+
         //***************************************************//
         //******* 11- Sales Report Filter ********//
         //***************************************************//
@@ -7021,7 +7106,7 @@ namespace WebHAPSAcc01.Controllers
                 {
                     SqlCommand cmd = new SqlCommand(@"SELECT     Ref, TDate, TourPerson, Originator, IssNo, Amount
                                                     FROM         dbo.Query_Tour_Expenses_Status AS t
-                                                    WHERE     (IssNo =
+                                                    WHERE    (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) AND (IssNo =
                                                                               (SELECT     MAX(IssNo) AS Expr1
                                                                                 FROM          dbo.Query_Tour_Expenses_Status AS Query_Tour_Expenses_Status_1
                                                                                 WHERE      (Ref = t.Ref)))", con);

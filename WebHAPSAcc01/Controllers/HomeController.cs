@@ -135,11 +135,40 @@ namespace WebHAPSAcc01.Controllers
         }
 
 
+
+
+        [HttpGet("Home/ApprovalTemplate")]
+        public IActionResult ApprovalTemplate()
+        {
+            //**** This code is for session user name carry ****
+            var username = HttpContext.Session.GetString("Username");
+            if (string.IsNullOrEmpty(username))
+            {
+                return RedirectToAction("Login"); // Redirect if not logged in
+            }
+
+            ViewBag.User = username;
+
+
+
+            //ViewData["Msg"] = string.Format(AccVchlList.myRefFieldColl);
+
+            return View("ApprovalTemplate");
+
+
+        }
+
+
+
         public IActionResult Logout()
         {
             HttpContext.Session.Clear();
             return RedirectToAction("Login");
         }
+
+
+
+
 
 
     }

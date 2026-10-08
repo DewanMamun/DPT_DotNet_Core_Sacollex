@@ -1,0 +1,518 @@
+﻿@model WebHAPSAcc01.Models.MultipleBranchViewModel
+
+
+
+
+@{
+    ViewData["Title"] = "Document Management";
+}
+
+
+
+<div class="container mt-4">
+
+    <h3>Approval Template</h3>
+
+    <!-- Top Area: Document Type Combobox -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-4 col-lg-4">
+                    <label for="documentType" class="form-label fw-bold text-secondary">Document Type</label>
+                    <select class="form-select form-select" id="documentType" name="SelectedDocumentType" >
+                        <option value="" selected disabled>-- Select Document Type --</option>
+                        <option value="Invoice">Tour Expenses</option>
+                       @*  <option value="Contract">Contract</option>
+                        <option value="Report">Report</option> *@
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs Container Area -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-light">
+            <!-- Navigation Tabs Navigation Links -->
+            <ul class="nav nav-tabs card-header-tabs" id="documentTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active fw-semibold" id="stage-tab" data-bs-toggle="tab" data-bs-target="#stage-content" type="button" role="tab" aria-controls="stage-content" aria-selected="true" disabled>
+                        Stage
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link fw-semibold" id="group-tab" data-bs-toggle="tab" data-bs-target="#group-content" type="button" role="tab" aria-controls="group-content" aria-selected="false" disabled>
+                        Group
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link fw-semibold" id="Originator-tab" data-bs-toggle="tab" data-bs-target="#Originator-content" type="button" role="tab" aria-controls="Originator-content" aria-selected="false" disabled>
+                        Originator
+                    </button>
+                </li>
+            </ul>
+        </div>
+        
+        <!-- Navigation Tabs Content Panels -->
+        <div class="card-body">
+            <div class="tab-content" id="documentTabsContent">
+                
+            
+                <!-- 1. Stage Tab Content -->
+                <div class="tab-pane fade show active p-3" id="stage-content" role="tabpanel" aria-labelledby="stage-tab">
+                    
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                       @*  <h5 class="card-title text-primary mb-0">Stage Configuration</h5> *@
+                    </div>
+                
+
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover align-middle" id="stagesTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col" style="width: 20%;">Stages</th>
+                                    <th scope="col" style="width: 60%;">Stage Name</th>
+                                    <th scope="col" class="text-center" style="width: 20%;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="fw-bold text-secondary">Stage01</td>
+                                    <td>
+                                        <input type="text" class="form-control stage-input" value="" placeholder="Enter stage name..." disabled />
+                                    </td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn btn-sm btn-outline-primary edit-btn" onclick="toggleEdit(this)">
+                                            Edit
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold text-secondary">Stage02</td>
+                                    <td>
+                                        <input type="text" class="form-control stage-input" value="" placeholder="Enter stage name..." disabled />
+                                    </td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn btn-sm btn-outline-primary edit-btn" onclick="toggleEdit(this)">
+                                            Edit
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold text-secondary">Stage03</td>
+                                    <td>
+                                        <input type="text" class="form-control stage-input" value="" placeholder="Enter stage name..." disabled />
+                                    </td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn btn-sm btn-outline-primary edit-btn" onclick="toggleEdit(this)">
+                                            Edit
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold text-secondary">Stage04</td>
+                                    <td>
+                                        <input type="text" class="form-control stage-input" value="" placeholder="Enter stage name..." disabled />
+                                    </td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn btn-sm btn-outline-primary edit-btn" onclick="toggleEdit(this)">
+                                            Edit
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold text-secondary">Stage05</td>
+                                    <td>
+                                        <input type="text" class="form-control stage-input" value="" placeholder="Enter stage name..." disabled />
+                                    </td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn btn-sm btn-outline-primary edit-btn" onclick="toggleEdit(this)">
+                                            Edit
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+  
+                <!-- 2. Group Tab Content -->
+                <div class="tab-pane fade p-3" id="group-content" role="tabpanel" aria-labelledby="group-tab">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                       @*  <h5 class="card-title text-primary mb-0">Group Configuration</h5> *@
+                        <button type="button" class="btn btn-primary btn-sm" onclick="addNewRowToTable()">
+                            + Add Row
+                        </button>
+                    </div>
+
+                    @*  <div class="d-flex justify-content-end mb-3">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="addNewRowToTable()">
+                            + Add Row
+                        </button>
+                    </div> *@
+
+                    <!-- Group Data Table -->
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover align-middle" id="groupTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col" style="width: 30%;">User Name</th>
+                                    <th scope="col" style="width: 30%;">Group</th>
+                                    <th scope="col" style="width: 20%;">Stages</th>
+                                    <th scope="col" class="text-center" style="width: 20%;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Sample Saved Row -->
+                                <tr>
+                                    <td>
+                                        <select class="form-select user-select" disabled>
+                                            <option value="" disabled>-- Select User --</option>
+                                            <option value="Ahmed" selected>Ahmed</option>
+                                            <option value="Rahman">Rahman</option>
+                                            <option value="Khan">Khan</option>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control group-input" value="NSM" placeholder="Enter group..." disabled />
+                                    </td>
+                                    <td>
+                                        <select class="form-select stage-select" disabled>
+                                            <option value="" disabled>-- Select Stage --</option>
+                                            <option value="Stage01" selected>Stage01</option>
+                                            <option value="Stage02">Stage02</option>
+                                            <option value="Stage03">Stage03</option>
+                                            <option value="Stage04">Stage04</option>
+                                            <option value="Stage05">Stage05</option>
+                                        </select>
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <button type="button" class="btn btn-outline-primary" onclick="toggleGroupEdit(this)">Edit</button>
+                                            <button type="button" class="btn btn-outline-danger" onclick="deleteGroupRow(this)">Delete</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+               
+                <!-- 3. Originator Tab Content -->
+                <div class="tab-pane fade p-3" id="Originator-content" role="tabpanel" aria-labelledby="Originator-tab">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                       @*  <h5 class="card-title text-primary mb-0">Originator Configuration</h5> *@
+                        <button type="button" class="btn btn-primary btn-sm" onclick="addOriginatorRow()">
+                            + Add Row
+                        </button>
+                    </div>
+
+                    <!-- Originator Data Table -->
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover align-middle text-nowrap" id="originatorTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col" style="min-width: 160px;">User Name</th>
+                                    <th scope="col" style="min-width: 130px;">Stage01</th>
+                                    <th scope="col" style="min-width: 130px;">Stage02</th>
+                                    <th scope="col" style="min-width: 130px;">Stage03</th>
+                                    <th scope="col" style="min-width: 130px;">Stage04</th>
+                                    <th scope="col" style="min-width: 130px;">Stage05</th>
+                                    <th scope="col" class="text-center" style="min-width: 130px;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Sample Row -->
+                                <tr>
+                                    <td>
+                                        <select class="form-select orig-select" disabled>
+                                            <option value="" disabled>-- Select User --</option>
+                                            <option value="Ahmed" selected>Ahmed</option>
+                                            <option value="Rahman">Rahman</option>
+                                            <option value="Khan">Khan</option>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <select class="form-select orig-select" disabled>
+                                            <option value="None">None</option>
+                                            <option value="Approver 1" selected>Approver 1</option>
+                                            <option value="Approver 2">Approver 2</option>
+                                            <option value="Reviewer">Reviewer</option>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <select class="form-select orig-select" disabled>
+                                            <option value="None" selected>None</option>
+                                            <option value="Approver 1">Approver 1</option>
+                                            <option value="Approver 2">Approver 2</option>
+                                            <option value="Reviewer">Reviewer</option>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <select class="form-select orig-select" disabled>
+                                            <option value="None" selected>None</option>
+                                            <option value="Approver 1">Approver 1</option>
+                                            <option value="Approver 2">Approver 2</option>
+                                            <option value="Reviewer">Reviewer</option>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <select class="form-select orig-select" disabled>
+                                            <option value="None" selected>None</option>
+                                            <option value="Approver 1">Approver 1</option>
+                                            <option value="Approver 2">Approver 2</option>
+                                            <option value="Reviewer">Reviewer</option>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <select class="form-select orig-select" disabled>
+                                            <option value="None" selected>None</option>
+                                            <option value="Approver 1">Approver 1</option>
+                                            <option value="Approver 2">Approver 2</option>
+                                            <option value="Reviewer">Reviewer</option>
+                                        </select>
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <button type="button" class="btn btn-outline-primary" onclick="toggleOriginatorEdit(this)">Edit</button>
+                                            <button type="button" class="btn btn-outline-danger" onclick="deleteOriginatorRow(this)">Delete</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+
+
+                
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script>
+    function toggleEdit(button) {
+        // Find the row containing the clicked button
+        const row = button.closest('tr');
+        // Find the input field within that row
+        const input = row.querySelector('.stage-input');
+
+        if (input.disabled) {
+            // Enable input and change button state to Save
+            input.disabled = false;
+            input.focus();
+            button.textContent = 'Save';
+            button.classList.remove('btn-outline-primary');
+            button.classList.add('btn-success');
+        } else {
+            // Lock input and change button state back to Edit
+            input.disabled = true;
+            button.textContent = 'Edit';
+            button.classList.remove('btn-success');
+            button.classList.add('btn-outline-primary');
+
+            // Optional: Trigger AJAX save or form update here if needed
+        }
+    }
+</script>
+
+<script>
+    // Append a new editable row directly inside the table
+    function addNewRowToTable() {
+        const tbody = document.querySelectorAll('#groupTable tbody')[0];
+        const newRowHTML = `
+            <tr>
+                <td>
+                    <select class="form-select user-select">
+                        <option value="" selected disabled>-- Select User --</option>
+                        <option value="Ahmed">Ahmed</option>
+                        <option value="Rahman">Rahman</option>
+                        <option value="Khan">Khan</option>
+                    </select>
+                </td>
+                <td>
+                    <input type="text" class="form-control group-input" placeholder="Enter group..." />
+                </td>
+                <td>
+                    <select class="form-select stage-select">
+                        <option value="" selected disabled>-- Select Stage --</option>
+                        <option value="Stage01">Stage01</option>
+                        <option value="Stage02">Stage02</option>
+                        <option value="Stage03">Stage03</option>
+                        <option value="Stage04">Stage04</option>
+                        <option value="Stage05">Stage05</option>
+                    </select>
+                </td>
+                <td class="text-center">
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-success" onclick="toggleGroupEdit(this)">Save</button>
+                        <button type="button" class="btn btn-outline-danger" onclick="deleteGroupRow(this)">Delete</button>
+                    </div>
+                </td>
+            </tr>
+        `;
+
+        tbody.insertAdjacentHTML('beforeend', newRowHTML);
+    }
+
+    // Toggle between Save and Edit states
+    function toggleGroupEdit(button) {
+        const row = button.closest('tr');
+        const userSelect = row.querySelector('.user-select');
+        const groupInput = row.querySelector('.group-input');
+        const stageSelect = row.querySelector('.stage-select');
+
+        const isCurrentlyDisabled = groupInput.disabled;
+
+        if (!isCurrentlyDisabled) {
+            // Simple validation check before saving
+            if (!userSelect.value || !groupInput.value.trim() || !stageSelect.value) {
+                alert("Please complete all fields before saving.");
+                return;
+            }
+
+            // Lock fields and update button state to Edit
+            userSelect.disabled = true;
+            groupInput.disabled = true;
+            stageSelect.disabled = true;
+
+            button.textContent = 'Edit';
+            button.classList.remove('btn-success');
+            button.classList.add('btn-outline-primary');
+        } else {
+            // Unlock fields and update button state to Save
+            userSelect.disabled = false;
+            groupInput.disabled = false;
+            stageSelect.disabled = false;
+
+            button.textContent = 'Save';
+            button.classList.remove('btn-outline-primary');
+            button.classList.add('btn-success');
+        }
+    }
+
+    // Remove row from table
+    function deleteGroupRow(button) {
+        const row = button.closest('tr');
+        row.remove();
+    }
+
+</script>
+
+<script>
+                    // Function to generate standard option list for Stage dropdowns
+    function getStageOptions() {
+        return `
+            <option value="None" selected>None</option>
+            <option value="Approver 1">Approver 1</option>
+            <option value="Approver 2">Approver 2</option>
+            <option value="Reviewer">Reviewer</option>
+        `;
+    }
+
+    // Append a new editable row to the Originator table
+    function addOriginatorRow() {
+        const tbody = document.querySelectorAll('#originatorTable tbody')[0];
+        const stageOpts = getStageOptions();
+
+        const newRowHTML = `
+            <tr>
+                <td>
+                    <select class="form-select orig-select">
+                        <option value="" selected disabled>-- Select User --</option>
+                        <option value="Ahmed">Ahmed</option>
+                        <option value="Rahman">Rahman</option>
+                        <option value="Khan">Khan</option>
+                    </select>
+                </td>
+                <td><select class="form-select orig-select">${stageOpts}</select></td>
+                <td><select class="form-select orig-select">${stageOpts}</select></td>
+                <td><select class="form-select orig-select">${stageOpts}</select></td>
+                <td><select class="form-select orig-select">${stageOpts}</select></td>
+                <td><select class="form-select orig-select">${stageOpts}</select></td>
+                <td class="text-center">
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-success" onclick="toggleOriginatorEdit(this)">Save</button>
+                        <button type="button" class="btn btn-outline-danger" onclick="deleteOriginatorRow(this)">Delete</button>
+                    </div>
+                </td>
+            </tr>
+        `;
+
+        tbody.insertAdjacentHTML('beforeend', newRowHTML);
+    }
+
+    // Toggle Save/Edit mode for a row
+    function toggleOriginatorEdit(button) {
+        const row = button.closest('tr');
+        const selects = row.querySelectorAll('.orig-select');
+        const userSelect = selects[0];
+
+        const isCurrentlyDisabled = userSelect.disabled;
+
+        if (!isCurrentlyDisabled) {
+            // Basic validation for user selection
+            if (!userSelect.value) {
+                alert("Please select a User Name before saving.");
+                return;
+            }
+
+            // Disable all selects in this row
+            selects.forEach(select => select.disabled = true);
+
+            button.textContent = 'Edit';
+            button.classList.remove('btn-success');
+            button.classList.add('btn-outline-primary');
+        } else {
+            // Enable all selects in this row
+            selects.forEach(select => select.disabled = false);
+
+            button.textContent = 'Save';
+            button.classList.remove('btn-outline-primary');
+            button.classList.add('btn-success');
+        }
+    }
+
+    // Delete row from table
+    function deleteOriginatorRow(button) {
+        const row = button.closest('tr');
+        row.remove();
+    }
+
+
+</script>
+
+
+<script>
+
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const documentTypeSelect = document.getElementById("documentType");
+        const tabButtons = document.querySelectorAll("#documentTabs button");
+
+        function toggleTabsState() {
+            const isSelected = documentTypeSelect.value !== "";
+
+            tabButtons.forEach(button => {
+                if (isSelected) {
+                    button.removeAttribute("disabled");
+                } else {
+                    button.setAttribute("disabled", "disabled");
+                }
+            });
+        }
+
+        // Run on initial page load (in case a value was pre-selected)
+        toggleTabsState();
+
+        // Listen for changes on Document Type combobox
+        documentTypeSelect.addEventListener("change", toggleTabsState);
+    });
+
+
+</script>

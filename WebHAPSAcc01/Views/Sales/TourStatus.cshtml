@@ -215,7 +215,7 @@
 }
 
 
-
+@* 
 <script>
 
 	$(document).on("click", "#deleteBtn", function () {
@@ -248,7 +248,7 @@
 		}
 	});
 
-</script>
+</script> *@
 
 
 <script>
@@ -406,6 +406,48 @@
 			}
 		}
 	}
+
+
+
+
+	$(document).on("click", "#deleteBtn", function (e) {
+		e.preventDefault();
+
+		// Assume your delete button has a data-ref attribute: data-ref="Ahmed-2026-10-001"
+
+		let selected = document.querySelector('input[name="Ref"]:checked');
+		if (!selected) {
+			alert("Please select a record before deleting.");
+			return; // stop execution
+		}
+
+		var parts = selected.value.split("|");
+		var referenceId = parts[0];
+		//var referenceId = $(this).data("ref");
+
+		if (confirm("Are you sure you want to delete this tour expense?")) {
+			$.ajax({
+				url: '/Sales/DeleteTourExpenses',
+				type: 'POST',
+				data: { refId: referenceId },
+				success: function (response) {
+					if (response.success) {
+						alert(response.message);
+						location.reload(); // Reload page to update the UI
+					} else {
+						alert("Error: " + response.message);
+					}
+				},
+				error: function () {
+					alert("An unexpected error occurred while processing your request.");
+				}
+			});
+		}
+	});
+
+
+
+
 
 
 </script>
