@@ -1,11 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Http; // Needed for session
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using System.Data;
 using System.Diagnostics;
 using WebHAPSAcc01.Models;
-using Microsoft.AspNetCore.Http; // Needed for session
+using WebSacollex.Models;
 
 namespace WebHAPSAcc01.Controllers
 {
@@ -157,6 +158,91 @@ namespace WebHAPSAcc01.Controllers
 
 
         }
+
+
+        [HttpPost]
+        public IActionResult SaveApprovalStages([FromBody] List<SaveApprovalStageDto> model)
+        {
+            if (model == null || !model.Any())
+                return BadRequest("No items received.");
+
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                conn.Open();
+
+                // SQL Upsert Logic: Updates StageName if (DocumentType + Stages) match, otherwise Inserts a new row.
+                string query = @"
+                            IF EXISTS (SELECT 1 FROM comDocumentStage WHERE DocumentType = @DocumentType AND Stages = @Stages)
+                                BEGIN
+                                    UPDATE comDocumentStage
+                                    SET StageName = @StageName
+                                    WHERE DocumentType = @DocumentType AND Stages = @Stages
+                                END
+                            ELSE
+                                BEGIN
+                                    INSERT INTO comDocumentStage (DocumentType, Stages, StageName)
+                                    VALUES (@DocumentType, @Stages, @StageName)
+                                END";
+
+                using (SqlCommand cmd = new SqlCommand(query, conn))
+                {
+                    foreach (var item in model)
+                    {
+                        cmd.Parameters.Clear();
+                        cmd.Parameters.Add("@DocumentType", SqlDbType.NChar).Value = (object)item.DocumentType ?? DBNull.Value;
+                        cmd.Parameters.Add("@Stages", SqlDbType.NChar).Value = (object)item.Stages ?? DBNull.Value;
+                        cmd.Parameters.Add("@StageName", SqlDbType.NChar).Value = (object)item.StageName ?? DBNull.Value;
+
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+            }
+
+            return Ok(new { success = true, message = "Saved/Updated successfully!" });
+        }
+
+        [HttpGet]
+        public IActionResult GetApprovalStages(string documentType)
+        {
+            if (string.IsNullOrWhiteSpace(documentType))
+            {
+                return BadRequest("Document type is required.");
+            }
+
+            var stagesList = new List<SaveApprovalStageDto>();
+
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                conn.Open();
+
+                // Replaced TRIM() with RTRIM(LTRIM()) for compatibility with SQL Server 2016 and earlier
+                string query = @"SELECT DocumentType, Stages, StageName 
+                        FROM comDocumentStage 
+                        WHERE RTRIM(LTRIM(DocumentType)) = RTRIM(LTRIM(@DocumentType))";
+
+                using (SqlCommand cmd = new SqlCommand(query, conn))
+                {
+                    cmd.Parameters.Add("@DocumentType", SqlDbType.NChar).Value = documentType.Trim();
+
+                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            stagesList.Add(new SaveApprovalStageDto
+                            {
+                                DocumentType = reader["DocumentType"]?.ToString()?.Trim(),
+                                Stages = reader["Stages"]?.ToString()?.Trim(),
+                                StageName = reader["StageName"]?.ToString()?.Trim()
+                            });
+                        }
+                    }
+                }
+            }
+
+            return Ok(stagesList);
+        }
+
+
 
 
 

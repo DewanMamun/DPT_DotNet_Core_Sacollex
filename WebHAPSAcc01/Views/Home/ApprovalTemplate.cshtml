@@ -21,7 +21,7 @@
                     <label for="documentType" class="form-label fw-bold text-secondary">Document Type</label>
                     <select class="form-select form-select" id="documentType" name="SelectedDocumentType" >
                         <option value="" selected disabled>-- Select Document Type --</option>
-                        <option value="Invoice">Tour Expenses</option>
+                        <option value="Tour Expenses">Tour Expenses</option>
                        @*  <option value="Contract">Contract</option>
                         <option value="Report">Report</option> *@
                     </select>
@@ -76,7 +76,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr>
+                                <tr data-stages="Stage01">
                                     <td class="fw-bold text-secondary">Stage01</td>
                                     <td>
                                         <input type="text" class="form-control stage-input" value="" placeholder="Enter stage name..." disabled />
@@ -87,7 +87,7 @@
                                         </button>
                                     </td>
                                 </tr>
-                                <tr>
+                                <tr data-stages="Stage02">
                                     <td class="fw-bold text-secondary">Stage02</td>
                                     <td>
                                         <input type="text" class="form-control stage-input" value="" placeholder="Enter stage name..." disabled />
@@ -98,7 +98,7 @@
                                         </button>
                                     </td>
                                 </tr>
-                                <tr>
+                                <tr data-stages="Stage03">
                                     <td class="fw-bold text-secondary">Stage03</td>
                                     <td>
                                         <input type="text" class="form-control stage-input" value="" placeholder="Enter stage name..." disabled />
@@ -109,7 +109,7 @@
                                         </button>
                                     </td>
                                 </tr>
-                                <tr>
+                                <tr data-stages="Stage04">
                                     <td class="fw-bold text-secondary">Stage04</td>
                                     <td>
                                         <input type="text" class="form-control stage-input" value="" placeholder="Enter stage name..." disabled />
@@ -120,7 +120,7 @@
                                         </button>
                                     </td>
                                 </tr>
-                                <tr>
+                                <tr data-stages="Stage05">
                                     <td class="fw-bold text-secondary">Stage05</td>
                                     <td>
                                         <input type="text" class="form-control stage-input" value="" placeholder="Enter stage name..." disabled />
@@ -296,29 +296,77 @@
 
 
 <script>
-    function toggleEdit(button) {
-        // Find the row containing the clicked button
+
+
+    async function toggleEdit(button) {
+        
         const row = button.closest('tr');
-        // Find the input field within that row
         const input = row.querySelector('.stage-input');
 
         if (input.disabled) {
-            // Enable input and change button state to Save
+            // Enable input
             input.disabled = false;
             input.focus();
             button.textContent = 'Save';
             button.classList.remove('btn-outline-primary');
             button.classList.add('btn-success');
         } else {
-            // Lock input and change button state back to Edit
-            input.disabled = true;
-            button.textContent = 'Edit';
-            button.classList.remove('btn-success');
-            button.classList.add('btn-outline-primary');
+            
+            // Extract values from row
+            const documentType = $("#documentType").val();
 
-            // Optional: Trigger AJAX save or form update here if needed
+            // Fallback checks to ensure 'stages' is retrieved correctly
+            const stages =
+                row.dataset.stages ||
+                row.dataset.stage ||
+                row.querySelector('.stage-id')?.value?.trim() ||
+                row.querySelector('.stage-id')?.textContent?.trim();
+
+            const stageName = input.value.trim();
+
+            // Validate values before sending
+            if (!stages) {
+                alert("Error: Could not retrieve 'stages' from the row.");
+                return;
+            }
+
+            button.disabled = true;
+
+            try {
+                // Note: Wrap the object inside an array [ ... ] to match List<SaveApprovalStageDto>
+                const payload = [{
+                    documentType: documentType,
+                    stages: stages,
+                    stageName: stageName
+                }];
+
+                const response = await fetch('/Home/SaveApprovalStages', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    alert("Saved successfully!");
+                    input.disabled = true;
+                    button.textContent = 'Edit';
+                    button.classList.remove('btn-success');
+                    button.classList.add('btn-outline-primary');
+                } else {
+                    const errorMsg = await response.text();
+                    alert(`Error ${response.status}: ${errorMsg || 'Failed to save.'}`);
+                }
+            } catch (error) {
+                console.error('Save error:', error);
+                alert('A network error occurred while saving.');
+            } finally {
+                button.disabled = false;
+            }
         }
     }
+
 </script>
 
 <script>
@@ -512,6 +560,55 @@
 
         // Listen for changes on Document Type combobox
         documentTypeSelect.addEventListener("change", toggleTabsState);
+    });
+
+
+</script>
+
+<script>
+
+     $(document).ready(function () {$('#documentType').on('change', function () {
+            
+            const selectedDocType = $(this).val();
+
+            if (!selectedDocType) return;
+
+            // 1. Reset/Clear all stage inputs and button states first
+            $('#stagesTable tbody tr').each(function () {
+                const input = $(this).find('.stage-input');
+                const button = $(this).find('.edit-btn');
+
+                input.val('').prop('disabled', true);
+                button.text('Edit')
+                      .removeClass('btn-success')
+                      .addClass('btn-outline-primary');
+            });
+
+            // 2. Fetch saved stages for the selected DocumentType
+            $.ajax({
+                url: '/Home/GetApprovalStages', // <-- Ensure Controller Name is correct
+                type: 'GET',
+                data: { documentType: selectedDocType.trim() },
+                success: function (data) {
+                    if (Array.isArray(data) && data.length > 0) {
+                        $('#stagesTable tbody tr').each(function () {
+                            const row = $(this);
+                            const stageId = row.data('stages') || row.find('td:first-child').text().trim();
+
+                            const match = data.find(item => item.stages && item.stages.trim() === stageId.trim());
+
+                            if (match) {
+                                row.find('.stage-input').val(match.stageName);
+                            }
+                        });
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error('XHR Response:', xhr.responseText);
+                    alert(`Error (${xhr.status}): ${xhr.responseText || error || 'Failed to fetch stage details.'}`);
+                }
+            });
+        });
     });
 
 
