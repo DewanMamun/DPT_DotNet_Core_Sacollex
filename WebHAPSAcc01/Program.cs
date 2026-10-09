@@ -18,6 +18,9 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddSession();
 
 
+builder.Services.AddRazorPages();
+
+
 // Add seession
 
 builder.Services.AddSession(options =>
@@ -57,6 +60,8 @@ app.MapDefaultControllerRoute(); // MVC
 app.UseSession();  // ✅ Add this before MapControllerRoute
 
 app.UseAuthorization();
+
+app.MapRazorPages();
 
 app.MapControllerRoute(
     name: "default",

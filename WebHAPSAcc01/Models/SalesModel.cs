@@ -819,8 +819,6 @@ namespace WebHAPSAcc01.Models
 
         public Customer Customer { get; set; }
 
-		public List<BranchListVocher> myBranchList { get; set; }
-
         public List<SalesDetails> myVoucherDetails_SI { get; set; }
 
         public string myReferance_SI { get; set; }
@@ -829,16 +827,12 @@ namespace WebHAPSAcc01.Models
 
         public List<Business> myBusiness { get; set; }
 
-        public List<AccMaster> myControlAcc { get; set; }
 
         public List<InvtMaster> myInvtItemList { get; set; }
 
         public InvtMaster InvtMaster { get; set; }
 
-        public List<AccMaster> mySalesAcc { get; set; }
-        public List<AccMaster> myDebitAcc{ get; set; }
-        public List<AccMaster> myDiscountAcc { get; set; }
-        public List<AccMaster> myVATAcc { get; set; }
+    
 
 		public List<Company> myCompany { get; set; }
 

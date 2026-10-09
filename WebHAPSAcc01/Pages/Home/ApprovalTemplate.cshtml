@@ -1,10 +1,12 @@
-﻿@model WebHAPSAcc01.Models.MultipleBranchViewModel
+﻿@page
+@model WebSacollex.Pages.Home.ApprovalTemplateModel
 
-
-
+@* Generates the hidden input field containing the anti-forgery token *@
+@Html.AntiForgeryToken()
 
 @{
-    ViewData["Title"] = "Document Management";
+    Layout = "_Layout"; // This code is for bootstrap 5.3.2 and Razor Pages in ASP.NET Core 8.0
+    ViewData["Title"] = "Approval Template";
 }
 
 
@@ -19,10 +21,10 @@
             <div class="row align-items-center">
                 <div class="col-md-4 col-lg-4">
                     <label for="documentType" class="form-label fw-bold text-secondary">Document Type</label>
-                    <select class="form-select form-select" id="documentType" name="SelectedDocumentType" >
+                    <select class="form-select form-select" id="documentType" name="SelectedDocumentType">
                         <option value="" selected disabled>-- Select Document Type --</option>
                         <option value="Tour Expenses">Tour Expenses</option>
-                       @*  <option value="Contract">Contract</option>
+                        @*  <option value="Contract">Contract</option>
                         <option value="Report">Report</option> *@
                     </select>
                 </div>
@@ -52,19 +54,19 @@
                 </li>
             </ul>
         </div>
-        
+
         <!-- Navigation Tabs Content Panels -->
         <div class="card-body">
             <div class="tab-content" id="documentTabsContent">
-                
-            
+
+
                 <!-- 1. Stage Tab Content -->
                 <div class="tab-pane fade show active p-3" id="stage-content" role="tabpanel" aria-labelledby="stage-tab">
-                    
+
                     <div class="d-flex justify-content-between align-items-center mb-3">
-                       @*  <h5 class="card-title text-primary mb-0">Stage Configuration</h5> *@
+                        @*  <h5 class="card-title text-primary mb-0">Stage Configuration</h5> *@
                     </div>
-                
+
 
                     <div class="table-responsive">
                         <table class="table table-bordered table-hover align-middle" id="stagesTable">
@@ -136,11 +138,11 @@
                     </div>
                 </div>
 
-  
+
                 <!-- 2. Group Tab Content -->
                 <div class="tab-pane fade p-3" id="group-content" role="tabpanel" aria-labelledby="group-tab">
                     <div class="d-flex justify-content-between align-items-center mb-3">
-                       @*  <h5 class="card-title text-primary mb-0">Group Configuration</h5> *@
+                        @*  <h5 class="card-title text-primary mb-0">Group Configuration</h5> *@
                         <button type="button" class="btn btn-primary btn-sm" onclick="addNewRowToTable()">
                             + Add Row
                         </button>
@@ -164,46 +166,19 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <!-- Sample Saved Row -->
-                                <tr>
-                                    <td>
-                                        <select class="form-select user-select" disabled>
-                                            <option value="" disabled>-- Select User --</option>
-                                            <option value="Ahmed" selected>Ahmed</option>
-                                            <option value="Rahman">Rahman</option>
-                                            <option value="Khan">Khan</option>
-                                        </select>
-                                    </td>
-                                    <td>
-                                        <input type="text" class="form-control group-input" value="NSM" placeholder="Enter group..." disabled />
-                                    </td>
-                                    <td>
-                                        <select class="form-select stage-select" disabled>
-                                            <option value="" disabled>-- Select Stage --</option>
-                                            <option value="Stage01" selected>Stage01</option>
-                                            <option value="Stage02">Stage02</option>
-                                            <option value="Stage03">Stage03</option>
-                                            <option value="Stage04">Stage04</option>
-                                            <option value="Stage05">Stage05</option>
-                                        </select>
-                                    </td>
-                                    <td class="text-center">
-                                        <div class="btn-group btn-group-sm" role="group">
-                                            <button type="button" class="btn btn-outline-primary" onclick="toggleGroupEdit(this)">Edit</button>
-                                            <button type="button" class="btn btn-outline-danger" onclick="deleteGroupRow(this)">Delete</button>
-                                        </div>
-                                    </td>
-                                </tr>
+
+                                <!-- Insert Data from Ajax-->
+
                             </tbody>
                         </table>
                     </div>
                 </div>
 
-               
+
                 <!-- 3. Originator Tab Content -->
                 <div class="tab-pane fade p-3" id="Originator-content" role="tabpanel" aria-labelledby="Originator-tab">
                     <div class="d-flex justify-content-between align-items-center mb-3">
-                       @*  <h5 class="card-title text-primary mb-0">Originator Configuration</h5> *@
+                        @*  <h5 class="card-title text-primary mb-0">Originator Configuration</h5> *@
                         <button type="button" class="btn btn-primary btn-sm" onclick="addOriginatorRow()">
                             + Add Row
                         </button>
@@ -224,152 +199,189 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <!-- Sample Row -->
-                                <tr>
-                                    <td>
-                                        <select class="form-select orig-select" disabled>
-                                            <option value="" disabled>-- Select User --</option>
-                                            <option value="Ahmed" selected>Ahmed</option>
-                                            <option value="Rahman">Rahman</option>
-                                            <option value="Khan">Khan</option>
-                                        </select>
-                                    </td>
-                                    <td>
-                                        <select class="form-select orig-select" disabled>
-                                            <option value="None">None</option>
-                                            <option value="Approver 1" selected>Approver 1</option>
-                                            <option value="Approver 2">Approver 2</option>
-                                            <option value="Reviewer">Reviewer</option>
-                                        </select>
-                                    </td>
-                                    <td>
-                                        <select class="form-select orig-select" disabled>
-                                            <option value="None" selected>None</option>
-                                            <option value="Approver 1">Approver 1</option>
-                                            <option value="Approver 2">Approver 2</option>
-                                            <option value="Reviewer">Reviewer</option>
-                                        </select>
-                                    </td>
-                                    <td>
-                                        <select class="form-select orig-select" disabled>
-                                            <option value="None" selected>None</option>
-                                            <option value="Approver 1">Approver 1</option>
-                                            <option value="Approver 2">Approver 2</option>
-                                            <option value="Reviewer">Reviewer</option>
-                                        </select>
-                                    </td>
-                                    <td>
-                                        <select class="form-select orig-select" disabled>
-                                            <option value="None" selected>None</option>
-                                            <option value="Approver 1">Approver 1</option>
-                                            <option value="Approver 2">Approver 2</option>
-                                            <option value="Reviewer">Reviewer</option>
-                                        </select>
-                                    </td>
-                                    <td>
-                                        <select class="form-select orig-select" disabled>
-                                            <option value="None" selected>None</option>
-                                            <option value="Approver 1">Approver 1</option>
-                                            <option value="Approver 2">Approver 2</option>
-                                            <option value="Reviewer">Reviewer</option>
-                                        </select>
-                                    </td>
-                                    <td class="text-center">
-                                        <div class="btn-group btn-group-sm" role="group">
-                                            <button type="button" class="btn btn-outline-primary" onclick="toggleOriginatorEdit(this)">Edit</button>
-                                            <button type="button" class="btn btn-outline-danger" onclick="deleteOriginatorRow(this)">Delete</button>
-                                        </div>
-                                    </td>
-                                </tr>
+
+                                <!-- Insert Data from Ajax-->
+
                             </tbody>
+
                         </table>
                     </div>
                 </div>
 
 
 
-                
+
             </div>
         </div>
     </div>
 </div>
 
 
+
+<!-- JS For Document Type making enable/disable-->
+
 <script>
 
 
-    async function toggleEdit(button) {
-        
-        const row = button.closest('tr');
-        const input = row.querySelector('.stage-input');
+    document.addEventListener("DOMContentLoaded", function () {
+        const documentTypeSelect = document.getElementById("documentType");
+        const tabButtons = document.querySelectorAll("#documentTabs button");
 
-        if (input.disabled) {
-            // Enable input
-            input.disabled = false;
-            input.focus();
-            button.textContent = 'Save';
-            button.classList.remove('btn-outline-primary');
-            button.classList.add('btn-success');
-        } else {
-            
-            // Extract values from row
-            const documentType = $("#documentType").val();
+        function toggleTabsState() {
+            const isSelected = documentTypeSelect.value !== "";
 
-            // Fallback checks to ensure 'stages' is retrieved correctly
-            const stages =
-                row.dataset.stages ||
-                row.dataset.stage ||
-                row.querySelector('.stage-id')?.value?.trim() ||
-                row.querySelector('.stage-id')?.textContent?.trim();
-
-            const stageName = input.value.trim();
-
-            // Validate values before sending
-            if (!stages) {
-                alert("Error: Could not retrieve 'stages' from the row.");
-                return;
-            }
-
-            button.disabled = true;
-
-            try {
-                // Note: Wrap the object inside an array [ ... ] to match List<SaveApprovalStageDto>
-                const payload = [{
-                    documentType: documentType,
-                    stages: stages,
-                    stageName: stageName
-                }];
-
-                const response = await fetch('/Home/SaveApprovalStages', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(payload)
-                });
-
-                if (response.ok) {
-                    alert("Saved successfully!");
-                    input.disabled = true;
-                    button.textContent = 'Edit';
-                    button.classList.remove('btn-success');
-                    button.classList.add('btn-outline-primary');
+            tabButtons.forEach(button => {
+                if (isSelected) {
+                    button.removeAttribute("disabled");
                 } else {
-                    const errorMsg = await response.text();
-                    alert(`Error ${response.status}: ${errorMsg || 'Failed to save.'}`);
+                    button.setAttribute("disabled", "disabled");
                 }
-            } catch (error) {
-                console.error('Save error:', error);
-                alert('A network error occurred while saving.');
-            } finally {
-                button.disabled = false;
-            }
+            });
         }
-    }
+
+        // Run on initial page load (in case a value was pre-selected)
+        toggleTabsState();
+
+        // Listen for changes on Document Type combobox
+        documentTypeSelect.addEventListener("change", toggleTabsState);
+    });
+
 
 </script>
 
+<!-- JS For tab 01-->
+
 <script>
+
+    // Function to handle Edit/Save button click for Stage rows
+    async function toggleEdit(button) {
+
+         const row = button.closest('tr');
+         const input = row.querySelector('.stage-input');
+         const isEditing = input.disabled;
+
+         if (isEditing) {
+             input.disabled = false;
+             input.focus();
+             button.textContent = 'Save';
+             button.classList.replace('btn-outline-primary', 'btn-success');
+             return;
+         }
+
+         const documentType = $("#documentType").val();
+         const stages =
+             row.dataset.stages ||
+             row.dataset.stage ||
+             row.querySelector('.stage-id')?.value?.trim() ||
+             row.querySelector('.stage-id')?.textContent?.trim();
+
+         const stageName = input.value.trim();
+
+         if (!stages) return alert("Error: Could not retrieve 'stages' from the row.");
+
+         button.disabled = true;
+
+         // Get anti-forgery token required for Razor Pages POST requests
+         const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+
+         try {
+             // URL points directly to the Razor Page handler method
+             const response = await fetch('/Home/ApprovalTemplate?handler=SaveApprovalStages', {
+                 method: 'POST',
+                 headers: {
+                     'Content-Type': 'application/json',
+                     'RequestVerificationToken': token // Anti-forgery token header
+                 },
+                 body: JSON.stringify([{ documentType, stages, stageName }])
+             });
+
+             if (response.ok) {
+                 alert("Saved successfully!");
+                 input.disabled = true;
+                 button.textContent = 'Edit';
+                 button.classList.replace('btn-success', 'btn-outline-primary');
+             } else {
+                 const errorMsg = await response.text();
+                 alert(`Error ${response.status}: ${errorMsg || 'Failed to save.'}`);
+             }
+         } catch (error) {
+             console.error('Save error:', error);
+             alert('A network error occurred while saving.');
+         } finally {
+             button.disabled = false;
+         }
+     }
+
+
+
+    // Fetch and populate stage names when Document Type changes
+
+     $(document).ready(function () {$('#documentType').on('change', function () {
+
+            const selectedDocType = $(this).val();
+
+            if (!selectedDocType) return;
+
+            // 1. Reset/Clear all stage inputs and button states first
+            $('#stagesTable tbody tr').each(function () {
+                const input = $(this).find('.stage-input');
+                const button = $(this).find('.edit-btn');
+
+                input.val('').prop('disabled', true);
+                button.text('Edit')
+                      .removeClass('btn-success')
+                      .addClass('btn-outline-primary');
+            });
+
+            // 2. Fetch saved stages from Razor Page GET Handler
+            $.ajax({
+                url: '/Home/ApprovalTemplate', // Path to your Razor Page
+                type: 'GET',
+                data: {
+                    handler: 'GetApprovalStages', // Targets OnGetGetApprovalStagesAsync
+                    documentType: selectedDocType.trim()
+                },
+                success: function (data) {
+                    if (Array.isArray(data) && data.length > 0) {
+                        $('#stagesTable tbody tr').each(function () {
+                            const row = $(this);
+                            const stageId = row.data('stages') || row.find('td:first-child').text().trim();
+
+                            const match = data.find(item => item.stages && item.stages.trim() === stageId.trim());
+
+                            if (match) {
+                                row.find('.stage-input').val(match.stageName);
+                            }
+                        });
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error('XHR Response:', xhr.responseText);
+                    alert(`Error (${xhr.status}): ${xhr.responseText || error || 'Failed to fetch stage details.'}`);
+                }
+            });
+        });
+    });
+
+
+</script>
+
+<!-- JS For tab 02-->
+<script>
+
+
+    // Serialize server-side user data to a JavaScript array
+    const userOptionsList = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.UserList));
+
+    // Helper function to build dynamic <option> tags
+    function getUserOptionsHTML() {
+        let options = '<option value="" selected disabled>-- Select User --</option>';
+        userOptionsList.forEach(user => {
+            options += `<option value="${user.UserID}">${user.UserName}</option>`;
+        });
+        return options;
+    }
+
     // Append a new editable row directly inside the table
     function addNewRowToTable() {
         const tbody = document.querySelectorAll('#groupTable tbody')[0];
@@ -377,10 +389,7 @@
             <tr>
                 <td>
                     <select class="form-select user-select">
-                        <option value="" selected disabled>-- Select User --</option>
-                        <option value="Ahmed">Ahmed</option>
-                        <option value="Rahman">Rahman</option>
-                        <option value="Khan">Khan</option>
+                        ${getUserOptionsHTML()}
                     </select>
                 </td>
                 <td>
@@ -418,13 +427,11 @@
         const isCurrentlyDisabled = groupInput.disabled;
 
         if (!isCurrentlyDisabled) {
-            // Simple validation check before saving
             if (!userSelect.value || !groupInput.value.trim() || !stageSelect.value) {
                 alert("Please complete all fields before saving.");
                 return;
             }
 
-            // Lock fields and update button state to Edit
             userSelect.disabled = true;
             groupInput.disabled = true;
             stageSelect.disabled = true;
@@ -433,7 +440,6 @@
             button.classList.remove('btn-success');
             button.classList.add('btn-outline-primary');
         } else {
-            // Unlock fields and update button state to Save
             userSelect.disabled = false;
             groupInput.disabled = false;
             stageSelect.disabled = false;
@@ -452,8 +458,12 @@
 
 </script>
 
+
+<!-- JS For tab 03-->
+
 <script>
-                    // Function to generate standard option list for Stage dropdowns
+
+    // Function to generate standard option list for Stage dropdowns
     function getStageOptions() {
         return `
             <option value="None" selected>None</option>
@@ -536,80 +546,3 @@
 </script>
 
 
-<script>
-
-
-    document.addEventListener("DOMContentLoaded", function () {
-        const documentTypeSelect = document.getElementById("documentType");
-        const tabButtons = document.querySelectorAll("#documentTabs button");
-
-        function toggleTabsState() {
-            const isSelected = documentTypeSelect.value !== "";
-
-            tabButtons.forEach(button => {
-                if (isSelected) {
-                    button.removeAttribute("disabled");
-                } else {
-                    button.setAttribute("disabled", "disabled");
-                }
-            });
-        }
-
-        // Run on initial page load (in case a value was pre-selected)
-        toggleTabsState();
-
-        // Listen for changes on Document Type combobox
-        documentTypeSelect.addEventListener("change", toggleTabsState);
-    });
-
-
-</script>
-
-<script>
-
-     $(document).ready(function () {$('#documentType').on('change', function () {
-            
-            const selectedDocType = $(this).val();
-
-            if (!selectedDocType) return;
-
-            // 1. Reset/Clear all stage inputs and button states first
-            $('#stagesTable tbody tr').each(function () {
-                const input = $(this).find('.stage-input');
-                const button = $(this).find('.edit-btn');
-
-                input.val('').prop('disabled', true);
-                button.text('Edit')
-                      .removeClass('btn-success')
-                      .addClass('btn-outline-primary');
-            });
-
-            // 2. Fetch saved stages for the selected DocumentType
-            $.ajax({
-                url: '/Home/GetApprovalStages', // <-- Ensure Controller Name is correct
-                type: 'GET',
-                data: { documentType: selectedDocType.trim() },
-                success: function (data) {
-                    if (Array.isArray(data) && data.length > 0) {
-                        $('#stagesTable tbody tr').each(function () {
-                            const row = $(this);
-                            const stageId = row.data('stages') || row.find('td:first-child').text().trim();
-
-                            const match = data.find(item => item.stages && item.stages.trim() === stageId.trim());
-
-                            if (match) {
-                                row.find('.stage-input').val(match.stageName);
-                            }
-                        });
-                    }
-                },
-                error: function (xhr, status, error) {
-                    console.error('XHR Response:', xhr.responseText);
-                    alert(`Error (${xhr.status}): ${xhr.responseText || error || 'Failed to fetch stage details.'}`);
-                }
-            });
-        });
-    });
-
-
-</script>
