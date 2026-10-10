@@ -154,7 +154,7 @@
                         </button>
                     </div> *@
 
-                    <!-- Group Data Table -->
+                  
                     <div class="table-responsive">
                         <table class="table table-bordered table-hover align-middle" id="groupTable">
                             <thead class="table-light">
@@ -166,9 +166,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-
                                 <!-- Insert Data from Ajax-->
-
                             </tbody>
                         </table>
                     </div>
@@ -223,13 +221,15 @@
 <script>
 
 
-    document.addEventListener("DOMContentLoaded", function () {
+     document.addEventListener("DOMContentLoaded", function () {
         const documentTypeSelect = document.getElementById("documentType");
         const tabButtons = document.querySelectorAll("#documentTabs button");
+        const tabPanes = document.querySelectorAll(".tab-pane");
 
         function toggleTabsState() {
             const isSelected = documentTypeSelect.value !== "";
 
+            // 1. Toggle Tab Navigation Buttons
             tabButtons.forEach(button => {
                 if (isSelected) {
                     button.removeAttribute("disabled");
@@ -237,9 +237,21 @@
                     button.setAttribute("disabled", "disabled");
                 }
             });
+
+            // 2. Toggle inputs and buttons inside all tab contents
+            tabPanes.forEach(pane => {
+                const inputs = pane.querySelectorAll("input, select, textarea, button");
+                inputs.forEach(input => {
+                    if (isSelected) {
+                        input.removeAttribute("disabled");
+                    } else {
+                        input.setAttribute("disabled", "disabled");
+                    }
+                });
+            });
         }
 
-        // Run on initial page load (in case a value was pre-selected)
+        // Run on initial page load
         toggleTabsState();
 
         // Listen for changes on Document Type combobox
@@ -314,56 +326,9 @@
 
 
 
-    // Fetch and populate stage names when Document Type changes
+ 
 
-     $(document).ready(function () {$('#documentType').on('change', function () {
-
-            const selectedDocType = $(this).val();
-
-            if (!selectedDocType) return;
-
-            // 1. Reset/Clear all stage inputs and button states first
-            $('#stagesTable tbody tr').each(function () {
-                const input = $(this).find('.stage-input');
-                const button = $(this).find('.edit-btn');
-
-                input.val('').prop('disabled', true);
-                button.text('Edit')
-                      .removeClass('btn-success')
-                      .addClass('btn-outline-primary');
-            });
-
-            // 2. Fetch saved stages from Razor Page GET Handler
-            $.ajax({
-                url: '/Home/ApprovalTemplate', // Path to your Razor Page
-                type: 'GET',
-                data: {
-                    handler: 'GetApprovalStages', // Targets OnGetGetApprovalStagesAsync
-                    documentType: selectedDocType.trim()
-                },
-                success: function (data) {
-                    if (Array.isArray(data) && data.length > 0) {
-                        $('#stagesTable tbody tr').each(function () {
-                            const row = $(this);
-                            const stageId = row.data('stages') || row.find('td:first-child').text().trim();
-
-                            const match = data.find(item => item.stages && item.stages.trim() === stageId.trim());
-
-                            if (match) {
-                                row.find('.stage-input').val(match.stageName);
-                            }
-                        });
-                    }
-                },
-                error: function (xhr, status, error) {
-                    console.error('XHR Response:', xhr.responseText);
-                    alert(`Error (${xhr.status}): ${xhr.responseText || error || 'Failed to fetch stage details.'}`);
-                }
-            });
-        });
-    });
-
-
+   
 </script>
 
 <!-- JS For tab 02-->
@@ -417,29 +382,111 @@
         tbody.insertAdjacentHTML('beforeend', newRowHTML);
     }
 
-    // Toggle between Save and Edit states
+   
+    // Toggle between Save and Edit states & Save to Database
+
     function toggleGroupEdit(button) {
+
+        // 1. Identify the row and its input/select elements
         const row = button.closest('tr');
         const userSelect = row.querySelector('.user-select');
         const groupInput = row.querySelector('.group-input');
         const stageSelect = row.querySelector('.stage-select');
 
+        // 2. Determine if the row is currently in edit mode
+        // (If inputs are currently disabled, clicking the button means we are ENTERING edit mode)
         const isCurrentlyDisabled = groupInput.disabled;
 
         if (!isCurrentlyDisabled) {
+            // We are currently editing, so clicking means we want to SAVE/VALIDATE
+
+            // Validation: Check if fields are empty
             if (!userSelect.value || !groupInput.value.trim() || !stageSelect.value) {
                 alert("Please complete all fields before saving.");
                 return;
             }
 
-            userSelect.disabled = true;
-            groupInput.disabled = true;
-            stageSelect.disabled = true;
+            // 3. Check for duplicates in the table before saving
+            const currentUserId = userSelect.value;
+            const currentGroup = groupInput.value.trim().toLowerCase();
+            const currentStage = stageSelect.value;
 
-            button.textContent = 'Edit';
-            button.classList.remove('btn-success');
-            button.classList.add('btn-outline-primary');
+            const allRows = document.querySelectorAll('#groupTable tbody tr');
+            let isDuplicate = false;
+
+            for (let r of allRows) {
+                if (r !== row) { // Skip the current row being edited
+                    const otherUser = r.querySelector('.user-select').value;
+                    const otherGroup = r.querySelector('.group-input').value.trim().toLowerCase();
+                    const otherStage = r.querySelector('.stage-select').value;
+
+                    console.log(`Comparing with row -> User: ${otherUser}, Group: ${otherGroup}, Stage: ${otherStage}`);
+
+                    if (otherUser === currentUserId && otherGroup === currentGroup && otherStage === currentStage) {
+                        isDuplicate = true;
+                        break; // Exit the loop immediately upon finding a duplicate
+                    }
+                }
+            } // <--- FIXED: Added missing closing brace for the loop
+
+            if (isDuplicate) {
+                alert("User has already been entered with this group and stage.");
+                return;
+            }
+
+            // 4. If all validations pass, proceed to save the data to the database
+            const documentType = document.getElementById("documentType");
+            const originalUser = row.dataset.originalUser || userSelect.value;
+            const originalGroup = row.dataset.originalGroup || groupInput.value.trim();
+            const originalStage = row.dataset.originalStage || stageSelect.value;
+
+            const rowData = [{
+                OriginalUserID: parseInt(originalUser),
+                OriginalGroupName: originalGroup,
+                OriginalStage: originalStage,
+                UserID: parseInt(currentUserId),
+                GroupName: groupInput.value.trim(),
+                Stage: currentStage,
+                DocumentType: documentType.value
+            }];
+
+           console.log("Saving row data:", rowData);
+
+            fetch('/Home/ApprovalTemplate?handler=SaveDocumentGroup', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value
+                },
+                body: JSON.stringify(rowData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    userSelect.disabled = true;
+                    groupInput.disabled = true;
+                    stageSelect.disabled = true;
+
+                    row.dataset.originalUser = userSelect.value;
+                    row.dataset.originalGroup = groupInput.value.trim();
+                    row.dataset.originalStage = stageSelect.value;
+
+                    button.textContent = 'Edit';
+                    button.classList.remove('btn-success');
+                    button.classList.add('btn-outline-primary');
+
+                    alert(data.message || "Saved/Updated successfully!");
+                } else {
+                    alert("Error: " + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert("An error occurred while saving.");
+            });
+
         } else {
+            // We are currently not editing, so clicking means we want to ENTER edit mode
             userSelect.disabled = false;
             groupInput.disabled = false;
             stageSelect.disabled = false;
@@ -450,11 +497,72 @@
         }
     }
 
-    // Remove row from table
+
+    // Remove row with confirmation
     function deleteGroupRow(button) {
+        
         const row = button.closest('tr');
-        row.remove();
+        if (!row) return;
+
+        const userSelect = row.querySelector('.user-select');
+        const groupInput = row.querySelector('.group-input');
+        const stageSelect = row.querySelector('.stage-select');
+
+        // Prompt confirmation
+        if (confirm("Are you sure you want to delete?")) {
+            // Use a dedicated flag or check if the row is brand new
+            const isNewRow = row.dataset.isNew === 'true' || !row.dataset.originalUser;
+
+            // If it was never saved to the database yet, just remove from UI
+            if (isNewRow) {
+                row.remove();
+                return;
+            }
+
+            // Use tracked original values if they exist, otherwise fall back to current values
+            const originalUser = row.dataset.originalUser;
+            const originalGroup = row.dataset.originalGroup;
+            const originalStage = row.dataset.originalStage;
+
+            const documentType = document.getElementById("documentType");
+            const documentTypeValue = documentType ? documentType.value : '';
+
+            // Prepare deletion payload using the original/saved identifiers
+            const deleteData = {
+                UserID: parseInt(originalUser) || 0,
+                GroupName: originalGroup || (groupInput ? groupInput.value.trim() : ''),
+                Stage: originalStage,
+                DocumentType: documentTypeValue
+            };
+
+            fetch('/Home/ApprovalTemplate?handler=DeleteDocumentGroup', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || ''
+                },
+                body: JSON.stringify(deleteData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    row.remove(); // Remove from UI after successful DB deletion
+                    alert(data.message || "Deleted successfully!");
+                } else {
+                    alert("Error deleting: " + (data.message || "Unknown error"));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert("An error occurred while deleting from the database.");
+            });
+        }
     }
+
+
+    
+
+    
 
 </script>
 
@@ -463,6 +571,7 @@
 
 <script>
 
+   
     // Function to generate standard option list for Stage dropdowns
     function getStageOptions() {
         return `
@@ -473,8 +582,52 @@
         `;
     }
 
+
+    function loadStage01Data(stageSelectElement) {
+        
+        const documentTypeSelect = document.getElementById("documentType");
+
+        // Safety check if the element exists
+        if (!documentTypeSelect) {
+            console.error("documentType element not found.");
+            return;
+        }
+
+        const stageSelect = $(stageSelectElement);
+
+        $.ajax({
+            url: '/Home/ApprovalTemplate',
+            type: 'GET',
+            data: {
+                handler: 'LoadDocumentStage01',
+                documentType: documentTypeSelect.value.trim()
+            },
+            success: function (data) {
+                // Clear and add the default/none option first
+                stageSelect.empty();
+                stageSelect.append('<option value="None" selected>None</option>');
+
+                if (Array.isArray(data) && data.length > 0) {
+                    //console.log('Fetched Stage01 Data:', data);
+
+                    let optionsHTML = '';
+                    data.forEach(item => {
+                        optionsHTML += `<option value="${item.groupName}">${item.groupName}</option>`;
+                    });
+
+                    stageSelect.append(optionsHTML);
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error('Stages XHR Error:', xhr.responseText);
+                stageSelect.empty().append('<option value="" disabled>Error loading stages</option>');
+            }
+        });
+    }
+
     // Append a new editable row to the Originator table
-    function addOriginatorRow() {
+     function addOriginatorRow() {
+        
         const tbody = document.querySelectorAll('#originatorTable tbody')[0];
         const stageOpts = getStageOptions();
 
@@ -482,13 +635,13 @@
             <tr>
                 <td>
                     <select class="form-select orig-select">
-                        <option value="" selected disabled>-- Select User --</option>
-                        <option value="Ahmed">Ahmed</option>
-                        <option value="Rahman">Rahman</option>
-                        <option value="Khan">Khan</option>
+                         ${getUserOptionsHTML()}
                     </select>
                 </td>
-                <td><select class="form-select orig-select">${stageOpts}</select></td>
+                <td>
+                    <select class="form-select orig-select documentStage01">
+                    </select>
+                </td>
                 <td><select class="form-select orig-select">${stageOpts}</select></td>
                 <td><select class="form-select orig-select">${stageOpts}</select></td>
                 <td><select class="form-select orig-select">${stageOpts}</select></td>
@@ -503,6 +656,12 @@
         `;
 
         tbody.insertAdjacentHTML('beforeend', newRowHTML);
+
+        // Find the newly added row's dropdown and load data into it immediately
+        const newlyAddedSelect = tbody.lastElementChild.querySelector('.documentStage01');
+        loadStage01Data(newlyAddedSelect);
+
+
     }
 
     // Toggle Save/Edit mode for a row
@@ -546,3 +705,121 @@
 </script>
 
 
+<script>
+
+     // Fetch and populate data when Document Type changes
+
+    $(document).ready(function () {
+        
+        $('#documentType').on('change', function () {
+      
+            const selectedDocType = $(this).val();
+
+            if (!selectedDocType) return;
+
+            // --- 1. RESET BOTH TABLES ---
+            $('#groupTable tbody tr, #stagesTable tbody tr').each(function () {
+                const input = $(this).find('.stage-input');
+                const button = $(this).find('.edit-btn');
+
+                input.val('').prop('disabled', true);
+                button.text('Edit')
+                      .removeClass('btn-success')
+                      .addClass('btn-outline-primary');
+            });
+
+            // --- 2. FETCH DOCUMENT GROUPS ---
+            $.ajax({
+                url: '/Home/ApprovalTemplate',
+                type: 'GET',
+                data: {
+                    handler: 'LoadDocumentGroups',
+                    documentType: selectedDocType.trim() // parameter pass
+                },
+                success: function (data) {
+                    const tbody = $('#groupTable tbody');
+                    tbody.empty(); // Clear existing rows
+
+                    if (Array.isArray(data) && data.length > 0) {
+                        data.forEach(item => {
+                            // Notice the data-* attributes attached directly to the <tr> element below:
+                            const rowHtml = `
+                                <tr data-user-id="${item.userID}"
+                                    data-original-user="${item.userID}"
+                                    data-original-group="${item.groupName || ''}"
+                                    data-original-stage="${item.stage || ''}"
+                                    data-is-new="false">
+                                    <td>
+                                        <select class="form-select user-select" disabled>
+                                            <option value="" disabled>-- Select User --</option>
+                                            ${getUserOptionsHTML()}
+                                            <option value="${item.userID}" selected>${item.userName}</option>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control group-input" value="${item.groupName || ''}" disabled />
+                                    </td>
+                                    <td>
+                                        <select class="form-select stage-select" disabled>
+                                            <option value="" disabled>-- Select Stage --</option>
+                                            <option value="Stage01" ${item.stage === 'Stage01' ? 'selected' : ''}>Stage01</option>
+                                            <option value="Stage02" ${item.stage === 'Stage02' ? 'selected' : ''}>Stage02</option>
+                                            <option value="Stage03" ${item.stage === 'Stage03' ? 'selected' : ''}>Stage03</option>
+                                            <option value="Stage04" ${item.stage === 'Stage04' ? 'selected' : ''}>Stage04</option>
+                                            <option value="Stage05" ${item.stage === 'Stage05' ? 'selected' : ''}>Stage05</option>
+                                        </select>
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <button type="button" class="btn btn-outline-primary edit-btn" onclick="toggleGroupEdit(this)">Edit</button>
+                                            <button type="button" class="btn btn-outline-danger" onclick="deleteGroupRow(this)">Delete</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `;
+                            tbody.append(rowHtml);
+                        });
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error('Group XHR Error:', xhr.responseText);
+                }
+            });
+
+            // --- 3. FETCH APPROVAL STAGES ---
+            $.ajax({
+                url: '/Home/ApprovalTemplate',
+                type: 'GET',
+                data: {
+                    handler: 'GetApprovalStages',
+                    documentType: selectedDocType.trim()
+                },
+                success: function (data) {
+                    if (Array.isArray(data) && data.length > 0) {
+                        $('#stagesTable tbody tr').each(function () {
+                            const row = $(this);
+                            const stageId = row.data('stages') || row.find('td:first-child').text().trim();
+                            const match = data.find(item => item.stages && item.stages.trim() === stageId.trim());
+
+                            if (match) {
+                                row.find('.stage-input').val(match.stageName);
+                            }
+                        });
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error('Stages XHR Error:', xhr.responseText);
+                }
+            });
+
+         
+           
+           
+
+
+        });
+    });
+
+
+
+</script>
