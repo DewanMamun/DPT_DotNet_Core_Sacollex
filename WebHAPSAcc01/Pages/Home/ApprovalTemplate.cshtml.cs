@@ -400,7 +400,275 @@ namespace WebSacollex.Pages.Home
         }
 
 
+        public class DocumentStage02
+        {
+            public string DocumentType { get; set; }
+            public string GroupName { get; set; }
+            public string Stage { get; set; }
+        }
 
+
+        public async Task<IActionResult> OnGetLoadDocumentStage02Async(string documentType)
+        {
+            if (string.IsNullOrWhiteSpace(documentType))
+            {
+                return BadRequest("Document type is required.");
+            }
+
+            var documentStages = new List<DocumentStage02>();
+
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                await conn.OpenAsync();
+
+                string query = @"SELECT DISTINCT DocumentType, GroupName, Stage
+                                FROM         dbo.comDocumentGroup
+                                WHERE     (Stage = @Stage) AND (DocumentType = @DocumentType)";
+
+                using (var cmd = new SqlCommand(query, conn))
+                {
+                    cmd.Parameters.Add("@Stage", SqlDbType.NVarChar).Value = "Stage02";
+                    cmd.Parameters.Add("@DocumentType", SqlDbType.NVarChar).Value = documentType.Trim();
+
+
+                    using (var reader = await cmd.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            documentStages.Add(new DocumentStage02
+                            {
+                                DocumentType = reader["DocumentType"] != DBNull.Value ? reader["DocumentType"].ToString() : string.Empty,
+                                GroupName = reader["GroupName"] != DBNull.Value ? reader["GroupName"].ToString() : string.Empty,
+                                Stage = reader["Stage"] != DBNull.Value ? reader["Stage"].ToString() : string.Empty
+                            });
+                        }
+                    }
+                }
+            }
+
+            return new JsonResult(documentStages);
+        }
+
+        public class DocumentStage03
+        {
+            public string DocumentType { get; set; }
+            public string GroupName { get; set; }
+            public string Stage { get; set; }
+        }
+
+
+        public async Task<IActionResult> OnGetLoadDocumentStage03Async(string documentType)
+        {
+            if (string.IsNullOrWhiteSpace(documentType))
+            {
+                return BadRequest("Document type is required.");
+            }
+
+            var documentStages = new List<DocumentStage03>();
+
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                await conn.OpenAsync();
+
+                string query = @"SELECT DISTINCT DocumentType, GroupName, Stage
+                                FROM         dbo.comDocumentGroup
+                                WHERE     (Stage = @Stage) AND (DocumentType = @DocumentType)";
+
+                using (var cmd = new SqlCommand(query, conn))
+                {
+                    cmd.Parameters.Add("@Stage", SqlDbType.NVarChar).Value = "Stage03";
+                    cmd.Parameters.Add("@DocumentType", SqlDbType.NVarChar).Value = documentType.Trim();
+
+
+                    using (var reader = await cmd.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            documentStages.Add(new DocumentStage03
+                            {
+                                DocumentType = reader["DocumentType"] != DBNull.Value ? reader["DocumentType"].ToString() : string.Empty,
+                                GroupName = reader["GroupName"] != DBNull.Value ? reader["GroupName"].ToString() : string.Empty,
+                                Stage = reader["Stage"] != DBNull.Value ? reader["Stage"].ToString() : string.Empty
+                            });
+                        }
+                    }
+                }
+            }
+
+            return new JsonResult(documentStages);
+        }
+
+
+
+        public class DocumentStage04
+        {
+            public string DocumentType { get; set; }
+            public string GroupName { get; set; }
+            public string Stage { get; set; }
+        }
+
+
+        public async Task<IActionResult> OnGetLoadDocumentStage04Async(string documentType)
+        {
+            if (string.IsNullOrWhiteSpace(documentType))
+            {
+                return BadRequest("Document type is required.");
+            }
+
+            var documentStages = new List<DocumentStage04>();
+
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                await conn.OpenAsync();
+
+                string query = @"SELECT DISTINCT DocumentType, GroupName, Stage
+                                FROM         dbo.comDocumentGroup
+                                WHERE     (Stage = @Stage) AND (DocumentType = @DocumentType)";
+
+                using (var cmd = new SqlCommand(query, conn))
+                {
+                    cmd.Parameters.Add("@Stage", SqlDbType.NVarChar).Value = "Stage04";
+                    cmd.Parameters.Add("@DocumentType", SqlDbType.NVarChar).Value = documentType.Trim();
+
+
+                    using (var reader = await cmd.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            documentStages.Add(new DocumentStage04
+                            {
+                                DocumentType = reader["DocumentType"] != DBNull.Value ? reader["DocumentType"].ToString() : string.Empty,
+                                GroupName = reader["GroupName"] != DBNull.Value ? reader["GroupName"].ToString() : string.Empty,
+                                Stage = reader["Stage"] != DBNull.Value ? reader["Stage"].ToString() : string.Empty
+                            });
+                        }
+                    }
+                }
+            }
+
+            return new JsonResult(documentStages);
+        }
+
+        public class DocumentStage05
+        {
+            public string DocumentType { get; set; }
+            public string GroupName { get; set; }
+            public string Stage { get; set; }
+        }
+
+
+        public async Task<IActionResult> OnGetLoadDocumentStage05Async(string documentType)
+        {
+            if (string.IsNullOrWhiteSpace(documentType))
+            {
+                return BadRequest("Document type is required.");
+            }
+
+            var documentStages = new List<DocumentStage05>();
+
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                await conn.OpenAsync();
+
+                string query = @"SELECT DISTINCT DocumentType, GroupName, Stage
+                                FROM         dbo.comDocumentGroup
+                                WHERE     (Stage = @Stage) AND (DocumentType = @DocumentType)";
+
+                using (var cmd = new SqlCommand(query, conn))
+                {
+                    cmd.Parameters.Add("@Stage", SqlDbType.NVarChar).Value = "Stage05";
+                    cmd.Parameters.Add("@DocumentType", SqlDbType.NVarChar).Value = documentType.Trim();
+
+
+                    using (var reader = await cmd.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            documentStages.Add(new DocumentStage05
+                            {
+                                DocumentType = reader["DocumentType"] != DBNull.Value ? reader["DocumentType"].ToString() : string.Empty,
+                                GroupName = reader["GroupName"] != DBNull.Value ? reader["GroupName"].ToString() : string.Empty,
+                                Stage = reader["Stage"] != DBNull.Value ? reader["Stage"].ToString() : string.Empty
+                            });
+                        }
+                    }
+                }
+            }
+
+            return new JsonResult(documentStages);
+        }
+
+
+
+
+
+
+        // DTO model for the incoming JSON data from JavaScript for Document Stages
+        public class SaveDocumentTemplateDto
+        {
+            public string OriginalDocumentType { get; set; }
+            public int OriginalUserID { get; set; }
+
+            public string DocumentType { get; set; }
+            public int UserID { get; set; }
+            public string Stage01 { get; set; }
+            public string Stage02 { get; set; }
+            public string Stage03 { get; set; }
+            public string Stage04 { get; set; }
+            public string Stage05 { get; set; }
+
+        }
+
+
+        public IActionResult OnPostSaveDocumentTemplateAsync([FromBody] List<SaveDocumentTemplateDto> model)
+        {
+            if (model == null || !model.Any())
+                return BadRequest("No items received.");
+
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                conn.Open();
+
+                // Check if the original row exists using its PREVIOUS values
+                string query = @"
+                                IF EXISTS (SELECT 1 FROM comDocumentTemplate WHERE UserID = @OriginalUserID  AND DocumentType = @OriginalDocumentType)
+                                    BEGIN
+                                        -- Update the existing row with the new values
+                                        UPDATE comDocumentTemplate
+                                        SET DocumentType=@DocumentType, UserID=@UserID, Stage01=@Stage01, Stage02=@Stage02, Stage03=@Stage03, Stage04=@Stage04, Stage05=@Stage05
+                                        WHERE UserID = @OriginalUserID AND DocumentType = @OriginalDocumentType
+                                    END
+                                ELSE
+                                    BEGIN
+                                        -- Otherwise, it's a completely new row or the unique key changed, so INSERT
+                                        INSERT INTO comDocumentTemplate (UserID, DocumentType, Stage01, Stage02, Stage03, Stage04, Stage05)
+                                        VALUES (@UserID, @DocumentType, @Stage01, @Stage02, @Stage03, @Stage04, @Stage05)
+                                    END";
+
+                using (SqlCommand cmd = new SqlCommand(query, conn))
+                {
+                    foreach (var item in model)
+                    {
+                        cmd.Parameters.Clear();
+
+                        cmd.Parameters.Add("@OriginalUserID", SqlDbType.Int).Value = item.OriginalUserID;
+                        cmd.Parameters.Add("@OriginalDocumentType", SqlDbType.NVarChar).Value = (object)item.OriginalDocumentType ?? DBNull.Value;
+
+
+                        cmd.Parameters.Add("@DocumentType", SqlDbType.NVarChar).Value = (object)item.DocumentType ?? DBNull.Value;
+                        cmd.Parameters.Add("@UserID", SqlDbType.Int).Value = item.UserID;
+                        cmd.Parameters.Add("@Stage01", SqlDbType.NVarChar).Value = (object)item.Stage01 ?? DBNull.Value;
+                        cmd.Parameters.Add("@Stage02", SqlDbType.NVarChar).Value = (object)item.Stage02 ?? DBNull.Value;
+                        cmd.Parameters.Add("@Stage03", SqlDbType.NVarChar).Value = (object)item.Stage03 ?? DBNull.Value;
+                        cmd.Parameters.Add("@Stage04", SqlDbType.NVarChar).Value = (object)item.Stage04 ?? DBNull.Value;
+                        cmd.Parameters.Add("@Stage05", SqlDbType.NVarChar).Value = (object)item.Stage05 ?? DBNull.Value;
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+            }
+
+            return new JsonResult(new { success = true, message = "Saved/Updated successfully!" });
+        }
 
 
 
