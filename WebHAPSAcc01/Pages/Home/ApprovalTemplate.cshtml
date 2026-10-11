@@ -858,7 +858,8 @@
 
 
     // Toggle Save/Edit mode for a row
-        function toggleOriginatorEdit(button) {
+     function toggleOriginatorEdit(button) {
+         
          const row = button.closest('tr');
          const selects = row.querySelectorAll('.orig-select');
          const userSelect = selects[0];
@@ -903,6 +904,8 @@
 
          const row = button.closest('tr');
          const selects = row.querySelectorAll('.orig-select');
+
+         //console.log(row.dataset);
 
          const documentType = document.getElementById("documentType");
          const userSelect = selects[0];
@@ -1073,13 +1076,108 @@
                 }
             });
 
-         
-           
+          // --- 4. FETCH DOCUMENT TEMPLATE ---
+
+           loadDocumentTemplate()
            
 
 
         });
     });
+
+
+
+    function loadDocumentTemplate() {
+
+        const selectedDocType = document.getElementById("documentType").value;
+
+        if (!selectedDocType) {
+            console.warn('Document type is not selected.');
+            return;
+        }
+
+        $.ajax({
+            url: '/Home/ApprovalTemplate',
+            type: 'GET',
+            data: {
+                handler: 'LoadDocumentTemplate',
+                documentType: selectedDocType.trim()
+            },
+            success: function (data) {
+                const $tbody =$('#originatorTable tbody');
+                $tbody.empty(); // Clear existing rows
+
+                if (Array.isArray(data) && data.length > 0) {
+                    data.forEach(item => {
+                        console.log("Current row item data:", item);
+
+                        const newRowHTML = `
+                            <tr data-original-doctype="${item.documentType || selectedDocType}" data-original-userid="${item.userID}">
+                                <td>
+                                    <select class="form-select orig-select user-select" disabled>
+                                         ${getUserOptionsHTML()}
+                                         <option value="${item.userID}" selected>${item.userName}</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <select class="form-select orig-select documentStage01" disabled>
+                                    </select>
+                                </td>
+                                <td>
+                                    <select class="form-select orig-select documentStage02" disabled>
+                                    </select>
+                                </td>
+                                <td>
+                                    <select class="form-select orig-select documentStage03" disabled>
+                                    </select>
+                                </td>
+                                <td>
+                                    <select class="form-select orig-select documentStage04" disabled>
+                                    </select>
+                                </td>
+                                  <td>
+                                    <select class="form-select orig-select documentStage05" disabled>
+                                    </select>
+                                </td>
+
+                                <td class="text-center">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <!-- Changed to btn-primary and text to "Edit" to match the third row style -->
+                                        <button type="button" class="btn btn-outline-primary edit-btn" onclick="toggleOriginatorEdit(this)">Edit</button>
+                                        <button type="button" class="btn btn-outline-danger" onclick="deleteOriginatorRow(this)">Delete</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+
+                        // Append using jQuery and get the newly created row element
+                        const $newRow =$(newRowHTML);
+                        $tbody.append($newRow);
+
+                        // Load stage data
+                        loadStage01Data($newRow.find('.documentStage01')[0]);
+                        loadStage02Data($newRow.find('.documentStage02')[0]);
+                        loadStage03Data($newRow.find('.documentStage03')[0]);
+                        loadStage04Data($newRow.find('.documentStage04')[0]);
+                        loadStage05Data($newRow.find('.documentStage05')[0]);
+
+                        // Delay to populate values safely after options load, keeping them disabled initially
+                        setTimeout(() => {
+                            $newRow.find('.documentStage01').val(item.stage01);
+                            $newRow.find('.documentStage02').val(item.stage02);
+                            $newRow.find('.documentStage03').val(item.stage03);
+                            $newRow.find('.documentStage04').val(item.stage04);
+                            $newRow.find('.documentStage05').val(item.stage05);
+                        }, 700);
+                       
+                    });
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error('Group XHR Error:', xhr.responseText);
+            }
+        });
+    }
 
 
 

@@ -676,6 +676,66 @@ namespace WebSacollex.Pages.Home
 
 
 
+        public class DocumentTemplate
+        {
+            public string DocumentType { get; set; }
+            public int UserID { get; set; }
+            public string UserName { get; set; }
+            public string Stage01 { get; set; }
+            public string Stage02 { get; set; }
+            public string Stage03 { get; set; }
+            public string Stage04 { get; set; }
+            public string Stage05 { get; set; }
+        }
+
+
+        public async Task<IActionResult> OnGetLoadDocumentTemplateAsync(string documentType)
+        {
+            if (string.IsNullOrWhiteSpace(documentType))
+            {
+                return BadRequest("Document type is required.");
+            }
+
+            var documentGroups = new List<DocumentTemplate>();
+
+
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                await conn.OpenAsync();
+
+                string query = @"SELECT     dbo.comDocumentTemplate.DocumentType, dbo.comDocumentTemplate.UserID, dbo.TBLCOM110070300.UserName, dbo.comDocumentTemplate.Stage01, dbo.comDocumentTemplate.Stage02, 
+                        dbo.comDocumentTemplate.Stage03, dbo.comDocumentTemplate.Stage04, dbo.comDocumentTemplate.Stage05
+                        FROM         dbo.comDocumentTemplate INNER JOIN
+                                              dbo.TBLCOM110070300 ON dbo.comDocumentTemplate.UserID = dbo.TBLCOM110070300.UserID
+                        WHERE     (dbo.comDocumentTemplate.DocumentType = @DocumentType)";
+
+                using (var cmd = new SqlCommand(query, conn))
+                {
+                    cmd.Parameters.Add("@DocumentType", SqlDbType.NVarChar).Value = documentType.Trim();
+
+                    using (var reader = await cmd.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            documentGroups.Add(new DocumentTemplate
+                            {
+                                DocumentType = reader["DocumentType"] != DBNull.Value ? reader["DocumentType"].ToString() : string.Empty,
+                                UserID = reader["UserID"] != DBNull.Value ? Convert.ToInt32(reader["UserID"]) : 0,
+                                UserName = reader["UserName"] != DBNull.Value ? reader["UserName"].ToString() : string.Empty,
+                                Stage01 = reader["Stage01"] != DBNull.Value ? reader["Stage01"].ToString() : string.Empty,
+                                Stage02 = reader["Stage02"] != DBNull.Value ? reader["Stage02"].ToString() : string.Empty,
+                                Stage03 = reader["Stage03"] != DBNull.Value ? reader["Stage03"].ToString() : string.Empty,
+                                Stage04 = reader["Stage04"] != DBNull.Value ? reader["Stage04"].ToString() : string.Empty,
+                                Stage05 = reader["Stage05"] != DBNull.Value ? reader["Stage05"].ToString() : string.Empty
+                            });
+                        }
+                    }
+                }
+            }
+
+            return new JsonResult(documentGroups);
+        }
+
 
 
 
