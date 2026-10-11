@@ -571,258 +571,42 @@
 
 <script>
 
-   
-    // Function to generate standard option list for Stage dropdowns
-    // function getStageOptions() {
-    //     return `
-    //         <option value="None" selected>None</option>
-    //         <option value="Approver 1">Approver 1</option>
-    //         <option value="Approver 2">Approver 2</option>
-    //         <option value="Reviewer">Reviewer</option>
-    //     `;
-    // }
-
-
-    function loadStage01Data(stageSelectElement) {
-        
-        const documentTypeSelect = document.getElementById("documentType");
-
-        // Safety check if the element exists
-        if (!documentTypeSelect) {
-            console.error("documentType element not found.");
-            return;
-        }
-
-        const stageSelect = $(stageSelectElement);
-
-        $.ajax({
-            url: '/Home/ApprovalTemplate',
-            type: 'GET',
-            data: {
-                handler: 'LoadDocumentStage01',
-                documentType: documentTypeSelect.value.trim()
-            },
-            success: function (data) {
-                // Clear and add the default/none option first
-                stageSelect.empty();
-                stageSelect.append('<option value="None" selected>None</option>');
-
-                if (Array.isArray(data) && data.length > 0) {
-                    //console.log('Fetched Stage01 Data:', data);
-
-                    let optionsHTML = '';
-                    data.forEach(item => {
-                        optionsHTML += `<option value="${item.groupName}">${item.groupName}</option>`;
-                    });
-
-                    stageSelect.append(optionsHTML);
-                }
-            },
-            error: function (xhr, status, error) {
-                console.error('Stages XHR Error:', xhr.responseText);
-                stageSelect.empty().append('<option value="" disabled>Error loading stages</option>');
-            }
-        });
-    }
-
-    function loadStage02Data(stageSelectElement) {
-
-        const documentTypeSelect = document.getElementById("documentType");
-
-        // Safety check if the element exists
-        if (!documentTypeSelect) {
-            console.error("documentType element not found.");
-            return;
-        }
-
-        const stageSelect = $(stageSelectElement);
-
-        $.ajax({
-            url: '/Home/ApprovalTemplate',
-            type: 'GET',
-            data: {
-                handler: 'LoadDocumentStage02',
-                documentType: documentTypeSelect.value.trim()
-            },
-            success: function (data) {
-                // Clear and add the default/none option first
-                stageSelect.empty();
-                stageSelect.append('<option value="None" selected>None</option>');
-
-                if (Array.isArray(data) && data.length > 0) {
-                    //console.log('Fetched Stage01 Data:', data);
-
-                    let optionsHTML = '';
-                    data.forEach(item => {
-                        optionsHTML += `<option value="${item.groupName}">${item.groupName}</option>`;
-                    });
-
-                    stageSelect.append(optionsHTML);
-                }
-            },
-            error: function (xhr, status, error) {
-                console.error('Stages XHR Error:', xhr.responseText);
-                stageSelect.empty().append('<option value="" disabled>Error loading stages</option>');
-            }
-        });
-    }
-
-    function loadStage03Data(stageSelectElement) {
-
-        const documentTypeSelect = document.getElementById("documentType");
-
-        // Safety check if the element exists
-        if (!documentTypeSelect) {
-            console.error("documentType element not found.");
-            return;
-        }
-
-        const stageSelect = $(stageSelectElement);
-
-        $.ajax({
-            url: '/Home/ApprovalTemplate',
-            type: 'GET',
-            data: {
-                handler: 'LoadDocumentStage03',
-                documentType: documentTypeSelect.value.trim()
-            },
-            success: function (data) {
-                // Clear and add the default/none option first
-                stageSelect.empty();
-                stageSelect.append('<option value="None" selected>None</option>');
-
-                if (Array.isArray(data) && data.length > 0) {
-                    //console.log('Fetched Stage01 Data:', data);
-
-                    let optionsHTML = '';
-                    data.forEach(item => {
-                        optionsHTML += `<option value="${item.groupName}">${item.groupName}</option>`;
-                    });
-
-                    stageSelect.append(optionsHTML);
-                }
-            },
-            error: function (xhr, status, error) {
-                console.error('Stages XHR Error:', xhr.responseText);
-                stageSelect.empty().append('<option value="" disabled>Error loading stages</option>');
-            }
-        });
-    }
-
-    function loadStage04Data(stageSelectElement) {
-
-        const documentTypeSelect = document.getElementById("documentType");
-
-        // Safety check if the element exists
-        if (!documentTypeSelect) {
-            console.error("documentType element not found.");
-            return;
-        }
-
-        const stageSelect = $(stageSelectElement);
-
-        $.ajax({
-            url: '/Home/ApprovalTemplate',
-            type: 'GET',
-            data: {
-                handler: 'LoadDocumentStage04',
-                documentType: documentTypeSelect.value.trim()
-            },
-            success: function (data) {
-                // Clear and add the default/none option first
-                stageSelect.empty();
-                stageSelect.append('<option value="None" selected>None</option>');
-
-                if (Array.isArray(data) && data.length > 0) {
-                    //console.log('Fetched Stage01 Data:', data);
-
-                    let optionsHTML = '';
-                    data.forEach(item => {
-                        optionsHTML += `<option value="${item.groupName}">${item.groupName}</option>`;
-                    });
-
-                    stageSelect.append(optionsHTML);
-                }
-            },
-            error: function (xhr, status, error) {
-                console.error('Stages XHR Error:', xhr.responseText);
-                stageSelect.empty().append('<option value="" disabled>Error loading stages</option>');
-            }
-        });
-    }
-
-    function loadStage05Data(stageSelectElement) {
-
-        const documentTypeSelect = document.getElementById("documentType");
-
-        // Safety check if the element exists
-        if (!documentTypeSelect) {
-            console.error("documentType element not found.");
-            return;
-        }
-
-        const stageSelect = $(stageSelectElement);
-
-        $.ajax({
-            url: '/Home/ApprovalTemplate',
-            type: 'GET',
-            data: {
-                handler: 'LoadDocumentStage05',
-                documentType: documentTypeSelect.value.trim()
-            },
-            success: function (data) {
-                // Clear and add the default/none option first
-                stageSelect.empty();
-                stageSelect.append('<option value="None" selected>None</option>');
-
-                if (Array.isArray(data) && data.length > 0) {
-                    //console.log('Fetched Stage01 Data:', data);
-
-                    let optionsHTML = '';
-                    data.forEach(item => {
-                        optionsHTML += `<option value="${item.groupName}">${item.groupName}</option>`;
-                    });
-
-                    stageSelect.append(optionsHTML);
-                }
-            },
-            error: function (xhr, status, error) {
-                console.error('Stages XHR Error:', xhr.responseText);
-                stageSelect.empty().append('<option value="" disabled>Error loading stages</option>');
-            }
-        });
-    }
 
     // Append a new editable row to the Originator table
      function addOriginatorRow() {
         
         const tbody = document.querySelectorAll('#originatorTable tbody')[0];
-
+       
         const newRowHTML = `
             <tr>
                 <td>
-                    <select class="form-select orig-select">
+                    <select class="form-select orig-select" id="UserIdInputOrDropdown">
                          ${getUserOptionsHTML()}
                     </select>
                 </td>
                 <td>
                     <select class="form-select orig-select documentStage01">
+                      ${selectHTML01}
                     </select>
                 </td>
                 <td>
                     <select class="form-select orig-select documentStage02">
+                    ${selectHTML02}
                     </select>
                 </td>
                 <td>
                     <select class="form-select orig-select documentStage03">
+                    ${selectHTML03}
                     </select>
                 </td>
                 <td>
                     <select class="form-select orig-select documentStage04">
+                    ${selectHTML04}
                     </select>
                 </td>
                  <td>
                     <select class="form-select orig-select documentStage05">
+                      ${selectHTML05}
                     </select>
                 </td>
                
@@ -837,68 +621,74 @@
 
         tbody.insertAdjacentHTML('beforeend', newRowHTML);
 
-        // Find the newly added row's dropdown and load data into it immediately
-        const newlyAddedSelect01 = tbody.lastElementChild.querySelector('.documentStage01');
-        loadStage01Data(newlyAddedSelect01);
-
-        const newlyAddedSelect02 = tbody.lastElementChild.querySelector('.documentStage02');
-        loadStage02Data(newlyAddedSelect02);
-
-        const newlyAddedSelect03 = tbody.lastElementChild.querySelector('.documentStage03');
-        loadStage03Data(newlyAddedSelect03);
-
-        const newlyAddedSelect04 = tbody.lastElementChild.querySelector('.documentStage04');
-        loadStage04Data(newlyAddedSelect04);
-
-        const newlyAddedSelect05 = tbody.lastElementChild.querySelector('.documentStage05');
-        loadStage05Data(newlyAddedSelect05);
+      
 
     }
 
-
-
+   
     // Toggle Save/Edit mode for a row
-     function toggleOriginatorEdit(button) {
-         
-         const row = button.closest('tr');
-         const selects = row.querySelectorAll('.orig-select');
-         const userSelect = selects[0];
+    function toggleOriginatorEdit(button) {
 
-         const isCurrentlyDisabled = userSelect.disabled;
+        const tbody = document.querySelectorAll('#originatorTable tbody')[0];
+        if (!tbody) return;
 
-         if (!isCurrentlyDisabled) {
-             // Check whether user is selected
-             if (!userSelect.value) {
-                 alert("Please select a User Name before saving.");
-                 return;
-             }
+        const row = button.closest('tr');
+        const selects = row.querySelectorAll('.orig-select');
+        const userSelect = selects[0]; // The UserID dropdown in the current row
 
-             // Check whether at least one stage is selected
-             const isAnyStageSelected = Array.from(selects).slice(1).some(select => select.value && select.value !== "None");
-             if (!isAnyStageSelected) {
-                 alert("Please select at least one stage before saving.");
-                 return;
-             }
+        const isCurrentlyDisabled = userSelect.disabled;
 
-             // Pass the row/button context down to the save function
-             SaveTemplateToDatabase(button);
+        if (!isCurrentlyDisabled) {
 
-             // Disable all selects in this row
-             selects.forEach(select => select.disabled = true);
+            // 1. Check whether user is selected
+            if (!userSelect.value) {
+                alert("Please select a User Name before saving.");
+                return;
+            }
 
-             button.textContent = 'Edit';
-             button.classList.remove('btn-success');
-             button.classList.add('btn-outline-primary');
+            // 2. Check for duplicate UserID against OTHER rows in the table
+            const currentUserId = userSelect.value;
+            const rows = tbody.querySelectorAll('tr');
 
-         } else {
-             // Enable all selects in this row
-             selects.forEach(select => select.disabled = false);
+            for (let i = 0; i < rows.length; i++) {
+                // Skip checking the row against itself
+                if (rows[i] === row) continue;
 
-             button.textContent = 'Save';
-             button.classList.remove('btn-outline-primary');
-             button.classList.add('btn-success');
-         }
+                const otherSelect = rows[i].querySelector('td:first-child select');
+                if (otherSelect && otherSelect.value === currentUserId) {
+                    alert("Duplicate UserID found! This user has already been added.");
+                    return; // Stop execution
+                }
+            }
+
+            // 3. Check whether at least one stage is selected
+            const isAnyStageSelected = Array.from(selects).slice(1).some(select => select.value && select.value !== "None");
+            if (!isAnyStageSelected) {
+                alert("Please select at least one stage before saving.");
+                return;
+            }
+
+            // 4. Pass the row/button context down to the save function
+            SaveTemplateToDatabase(button);
+
+            // Disable all selects in this row
+            selects.forEach(select => select.disabled = true);
+
+            button.textContent = 'Edit';
+            button.classList.remove('btn-success');
+            button.classList.add('btn-outline-primary');
+
+        } else {
+            // Enable all selects in this row
+            selects.forEach(select => select.disabled = false);
+
+            button.textContent = 'Save';
+            button.classList.remove('btn-outline-primary');
+            button.classList.add('btn-success');
+        }
     }
+
+
 
     function SaveTemplateToDatabase(button) {
 
@@ -980,6 +770,13 @@
             const selectedDocType = $(this).val();
 
             if (!selectedDocType) return;
+
+            //-- Load Combobox Data First
+            loadStage01Data()
+            loadStage02Data()
+            loadStage03Data()
+            loadStage04Data()
+            loadStage05Data()
 
             // --- 1. RESET BOTH TABLES ---
             $('#groupTable tbody tr, #stagesTable tbody tr').each(function () {
@@ -1080,7 +877,7 @@
 
            loadDocumentTemplate()
            
-
+           
 
         });
     });
@@ -1121,22 +918,32 @@
                                 </td>
                                 <td>
                                     <select class="form-select orig-select documentStage01" disabled>
+                                        ${selectHTML01}
+                                        <option value="${item.stage01}" selected>${item.stage01}</option>
                                     </select>
                                 </td>
                                 <td>
                                     <select class="form-select orig-select documentStage02" disabled>
+                                        ${selectHTML02}
+                                        <option value="${item.stage02}" selected>${item.stage02}</option>
                                     </select>
                                 </td>
                                 <td>
                                     <select class="form-select orig-select documentStage03" disabled>
+                                        ${selectHTML03}
+                                        <option value="${item.stage03}" selected>${item.stage03}</option>
                                     </select>
                                 </td>
                                 <td>
                                     <select class="form-select orig-select documentStage04" disabled>
+                                        ${selectHTML04}
+                                        <option value="${item.stage04}" selected>${item.stage04}</option>
                                     </select>
                                 </td>
                                   <td>
                                     <select class="form-select orig-select documentStage05" disabled>
+                                        ${selectHTML05}
+                                        <option value="${item.stage05}" selected>${item.stage05}</option>
                                     </select>
                                 </td>
 
@@ -1154,27 +961,221 @@
                         const $newRow =$(newRowHTML);
                         $tbody.append($newRow);
 
-                        // Load stage data
-                        loadStage01Data($newRow.find('.documentStage01')[0]);
-                        loadStage02Data($newRow.find('.documentStage02')[0]);
-                        loadStage03Data($newRow.find('.documentStage03')[0]);
-                        loadStage04Data($newRow.find('.documentStage04')[0]);
-                        loadStage05Data($newRow.find('.documentStage05')[0]);
-
-                        // Delay to populate values safely after options load, keeping them disabled initially
-                        setTimeout(() => {
-                            $newRow.find('.documentStage01').val(item.stage01);
-                            $newRow.find('.documentStage02').val(item.stage02);
-                            $newRow.find('.documentStage03').val(item.stage03);
-                            $newRow.find('.documentStage04').val(item.stage04);
-                            $newRow.find('.documentStage05').val(item.stage05);
-                        }, 700);
+                      
                        
                     });
                 }
             },
             error: function (xhr, status, error) {
                 console.error('Group XHR Error:', xhr.responseText);
+            }
+        });
+    }
+
+
+
+
+
+
+
+    
+     //Declare the variable globally (outside the function)
+    let selectHTML01 = '<option value="None" selected>None</option>';
+
+    function loadStage01Data() {
+
+        const documentTypeSelect = document.getElementById("documentType");
+
+        if (!documentTypeSelect) {
+            console.error("documentType element not found.");
+            return;
+        }
+
+        $.ajax({
+            url: '/Home/ApprovalTemplate',
+            type: 'GET',
+            data: {
+                handler: 'LoadDocumentStage01',
+                documentType: documentTypeSelect.value.trim()
+            },
+            success: function (data) {
+
+                if (Array.isArray(data) && data.length > 0) {
+
+                    let tempOptions = '<option value="None" selected>None</option>';
+
+                    data.forEach(item => {
+                        const groupNameVal = item.groupName || item.GroupName;
+                        tempOptions += `<option value="${groupNameVal}">${groupNameVal}</option>`;
+                    });
+
+                    selectHTML01 = tempOptions;
+
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error('Stages XHR Error:', xhr.responseText);
+            }
+        });
+    }
+
+     //Declare the variable globally (outside the function)
+    let selectHTML02 = '<option value="None" selected>None</option>';
+
+    function loadStage02Data() {
+
+        const documentTypeSelect = document.getElementById("documentType");
+
+        if (!documentTypeSelect) {
+            console.error("documentType element not found.");
+            return;
+        }
+
+        $.ajax({
+            url: '/Home/ApprovalTemplate',
+            type: 'GET',
+            data: {
+                handler: 'LoadDocumentStage02',
+                documentType: documentTypeSelect.value.trim()
+            },
+            success: function (data) {
+
+                if (Array.isArray(data) && data.length > 0) {
+
+                    let tempOptions = '<option value="None" selected>None</option>';
+
+                    data.forEach(item => {
+                        const groupNameVal = item.groupName || item.GroupName;
+                        tempOptions += `<option value="${groupNameVal}">${groupNameVal}</option>`;
+                    });
+
+                    selectHTML02 = tempOptions;
+
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error('Stages XHR Error:', xhr.responseText);
+            }
+        });
+    }
+
+
+    //Declare the variable globally (outside the function)
+     let selectHTML03 = '<option value="None" selected>None</option>';
+
+     function loadStage03Data() {
+
+         const documentTypeSelect = document.getElementById("documentType");
+
+         if (!documentTypeSelect) {
+             console.error("documentType element not found.");
+             return;
+         }
+
+         $.ajax({
+             url: '/Home/ApprovalTemplate',
+             type: 'GET',
+             data: {
+                 handler: 'LoadDocumentStage03',
+                 documentType: documentTypeSelect.value.trim()
+             },
+             success: function (data) {
+
+                 if (Array.isArray(data) && data.length > 0) {
+
+                     let tempOptions = '<option value="None" selected>None</option>';
+
+                     data.forEach(item => {
+                         const groupNameVal = item.groupName || item.GroupName;
+                         tempOptions += `<option value="${groupNameVal}">${groupNameVal}</option>`;
+                     });
+
+                     selectHTML03 = tempOptions;
+
+                 }
+             },
+             error: function (xhr, status, error) {
+                 console.error('Stages XHR Error:', xhr.responseText);
+             }
+         });
+     }
+
+      //Declare the variable globally (outside the function)
+    let selectHTML04 = '<option value="None" selected>None</option>';
+
+    function loadStage04Data() {
+
+        const documentTypeSelect = document.getElementById("documentType");
+
+        if (!documentTypeSelect) {
+            console.error("documentType element not found.");
+            return;
+        }
+
+        $.ajax({
+            url: '/Home/ApprovalTemplate',
+            type: 'GET',
+            data: {
+                handler: 'LoadDocumentStage04',
+                documentType: documentTypeSelect.value.trim()
+            },
+            success: function (data) {
+
+                if (Array.isArray(data) && data.length > 0) {
+
+                    let tempOptions = '<option value="None" selected>None</option>';
+
+                    data.forEach(item => {
+                        const groupNameVal = item.groupName || item.GroupName;
+                        tempOptions += `<option value="${groupNameVal}">${groupNameVal}</option>`;
+                    });
+
+                    selectHTML04 = tempOptions;
+
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error('Stages XHR Error:', xhr.responseText);
+            }
+        });
+    }
+
+     //Declare the variable globally (outside the function)
+    let selectHTML05 = '<option value="None" selected>None</option>';
+
+    function loadStage05Data() {
+
+        const documentTypeSelect = document.getElementById("documentType");
+
+        if (!documentTypeSelect) {
+            console.error("documentType element not found.");
+            return;
+        }
+
+        $.ajax({
+            url: '/Home/ApprovalTemplate',
+            type: 'GET',
+            data: {
+                handler: 'LoadDocumentStage05',
+                documentType: documentTypeSelect.value.trim()
+            },
+            success: function (data) {
+
+                if (Array.isArray(data) && data.length > 0) {
+
+                    let tempOptions = '<option value="None" selected>None</option>';
+
+                    data.forEach(item => {
+                        const groupNameVal = item.groupName || item.GroupName;
+                        tempOptions += `<option value="${groupNameVal}">${groupNameVal}</option>`;
+                    });
+
+                    selectHTML05 = tempOptions;
+
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error('Stages XHR Error:', xhr.responseText);
             }
         });
     }

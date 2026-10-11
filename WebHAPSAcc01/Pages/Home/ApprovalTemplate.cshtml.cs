@@ -703,11 +703,13 @@ namespace WebSacollex.Pages.Home
             {
                 await conn.OpenAsync();
 
-                string query = @"SELECT     dbo.comDocumentTemplate.DocumentType, dbo.comDocumentTemplate.UserID, dbo.TBLCOM110070300.UserName, dbo.comDocumentTemplate.Stage01, dbo.comDocumentTemplate.Stage02, 
-                        dbo.comDocumentTemplate.Stage03, dbo.comDocumentTemplate.Stage04, dbo.comDocumentTemplate.Stage05
-                        FROM         dbo.comDocumentTemplate INNER JOIN
-                                              dbo.TBLCOM110070300 ON dbo.comDocumentTemplate.UserID = dbo.TBLCOM110070300.UserID
-                        WHERE     (dbo.comDocumentTemplate.DocumentType = @DocumentType)";
+                string query = @"SELECT     TOP (100) PERCENT dbo.comDocumentTemplate.DocumentType, dbo.comDocumentTemplate.UserID, dbo.TBLCOM110070300.UserName, dbo.comDocumentTemplate.Stage01, 
+                      dbo.comDocumentTemplate.Stage02, dbo.comDocumentTemplate.Stage03, dbo.comDocumentTemplate.Stage04, dbo.comDocumentTemplate.Stage05
+                    FROM         dbo.comDocumentTemplate INNER JOIN
+                                          dbo.TBLCOM110070300 ON dbo.comDocumentTemplate.UserID = dbo.TBLCOM110070300.UserID
+                    WHERE     (dbo.comDocumentTemplate.DocumentType = @DocumentType)
+                    ORDER BY dbo.TBLCOM110070300.UserName, dbo.comDocumentTemplate.Stage01, dbo.comDocumentTemplate.Stage02, dbo.comDocumentTemplate.Stage03, dbo.comDocumentTemplate.Stage04, 
+                                          dbo.comDocumentTemplate.Stage05";
 
                 using (var cmd = new SqlCommand(query, conn))
                 {
