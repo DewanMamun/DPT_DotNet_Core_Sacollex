@@ -504,6 +504,7 @@
         const row = button.closest('tr');
         if (!row) return;
 
+
         const groupInput = row.querySelector('.group-input');
 
         // Prompt confirmation
@@ -531,8 +532,8 @@
                 UserID: parseInt(originalUser) || 0,
                 GroupName: originalGroup || (groupInput ? groupInput.value.trim() : ''),
                 Stage: originalStage,
-                DocumentType: documentTypeValue,
-                Stage1:originalStage
+                DocumentType: documentTypeValue
+                
             };
 
             // Single, clean fetch request to handle deletion (backend will perform the database check)

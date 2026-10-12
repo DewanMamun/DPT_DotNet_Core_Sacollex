@@ -214,7 +214,6 @@ namespace WebSacollex.Pages.Home
             public string GroupName { get; set; }
             public string Stage { get; set; }
 
-            public string Stage01 { get; set; }
         }
 
 
@@ -272,26 +271,23 @@ namespace WebSacollex.Pages.Home
             if (model == null)
                 return BadRequest("No data received.");
 
+            // 1. Check if the stage is used before deleting using a private helper method
+            if (HasRelatedTemplateData01(model.GroupName))
+            {
+                return new JsonResult(new { success = false, message = "Cannot delete as this stage is currently used in DocumentTemplate." });
+            }
+
+            if (HasRelatedTemplateData02(model.GroupName))
+            {
+                return new JsonResult(new { success = false, message = "Cannot delete as this stage is currently used in DocumentTemplate." });
+            }
+
+
+            // 2. Perform the deletion if the check passes
             using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
             {
                 conn.Open();
 
-                // 1. Check if the stage is used in comDocumentTemplate before deleting
-                string checkQuery = "SELECT COUNT(1) FROM dbo.comDocumentTemplate WHERE Stage01 = @Stage1";
-
-                using (SqlCommand checkCmd = new SqlCommand(checkQuery, conn))
-                {
-                    checkCmd.Parameters.Add("@Stage1", SqlDbType.NVarChar).Value = (object)model.Stage ?? DBNull.Value;
-
-                    int existingCount = (int)checkCmd.ExecuteScalar();
-
-                    if (existingCount > 0)
-                    {
-                        return new JsonResult(new { success = false, message = "Cannot delete as this stage is currently used in comDocumentTemplate." });
-                    }
-                }
-
-                // 2. Perform the deletion if the check passes
                 string deleteQuery = "DELETE FROM comDocumentGroup WHERE UserID = @UserID AND GroupName = @GroupName AND Stage = @Stage AND DocumentType = @DocumentType";
 
                 using (SqlCommand deleteCmd = new SqlCommand(deleteQuery, conn))
@@ -315,6 +311,89 @@ namespace WebSacollex.Pages.Home
             }
         }
 
+        // Private helper method to handle the database check cleanly
+        private bool HasRelatedTemplateData01(string myStage)
+        {
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                conn.Open();
+
+                string checkQuery = "SELECT COUNT(1) FROM dbo.comDocumentTemplate WHERE Stage01 = @Stage1";
+
+                using (SqlCommand checkCmd = new SqlCommand(checkQuery, conn))
+                {
+                    checkCmd.Parameters.Add("@Stage1", SqlDbType.NVarChar).Value = (object)myStage ?? DBNull.Value;
+
+                    int existingCount = (int)checkCmd.ExecuteScalar();
+
+                    return existingCount > 0;
+                }
+            }
+        }
+        private bool HasRelatedTemplateData02(string myStage)
+        {
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                conn.Open();
+
+                string checkQuery = "SELECT COUNT(1) FROM dbo.comDocumentTemplate WHERE Stage02 = @Stage2";
+
+                using (SqlCommand checkCmd = new SqlCommand(checkQuery, conn))
+                {
+                    checkCmd.Parameters.Add("@Stage2", SqlDbType.NVarChar).Value = (object)myStage ?? DBNull.Value;
+
+                    int existingCount = (int)checkCmd.ExecuteScalar();
+
+                    return existingCount > 0;
+                }
+            }
+        }
+
+
+
+
+        public async Task<IActionResult> OnGeCheckDocumentGroupAsync(string documentType)
+        {
+            if (string.IsNullOrWhiteSpace(documentType))
+            {
+                return BadRequest("Document type is required.");
+            }
+
+            var documentStages = new List<SaveDocumentGroupDto>();
+
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                await conn.OpenAsync();
+
+                string query = @"SELECT     DocumentType, Stage01
+                            FROM         dbo.comDocumentTemplate
+                            WHERE     (DocumentType = @DocumentType) AND (Stage01 = @Stage)";
+
+                using (var cmd = new SqlCommand(query, conn))
+                {
+                    cmd.Parameters.Add("@Stage", SqlDbType.NVarChar).Value = "Stage05";
+                    cmd.Parameters.Add("@DocumentType", SqlDbType.NVarChar).Value = documentType.Trim();
+
+
+                    using (var reader = await cmd.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            documentStages.Add(new SaveDocumentGroupDto
+                            {
+                                DocumentType = reader["DocumentType"] != DBNull.Value ? reader["DocumentType"].ToString() : string.Empty,
+                                GroupName = reader["GroupName"] != DBNull.Value ? reader["GroupName"].ToString() : string.Empty,
+                                Stage = reader["Stage"] != DBNull.Value ? reader["Stage"].ToString() : string.Empty
+                            });
+                        }
+                    }
+                }
+            }
+
+            return new JsonResult(documentStages);
+        }
+
+      
 
         public class DocumentGroup
         {
