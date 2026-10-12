@@ -213,6 +213,8 @@ namespace WebSacollex.Pages.Home
             public int UserID { get; set; }
             public string GroupName { get; set; }
             public string Stage { get; set; }
+
+            public string Stage01 { get; set; }
         }
 
 
@@ -274,24 +276,46 @@ namespace WebSacollex.Pages.Home
             {
                 conn.Open();
 
-                // Include GroupName in the WHERE clause so it deletes only the exact matching row
-                string query = "DELETE FROM comDocumentGroup WHERE UserID = @UserID AND GroupName = @GroupName AND Stage = @Stage AND DocumentType = @DocumentType";
+                // 1. Check if the stage is used in comDocumentTemplate before deleting
+                string checkQuery = "SELECT COUNT(1) FROM dbo.comDocumentTemplate WHERE Stage01 = @Stage1";
 
-                using (SqlCommand cmd = new SqlCommand(query, conn))
+                using (SqlCommand checkCmd = new SqlCommand(checkQuery, conn))
                 {
-                    cmd.Parameters.Add("@UserID", SqlDbType.Int).Value = model.UserID;
-                    cmd.Parameters.Add("@GroupName", SqlDbType.NVarChar).Value = (object)model.GroupName ?? DBNull.Value;
-                    cmd.Parameters.Add("@Stage", SqlDbType.NVarChar).Value = (object)model.Stage ?? DBNull.Value;
-                    cmd.Parameters.Add("@DocumentType", SqlDbType.NVarChar).Value = (object)model.DocumentType ?? DBNull.Value;
-                    cmd.ExecuteNonQuery();
+                    checkCmd.Parameters.Add("@Stage1", SqlDbType.NVarChar).Value = (object)model.Stage ?? DBNull.Value;
+
+                    int existingCount = (int)checkCmd.ExecuteScalar();
+
+                    if (existingCount > 0)
+                    {
+                        return new JsonResult(new { success = false, message = "Cannot delete as this stage is currently used in comDocumentTemplate." });
+                    }
+                }
+
+                // 2. Perform the deletion if the check passes
+                string deleteQuery = "DELETE FROM comDocumentGroup WHERE UserID = @UserID AND GroupName = @GroupName AND Stage = @Stage AND DocumentType = @DocumentType";
+
+                using (SqlCommand deleteCmd = new SqlCommand(deleteQuery, conn))
+                {
+                    deleteCmd.Parameters.Add("@UserID", SqlDbType.Int).Value = model.UserID;
+                    deleteCmd.Parameters.Add("@GroupName", SqlDbType.NVarChar).Value = (object)model.GroupName ?? DBNull.Value;
+                    deleteCmd.Parameters.Add("@Stage", SqlDbType.NVarChar).Value = (object)model.Stage ?? DBNull.Value;
+                    deleteCmd.Parameters.Add("@DocumentType", SqlDbType.NVarChar).Value = (object)model.DocumentType ?? DBNull.Value;
+
+                    int rowsAffected = deleteCmd.ExecuteNonQuery();
+
+                    if (rowsAffected > 0)
+                    {
+                        return new JsonResult(new { success = true, message = "Deleted successfully!" });
+                    }
+                    else
+                    {
+                        return new JsonResult(new { success = false, message = "No matching record found to delete." });
+                    }
                 }
             }
-
-            return new JsonResult(new { success = true, message = "Deleted successfully!" });
         }
 
 
-     
         public class DocumentGroup
         {
             public string DocumentType { get; set; }
@@ -741,11 +765,30 @@ namespace WebSacollex.Pages.Home
 
 
 
+        public IActionResult OnPostDeleteDocumentTemplateAsync([FromBody] SaveDocumentTemplateDto model)
+        {
+            if (model == null)
+                return BadRequest("No data received.");
+
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                conn.Open();
+
+                string query = "DELETE FROM comDocumentTemplate WHERE UserID = @UserID AND DocumentType = @DocumentType";
+
+                using (SqlCommand cmd = new SqlCommand(query, conn))
+                {
+                    cmd.Parameters.Add("@UserID", SqlDbType.Int).Value = model.UserID;
+                    cmd.Parameters.Add("@DocumentType", SqlDbType.NVarChar).Value = (object)model.DocumentType ?? DBNull.Value;
+                    cmd.ExecuteNonQuery();
+                }
+            }
+
+            return new JsonResult(new { success = true, message = "Deleted successfully!" });
+        }
 
 
-
-
-
+      
 
 
 

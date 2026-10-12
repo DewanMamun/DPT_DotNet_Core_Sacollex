@@ -504,14 +504,14 @@
         const row = button.closest('tr');
         if (!row) return;
 
-        const userSelect = row.querySelector('.user-select');
         const groupInput = row.querySelector('.group-input');
-        const stageSelect = row.querySelector('.stage-select');
 
         // Prompt confirmation
         if (confirm("Are you sure you want to delete?")) {
+
             // Use a dedicated flag or check if the row is brand new
-            const isNewRow = row.dataset.isNew === 'true' || !row.dataset.originalUser;
+            const originalUser = row.dataset.originaluserid || row.dataset.originalUser;
+            const isNewRow = !originalUser;
 
             // If it was never saved to the database yet, just remove from UI
             if (isNewRow) {
@@ -520,21 +520,22 @@
             }
 
             // Use tracked original values if they exist, otherwise fall back to current values
-            const originalUser = row.dataset.originalUser;
-            const originalGroup = row.dataset.originalGroup;
-            const originalStage = row.dataset.originalStage;
-
+            const originalGroup = row.dataset.originalgroup || row.dataset.originalGroup;
+            const originalStage = row.dataset.originalstage || row.dataset.originalStage;
+            
             const documentType = document.getElementById("documentType");
             const documentTypeValue = documentType ? documentType.value : '';
 
-            // Prepare deletion payload using the original/saved identifiers
+            // Parameter object for the backend controller
             const deleteData = {
                 UserID: parseInt(originalUser) || 0,
                 GroupName: originalGroup || (groupInput ? groupInput.value.trim() : ''),
                 Stage: originalStage,
-                DocumentType: documentTypeValue
+                DocumentType: documentTypeValue,
+                Stage1:originalStage
             };
 
+            // Single, clean fetch request to handle deletion (backend will perform the database check)
             fetch('/Home/ApprovalTemplate?handler=DeleteDocumentGroup', {
                 method: 'POST',
                 headers: {
@@ -559,9 +560,7 @@
         }
     }
 
-
     
-
     
 
 </script>
@@ -747,13 +746,62 @@
     }
 
 
-
-
-    // Delete row from table
     function deleteOriginatorRow(button) {
+        
         const row = button.closest('tr');
-        row.remove();
+        if (!row) return;
+
+
+        if (confirm("Are you sure you want to delete?")) {
+            
+            // Read directly from the HTML data attributes (handling both camelCase and lowercase variations)
+            const originalUser = row.dataset.originalUserid || row.dataset.originalUser;
+            const originalDocType = row.dataset.originalDoctype || row.dataset.originalDocType;
+
+            const isNewRow = !originalUser;
+
+            // If it was never saved to the database yet, just remove from UI
+            if (isNewRow) {
+                row.remove();
+                return;
+            }
+
+            // Fallback to global dropdown if row-specific dataset isn't set
+            const documentTypeInput = document.getElementById("documentType");
+            const documentTypeValue = originalDocType || (documentTypeInput ? documentTypeInput.value : '');
+
+            // Parameter matching your C# DTO property names
+            const deleteData = {
+                UserID: parseInt(originalUser) || 0,
+                DocumentType: documentTypeValue
+            };
+
+            console.log("Sending delete request for:", deleteData); // Verification log
+
+            fetch('/Home/ApprovalTemplate?handler=DeleteDocumentTemplate', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || ''
+                },
+                body: JSON.stringify(deleteData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    row.remove(); // Remove from UI after successful DB deletion
+                    alert(data.message || "Deleted successfully!");
+                } else {
+                    alert("Error deleting: " + (data.message || "Unknown error"));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert("An error occurred while deleting from the database.");
+            });
+        }
     }
+   
 
 
 </script>
