@@ -277,18 +277,9 @@ namespace WebSacollex.Pages.Home
                 conn.Open();
 
                 // 1. Check if the stage is used in comDocumentTemplate before deleting
-                string checkQuery = "SELECT COUNT(1) FROM dbo.comDocumentTemplate WHERE Stage01 = @Stage1";
-
-                using (SqlCommand checkCmd = new SqlCommand(checkQuery, conn))
+                if (HasRelatedTemplateData(model.GroupName, model.DocumentType, model.Stage))
                 {
-                    checkCmd.Parameters.Add("@Stage1", SqlDbType.NVarChar).Value = (object)model.Stage ?? DBNull.Value;
-
-                    int existingCount = (int)checkCmd.ExecuteScalar();
-
-                    if (existingCount > 0)
-                    {
-                        return new JsonResult(new { success = false, message = "Cannot delete as this stage is currently used in comDocumentTemplate." });
-                    }
+                    return new JsonResult(new { success = false, message = "Cannot delete as this group is last record and currently used in DocumentTemplate." });
                 }
 
                 // 2. Perform the deletion if the check passes
@@ -314,6 +305,65 @@ namespace WebSacollex.Pages.Home
                 }
             }
         }
+
+        private bool HasRelatedTemplateData(string myGroupName, string myDocumentType, string myStage)
+        {
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                conn.Open();
+
+                // 1. Check if the group name exists more than once in the comDocumentGroup table
+                string groupNoQuery = "SELECT COUNT(GroupName) FROM dbo.comDocumentGroup WHERE GroupName = @GroupName AND DocumentType = @DocumentType";
+
+                using (SqlCommand groupCmd = new SqlCommand(groupNoQuery, conn))
+                {
+                    groupCmd.Parameters.Add("@GroupName", SqlDbType.NVarChar).Value = (object)myGroupName ?? DBNull.Value;
+                    groupCmd.Parameters.Add("@DocumentType", SqlDbType.NVarChar).Value = (object)myDocumentType ?? DBNull.Value;
+
+                    object result = groupCmd.ExecuteScalar();
+
+                    if (result != null && result != DBNull.Value)
+                    {
+                        int groupNo = Convert.ToInt32(result);
+
+                        if (groupNo > 1)
+                        {
+                            return false;
+                        }
+                    }
+                }
+
+                // 2. Validate and map the stage using a traditional switch statement (removes warnings on older C# versions)
+                string stageColumn = null;
+                switch (myStage)
+                {
+                    case "Stage01":
+                    case "Stage02":
+                    case "Stage03":
+                    case "Stage04":
+                    case "Stage05":
+                        stageColumn = myStage;
+                        break;
+                    default:
+                        return false;
+                }
+
+                // 3. Check if the group name is used in the comDocumentTemplate table for the specified stage
+                string checkQuery = string.Format("SELECT COUNT(1) FROM dbo.comDocumentTemplate WHERE {0} = @StageValue AND DocumentType = @DocumentType", stageColumn);
+
+                using (SqlCommand checkCmd = new SqlCommand(checkQuery, conn))
+                {
+                    checkCmd.Parameters.Add("@StageValue", SqlDbType.NVarChar).Value = (object)myGroupName ?? DBNull.Value;
+                    checkCmd.Parameters.Add("@DocumentType", SqlDbType.NVarChar).Value = (object)myDocumentType ?? DBNull.Value;
+
+                    int existingCount = (int)checkCmd.ExecuteScalar();
+
+                    return existingCount > 0;
+                }
+            }
+        }
+
+
 
 
         public class DocumentGroup
