@@ -265,6 +265,23 @@ namespace WebSacollex.Pages.Home
         }
 
 
+        public IActionResult OnPostEditDocumentGroupAsync([FromBody] SaveDocumentGroupDto model)
+        {
+            if (model == null)
+            {
+                // Return JSON instead of plain text string so fetch().json() doesn't break
+                return new JsonResult(new { success = false, message = "No data received." });
+            }
+
+            if (HasRelatedTemplateData(model.GroupName, model.DocumentType, model.Stage))
+            {
+                return new JsonResult(new { success = false, message = "Cannot edit as this stage is currently used in DocumentTemplate." });
+            }
+            else
+            {
+                return new JsonResult(new { success = true });
+            }
+        }
 
         public IActionResult OnPostDeleteDocumentGroupAsync([FromBody] SaveDocumentGroupDto model)
         {
@@ -272,17 +289,12 @@ namespace WebSacollex.Pages.Home
                 return BadRequest("No data received.");
 
             // 1. Check if the stage is used before deleting using a private helper method
-            if (HasRelatedTemplateData01(model.GroupName))
+            if (HasRelatedTemplateData(model.GroupName, model.DocumentType, model.Stage))
             {
                 return new JsonResult(new { success = false, message = "Cannot delete as this stage is currently used in DocumentTemplate." });
             }
 
-            if (HasRelatedTemplateData02(model.GroupName))
-            {
-                return new JsonResult(new { success = false, message = "Cannot delete as this stage is currently used in DocumentTemplate." });
-            }
-
-
+           
             // 2. Perform the deletion if the check passes
             using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
             {
@@ -312,17 +324,55 @@ namespace WebSacollex.Pages.Home
         }
 
         // Private helper method to handle the database check cleanly
-        private bool HasRelatedTemplateData01(string myStage)
+        private bool HasRelatedTemplateData(string myGroupName, string myDocumentType, string myStage)
         {
             using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
             {
                 conn.Open();
 
-                string checkQuery = "SELECT COUNT(1) FROM dbo.comDocumentTemplate WHERE Stage01 = @Stage1";
+                // 1. Check if the group name exists more than once in the comDocumentGroup table
+                string groupNoQuery = "SELECT COUNT(GroupName) FROM dbo.comDocumentGroup WHERE GroupName = @GroupName AND DocumentType = @DocumentType";
+
+                using (SqlCommand groupCmd = new SqlCommand(groupNoQuery, conn))
+                {
+                    groupCmd.Parameters.Add("@GroupName", SqlDbType.NVarChar).Value = (object)myGroupName ?? DBNull.Value;
+                    groupCmd.Parameters.Add("@DocumentType", SqlDbType.NVarChar).Value = (object)myDocumentType ?? DBNull.Value;
+
+                    object result = groupCmd.ExecuteScalar();
+
+                    if (result != null && result != DBNull.Value)
+                    {
+                        int groupNo = Convert.ToInt32(result);
+
+                        if (groupNo > 1)
+                        {
+                            return false;
+                        }
+                    }
+                }
+
+                // 2. Validate and map the stage using a traditional switch statement (removes warnings on older C# versions)
+                string stageColumn = null;
+                switch (myStage)
+                {
+                    case "Stage01":
+                    case "Stage02":
+                    case "Stage03":
+                    case "Stage04":
+                    case "Stage05":
+                        stageColumn = myStage;
+                        break;
+                    default:
+                        return false;
+                }
+
+                // 3. Check if the group name is used in the comDocumentTemplate table for the specified stage
+                string checkQuery = string.Format("SELECT COUNT(1) FROM dbo.comDocumentTemplate WHERE {0} = @StageValue AND DocumentType = @DocumentType", stageColumn);
 
                 using (SqlCommand checkCmd = new SqlCommand(checkQuery, conn))
                 {
-                    checkCmd.Parameters.Add("@Stage1", SqlDbType.NVarChar).Value = (object)myStage ?? DBNull.Value;
+                    checkCmd.Parameters.Add("@StageValue", SqlDbType.NVarChar).Value = (object)myGroupName ?? DBNull.Value;
+                    checkCmd.Parameters.Add("@DocumentType", SqlDbType.NVarChar).Value = (object)myDocumentType ?? DBNull.Value;
 
                     int existingCount = (int)checkCmd.ExecuteScalar();
 
@@ -330,26 +380,6 @@ namespace WebSacollex.Pages.Home
                 }
             }
         }
-        private bool HasRelatedTemplateData02(string myStage)
-        {
-            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
-            {
-                conn.Open();
-
-                string checkQuery = "SELECT COUNT(1) FROM dbo.comDocumentTemplate WHERE Stage02 = @Stage2";
-
-                using (SqlCommand checkCmd = new SqlCommand(checkQuery, conn))
-                {
-                    checkCmd.Parameters.Add("@Stage2", SqlDbType.NVarChar).Value = (object)myStage ?? DBNull.Value;
-
-                    int existingCount = (int)checkCmd.ExecuteScalar();
-
-                    return existingCount > 0;
-                }
-            }
-        }
-
-
 
 
         public async Task<IActionResult> OnGeCheckDocumentGroupAsync(string documentType)

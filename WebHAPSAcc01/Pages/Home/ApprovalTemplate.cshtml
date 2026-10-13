@@ -385,20 +385,34 @@
    
     // Toggle between Save and Edit states & Save to Database
 
-    function toggleGroupEdit(button) {
+     function toggleGroupEdit(button) {
 
-        // 1. Identify the row and its input/select elements
+        // 1. Check if ANY other row is already in edit mode (i.e., its button text is 'Save')
+        const allRows = document.querySelectorAll('#groupTable tbody tr');
+        for (let r of allRows) {
+            const btn = r.querySelector('button'); // Assuming your toggle button is inside the row
+            const groupInput = r.querySelector('.group-input');
+
+            // If another row's inputs are enabled and it's not the current row we are clicking
+            if (groupInput && !groupInput.disabled && r !== button.closest('tr')) {
+                alert("Please save or finish editing the current row before editing another one.");
+                return;
+            }
+        }
+
+        // 2. Identify the row and its input/select elements
         const row = button.closest('tr');
         const userSelect = row.querySelector('.user-select');
         const groupInput = row.querySelector('.group-input');
         const stageSelect = row.querySelector('.stage-select');
 
-        // 2. Determine if the row is currently in edit mode
-        // (If inputs are currently disabled, clicking the button means we are ENTERING edit mode)
+        // 3. Determine if the row is currently in edit mode
         const isCurrentlyDisabled = groupInput.disabled;
 
         if (!isCurrentlyDisabled) {
-            // We are currently editing, so clicking means we want to SAVE/VALIDATE
+            // ==========================================
+            // SCENARIO A: WE ARE SAVING / VALIDATING CHANGES
+            // ==========================================
 
             // Validation: Check if fields are empty
             if (!userSelect.value || !groupInput.value.trim() || !stageSelect.value) {
@@ -406,12 +420,11 @@
                 return;
             }
 
-            // 3. Check for duplicates in the table before saving
+            // Check for duplicates in the table before saving
             const currentUserId = userSelect.value;
             const currentGroup = groupInput.value.trim().toLowerCase();
             const currentStage = stageSelect.value;
 
-            const allRows = document.querySelectorAll('#groupTable tbody tr');
             let isDuplicate = false;
 
             for (let r of allRows) {
@@ -420,21 +433,19 @@
                     const otherGroup = r.querySelector('.group-input').value.trim().toLowerCase();
                     const otherStage = r.querySelector('.stage-select').value;
 
-                    console.log(`Comparing with row -> User: ${otherUser}, Group: ${otherGroup}, Stage: ${otherStage}`);
-
                     if (otherUser === currentUserId && otherGroup === currentGroup && otherStage === currentStage) {
                         isDuplicate = true;
-                        break; // Exit the loop immediately upon finding a duplicate
+                        break;
                     }
                 }
-            } // <--- FIXED: Added missing closing brace for the loop
+            }
 
             if (isDuplicate) {
                 alert("User has already been entered with this group and stage.");
                 return;
             }
 
-            // 4. If all validations pass, proceed to save the data to the database
+            // Proceed to save the data to the database
             const documentType = document.getElementById("documentType");
             const originalUser = row.dataset.originalUser || userSelect.value;
             const originalGroup = row.dataset.originalGroup || groupInput.value.trim();
@@ -450,8 +461,6 @@
                 DocumentType: documentType.value
             }];
 
-           //console.log("Saving row data:", rowData);
-
             fetch('/Home/ApprovalTemplate?handler=SaveDocumentGroup', {
                 method: 'POST',
                 headers: {
@@ -462,6 +471,8 @@
             })
             .then(response => response.json())
             .then(data => {
+                console.log("Save Response data.success:", data.success);
+
                 if (data.success) {
                     userSelect.disabled = true;
                     groupInput.disabled = true;
@@ -486,16 +497,54 @@
             });
 
         } else {
-            // We are currently not editing, so clicking means we want to ENTER edit mode
-            userSelect.disabled = false;
-            groupInput.disabled = false;
-            stageSelect.disabled = false;
+            // ==========================================
+            // SCENARIO B: ENTERING EDIT MODE (CHECKING BACKEND FIRST)
+            // ==========================================
 
-            button.textContent = 'Save';
-            button.classList.remove('btn-outline-primary');
-            button.classList.add('btn-success');
+            const documentType = document.getElementById("documentType");
+            const currentStage = stageSelect.value;
+
+            const parameterData = {
+                GroupName: groupInput.value.trim(),
+                Stage: currentStage,
+                DocumentType: documentType.value
+            };
+
+            fetch('/Home/ApprovalTemplate?handler=EditDocumentGroup', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value
+                },
+                body: JSON.stringify(parameterData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log("Edit Check Response data.success:", data.success);
+
+                if (data.success) {
+
+                    // ---- ADD CONSOLE LOG HERE ----
+                    console.log("Response data.success:", data.success);
+                    console.log("Full response object:", data); // Optional: view everything returned from C#
+
+                    // Backend checks passed, open up fields for editing
+                    userSelect.disabled = false;
+                    groupInput.disabled = false;
+                    stageSelect.disabled = false;
+
+                    button.textContent = 'Save';
+                    button.classList.remove('btn-outline-primary');
+                    button.classList.add('btn-success');
+                } else {
+                    // Backend sent back a restriction message
+                    alert(data.message || "Operation failed.");
+                }
+            })
+            .catch(error => console.error('Error:', error));
         }
     }
+
 
 
     // Remove row with confirmation
