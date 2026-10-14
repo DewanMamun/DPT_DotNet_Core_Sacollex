@@ -134,6 +134,75 @@ namespace WebHAPSAcc01.Data
             return taskItems;
         }
 
+        public List<ApprovalTask> GetApprovalTaskItem(string UserName)
+        {
+
+            //var foundUserName = FindUserName(UserName);
+
+            var userLevel = FindUserLevel(UserName);
+
+            var taskItems = new List<ApprovalTask>();
+
+
+
+            if (!string.IsNullOrEmpty(userLevel) && UserName == "Admin")
+            {
+
+                using (var connection = new SqlConnection(_connectionString))
+                {
+                    var command = new SqlCommand(@"SELECT     TOP (100) PERCENT CASE WHEN StageName IS NULL THEN Stages ELSE StageName END AS StageName, Stages
+                                                FROM         dbo.comDocumentStage
+                                                WHERE     (DocumentType = N'Tour Expenses')
+                                                ORDER BY Stages", connection);
+
+                    connection.Open();
+
+                    using (var reader = command.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            taskItems.Add(new ApprovalTask
+                            {
+                                StageName = reader.GetString(0),
+                                Stages = reader.GetString(1),
+
+                            });
+                        }
+                    }
+                }
+            }
+            else if (!string.IsNullOrEmpty(userLevel) && UserName != "Admin")
+            {
+                using (var connection = new SqlConnection(_connectionString))
+                {
+                    var command = new SqlCommand(@"SELECT     TOP (100) PERCENT CASE WHEN dbo.comDocumentStage.StageName IS NULL THEN dbo.comDocumentStage.Stages ELSE dbo.comDocumentStage.StageName END AS StageName, dbo.comDocumentStage.Stages
+                                            FROM         dbo.comDocumentStage INNER JOIN
+                                                                  dbo.comDocumentGroup ON dbo.comDocumentStage.Stages = dbo.comDocumentGroup.Stage INNER JOIN
+                                                                  dbo.TBLCOM110070300 ON dbo.comDocumentGroup.UserID = dbo.TBLCOM110070300.UserID
+                                            WHERE     (dbo.comDocumentStage.DocumentType = N'Tour Expenses') AND (dbo.TBLCOM110070300.UserName = @UserName)
+                                            ORDER BY dbo.comDocumentStage.Stages", connection);
+
+                    command.Parameters.AddWithValue("@UserName", UserName);
+
+                    connection.Open();
+                    using (var reader = command.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            taskItems.Add(new ApprovalTask
+                            {
+                                StageName = reader.GetString(0),
+                                Stages = reader.GetString(1),
+                            });
+                        }
+                    }
+                }
+            }
+
+
+            return taskItems;
+        }
+
         public string FindUserName(string myUser)
         {
             string UserName = "";

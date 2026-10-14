@@ -144,20 +144,26 @@
 
 
                         <!-- Dashboard MENU-->
-                      
+
 
                         <!-- Repeated Task MENU-->
                         @foreach (var item in MenuItemService.GetRepaetTaskItem(myUser))
                         {
-
-                            <a class="nav-link collapsed" href="@Url.Action(@item.Pages, item.Controller)" aria-expanded="false">
+                            <a class="nav-link collapsed" href="@Url.Action(item.Pages, item.Controller, new { menuName = item.ItemName })" aria-expanded="false">
                                 <div class="sb-nav-link-icon"> </div>
                                 <i class="fa-regular fa-square-check"></i> &nbsp;   @item.ItemName
                             </a>
-
-                            
-                            
                         }
+
+                        <!-- Approval Task MENU-->
+                        @foreach (var item in MenuItemService.GetApprovalTaskItem(myUser))
+                        {
+                            <a class="nav-link collapsed" href="@Url.Action("ApprovalTask", "Home", new { menuName = item.StageName })" aria-expanded="false">
+                                <div class="sb-nav-link-icon"> </div>
+                                <i class="fa-regular fa-square-check"></i> &nbsp;   @item.StageName
+                            </a>
+                        }
+
 
 
 

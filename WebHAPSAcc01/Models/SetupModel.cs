@@ -19,6 +19,14 @@ namespace WebHAPSAcc01.Models
 
 	}
 
+    public class ApprovalTask
+    {
+
+        public string StageName { get; set; }
+        public string Stages { get; set; }
+
+    }
+
     public class RepeatTask
     {
         public DateTime? TDate { get; set; }   

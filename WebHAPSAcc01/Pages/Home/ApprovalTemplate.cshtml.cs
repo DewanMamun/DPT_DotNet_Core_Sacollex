@@ -46,8 +46,8 @@ namespace WebSacollex.Pages.Home
 
             // 2. Directly assign database results to the class property
             UserList = GetUsersFromDatabase();
-          
-            return Page(); 
+
+            return Page();
         }
 
         private List<UserModel> GetUsersFromDatabase()
@@ -80,7 +80,7 @@ namespace WebSacollex.Pages.Home
             return users;
         }
 
-       
+
 
         // GET Handler for AJAX requests fetching approval stages
         public async Task<IActionResult> OnGetGetApprovalStagesAsync(string documentType)
@@ -94,7 +94,7 @@ namespace WebSacollex.Pages.Home
 
             try
             {
-    
+
                 using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
                 {
                     await conn.OpenAsync();
@@ -150,7 +150,7 @@ namespace WebSacollex.Pages.Home
 
             try
             {
-            
+
                 using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
                 {
                     await conn.OpenAsync();
@@ -206,7 +206,7 @@ namespace WebSacollex.Pages.Home
         public class SaveDocumentGroupDto
         {
             public int OriginalUserID { get; set; }
-            public string OriginalGroupName { get; set; } 
+            public string OriginalGroupName { get; set; }
             public string OriginalStage { get; set; }
 
             public string DocumentType { get; set; }
@@ -214,7 +214,6 @@ namespace WebSacollex.Pages.Home
             public string GroupName { get; set; }
             public string Stage { get; set; }
 
-            public string Stage01 { get; set; }
         }
 
 
@@ -251,7 +250,7 @@ namespace WebSacollex.Pages.Home
                         cmd.Parameters.Add("@OriginalUserID", SqlDbType.Int).Value = item.OriginalUserID;
                         cmd.Parameters.Add("@OriginalGroupName", SqlDbType.NVarChar).Value = (object)item.OriginalGroupName ?? DBNull.Value;
                         cmd.Parameters.Add("@OriginalStage", SqlDbType.NVarChar).Value = (object)item.OriginalStage ?? DBNull.Value;
-                       
+
                         cmd.Parameters.Add("@UserID", SqlDbType.Int).Value = item.UserID;
                         cmd.Parameters.Add("@GroupName", SqlDbType.NVarChar).Value = (object)item.GroupName ?? DBNull.Value;
                         cmd.Parameters.Add("@Stage", SqlDbType.NVarChar).Value = (object)item.Stage ?? DBNull.Value;
@@ -266,15 +265,41 @@ namespace WebSacollex.Pages.Home
         }
 
 
+        public IActionResult OnPostEditDocumentGroupAsync([FromBody] SaveDocumentGroupDto model)
+        {
+            if (model == null)
+            {
+                // Return JSON instead of plain text string so fetch().json() doesn't break
+                return new JsonResult(new { success = false, message = "No data received." });
+            }
+
+            if (HasRelatedTemplateData(model.GroupName, model.DocumentType, model.Stage))
+            {
+                return new JsonResult(new { success = false, message = "Cannot edit as this stage is currently used in DocumentTemplate." });
+            }
+            else
+            {
+                return new JsonResult(new { success = true });
+            }
+        }
 
         public IActionResult OnPostDeleteDocumentGroupAsync([FromBody] SaveDocumentGroupDto model)
         {
             if (model == null)
                 return BadRequest("No data received.");
 
+            // 1. Check if the stage is used before deleting using a private helper method
+            if (HasRelatedTemplateData(model.GroupName, model.DocumentType, model.Stage))
+            {
+                return new JsonResult(new { success = false, message = "Cannot delete as this stage is currently used in DocumentTemplate." });
+            }
+
+
+            // 2. Perform the deletion if the check passes
             using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
             {
                 conn.Open();
+
 
                 // 1. Check if the stage is used in comDocumentTemplate before deleting
                 if (HasRelatedTemplateData(model.GroupName, model.DocumentType, model.Stage))
@@ -283,6 +308,7 @@ namespace WebSacollex.Pages.Home
                 }
 
                 // 2. Perform the deletion if the check passes
+
                 string deleteQuery = "DELETE FROM comDocumentGroup WHERE UserID = @UserID AND GroupName = @GroupName AND Stage = @Stage AND DocumentType = @DocumentType";
 
                 using (SqlCommand deleteCmd = new SqlCommand(deleteQuery, conn))
@@ -305,6 +331,7 @@ namespace WebSacollex.Pages.Home
                 }
             }
         }
+
 
         private bool HasRelatedTemplateData(string myGroupName, string myDocumentType, string myStage)
         {
@@ -361,6 +388,49 @@ namespace WebSacollex.Pages.Home
                     return existingCount > 0;
                 }
             }
+        }
+
+
+
+        public async Task<IActionResult> OnGeCheckDocumentGroupAsync(string documentType)
+        {
+            if (string.IsNullOrWhiteSpace(documentType))
+            {
+                return BadRequest("Document type is required.");
+            }
+
+            var documentStages = new List<SaveDocumentGroupDto>();
+
+            using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+            {
+                await conn.OpenAsync();
+
+                string query = @"SELECT     DocumentType, Stage01
+                            FROM         dbo.comDocumentTemplate
+                            WHERE     (DocumentType = @DocumentType) AND (Stage01 = @Stage)";
+
+                using (var cmd = new SqlCommand(query, conn))
+                {
+                    cmd.Parameters.Add("@Stage", SqlDbType.NVarChar).Value = "Stage05";
+                    cmd.Parameters.Add("@DocumentType", SqlDbType.NVarChar).Value = documentType.Trim();
+
+
+                    using (var reader = await cmd.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            documentStages.Add(new SaveDocumentGroupDto
+                            {
+                                DocumentType = reader["DocumentType"] != DBNull.Value ? reader["DocumentType"].ToString() : string.Empty,
+                                GroupName = reader["GroupName"] != DBNull.Value ? reader["GroupName"].ToString() : string.Empty,
+                                Stage = reader["Stage"] != DBNull.Value ? reader["Stage"].ToString() : string.Empty
+                            });
+                        }
+                    }
+                }
+            }
+
+            return new JsonResult(documentStages);
         }
 
 
@@ -422,7 +492,7 @@ namespace WebSacollex.Pages.Home
         }
 
 
-      
+
         public class DocumentStage01
         {
             public string DocumentType { get; set; }
@@ -450,7 +520,7 @@ namespace WebSacollex.Pages.Home
                                 WHERE     (Stage = @Stage) AND (DocumentType = @DocumentType)";
 
                 using (var cmd = new SqlCommand(query, conn))
-                {   
+                {
                     cmd.Parameters.Add("@Stage", SqlDbType.NVarChar).Value = "Stage01";
                     cmd.Parameters.Add("@DocumentType", SqlDbType.NVarChar).Value = documentType.Trim();
 
@@ -459,7 +529,7 @@ namespace WebSacollex.Pages.Home
                     {
                         while (await reader.ReadAsync())
                         {
-                            documentStages.Add(new DocumentStage01      
+                            documentStages.Add(new DocumentStage01
                             {
                                 DocumentType = reader["DocumentType"] != DBNull.Value ? reader["DocumentType"].ToString() : string.Empty,
                                 GroupName = reader["GroupName"] != DBNull.Value ? reader["GroupName"].ToString() : string.Empty,
@@ -838,7 +908,7 @@ namespace WebSacollex.Pages.Home
         }
 
 
-      
+
 
 
 
