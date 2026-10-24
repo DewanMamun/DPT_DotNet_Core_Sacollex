@@ -141,20 +141,17 @@
 
                 <!-- 2. Group Tab Content -->
                 <div class="tab-pane fade p-3" id="group-content" role="tabpanel" aria-labelledby="group-tab">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="d-flex justify-content-start align-items-center mb-3 gap-2">
                         @*  <h5 class="card-title text-primary mb-0">Group Configuration</h5> *@
                         <button type="button" class="btn btn-primary btn-sm" onclick="addNewRowToTable()">
                             + Add Row
                         </button>
-                    </div>
-
-                    @*  <div class="d-flex justify-content-end mb-3">
-                        <button type="button" class="btn btn-primary btn-sm" onclick="addNewRowToTable()">
-                            + Add Row
+                        <!-- Add Export Button Here -->
+                        <button type="button" class="btn btn-success btn-sm" onclick="exportOriginatorTableToExcel01()">
+                            <i class="bi bi-file-earmark-excel"></i> Export
                         </button>
-                    </div> *@
-
-
+                    </div>
+                  
                     <div class="table-responsive">
                         <table class="table table-bordered table-hover align-middle" id="groupTable">
                             <thead class="table-light">
@@ -175,33 +172,34 @@
 
                 <!-- 3. Originator Tab Content -->
                 <div class="tab-pane fade p-3" id="Originator-content" role="tabpanel" aria-labelledby="Originator-tab">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        @*  <h5 class="card-title text-primary mb-0">Originator Configuration</h5> *@
+                    <div class="d-flex justify-content-start align-items-center mb-3 gap-2">
                         <button type="button" class="btn btn-primary btn-sm" onclick="addOriginatorRow()">
                             + Add Row
+                        </button>
+                        <!-- Add Export Button Here -->
+                        <button type="button" class="btn btn-success btn-sm" onclick="exportOriginatorTableToExcel02()">
+                            <i class="bi bi-file-earmark-excel"></i> Export
                         </button>
                     </div>
 
                     <!-- Originator Data Table -->
                     <div class="table-responsive">
-                        <table class="table table-bordered table-hover align-middle text-nowrap" id="originatorTable">
+                        <table class="table table-bordered table-hover align-middle" id="originatorTable" style="table-layout: fixed; width: 100%;">
                             <thead class="table-light">
                                 <tr>
-                                    <th scope="col" style="min-width: 160px;">User Name</th>
-                                    <th scope="col" style="min-width: 130px;">Stage01</th>
-                                    <th scope="col" style="min-width: 130px;">Stage02</th>
-                                    <th scope="col" style="min-width: 130px;">Stage03</th>
-                                    <th scope="col" style="min-width: 130px;">Stage04</th>
-                                    <th scope="col" style="min-width: 130px;">Stage05</th>
-                                    <th scope="col" class="text-center" style="min-width: 130px;">Action</th>
+                                    <th scope="col" style="width: 20%;">User Name</th>
+                                    <th scope="col" style="width: 12%;">Stage01</th>
+                                    <th scope="col" style="width: 12%;">Stage02</th>
+                                    <th scope="col" style="width: 12%;">Stage03</th>
+                                    <th scope="col" style="width: 12%;">Stage04</th>
+                                    <th scope="col" style="width: 12%;">Stage05</th>
+                                    <th scope="col" style="width: 10%;">DA</th>
+                                    <th scope="col" class="text-center" style="width: 10%;">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
-
-                                <!-- Insert Data from Ajax-->
-
+                                <!-- Insert Data from Ajax -->
                             </tbody>
-
                         </table>
                     </div>
                 </div>
@@ -658,6 +656,9 @@
                       ${selectHTML05}
                     </select>
                 </td>
+                 <td>
+                    <input type="text" class="form-control document-input" value="0" />
+                </td>
 
                 <td class="text-center">
                     <div class="btn-group btn-group-sm" role="group">
@@ -677,17 +678,22 @@
 
     // Toggle Save/Edit mode for a row
     function toggleOriginatorEdit(button) {
-
-        const tbody = document.querySelectorAll('#originatorTable tbody')[0];
+        
+        const tbody = document.querySelector('#originatorTable tbody');
         if (!tbody) return;
 
         const row = button.closest('tr');
-        const selects = row.querySelectorAll('.orig-select');
-        const userSelect = selects[0]; // The UserID dropdown in the current row
 
-        const isCurrentlyDisabled = userSelect.disabled;
+        // Target inputs and selects accurately
+        const userSelect = row.querySelector('.orig-select');
+        const stageSelects = row.querySelectorAll('.documentStage01, .documentStage02, .documentStage03, .documentStage04, .documentStage05');
+        const allInputsAndSelects = row.querySelectorAll('.orig-select, .document-input');
 
-        if (!isCurrentlyDisabled) {
+        // Check if the row is currently in "Edit" mode (meaning fields are editable)
+        const isEditing = !userSelect.disabled;
+
+        if (isEditing) {
+            // --- WE ARE CLICKING "SAVE" ---
 
             // 1. Check whether user is selected
             if (!userSelect.value) {
@@ -700,101 +706,111 @@
             const rows = tbody.querySelectorAll('tr');
 
             for (let i = 0; i < rows.length; i++) {
-                // Skip checking the row against itself
-                if (rows[i] === row) continue;
+                if (rows[i] === row) continue; // Skip current row
 
-                const otherSelect = rows[i].querySelector('td:first-child select');
+                const otherSelect = rows[i].querySelector('.orig-select');
                 if (otherSelect && otherSelect.value === currentUserId) {
                     alert("Duplicate UserID found! This user has already been added.");
-                    return; // Stop execution
+                    return;
                 }
             }
 
             // 3. Check whether at least one stage is selected
-            const isAnyStageSelected = Array.from(selects).slice(1).some(select => select.value && select.value !== "None");
+            const isAnyStageSelected = Array.from(stageSelects).some(select => {
+                const val = select.value;
+                return val && val !== "None" && val !== "0" && val !== "";
+            });
+
             if (!isAnyStageSelected) {
                 alert("Please select at least one stage before saving.");
                 return;
             }
 
-            // 4. Pass the row/button context down to the save function
-            SaveTemplateToDatabase(button);
+            // 4. Save to Database function call
+            if (typeof SaveTemplateToDatabase === 'function') {
+                SaveTemplateToDatabase(button);
+            }
 
-            // Disable all selects in this row
-            selects.forEach(select => select.disabled = true);
+            // Lock down all inputs and selects in this row
+            allInputsAndSelects.forEach(el => el.disabled = true);
 
+            // Switch button appearance to "Edit"
             button.textContent = 'Edit';
             button.classList.remove('btn-success');
             button.classList.add('btn-outline-primary');
 
         } else {
-            // Enable all selects in this row
-            selects.forEach(select => select.disabled = false);
+            // --- WE ARE CLICKING "EDIT" ---
 
+            // Unlock all inputs and selects in this row
+            allInputsAndSelects.forEach(el => el.disabled = false);
+
+            // Switch button appearance to "Save"
             button.textContent = 'Save';
             button.classList.remove('btn-outline-primary');
             button.classList.add('btn-success');
         }
     }
 
+        function SaveTemplateToDatabase(button) {
 
+           const row = button.closest('tr');
+           const selects = row.querySelectorAll('.orig-select');
+           const inputs = row.querySelectorAll('.document-input');
+           //console.log(row.dataset);
 
-    function SaveTemplateToDatabase(button) {
+           const documentType = document.getElementById("documentType");
+           const userSelect = selects[0];
 
-         const row = button.closest('tr');
-         const selects = row.querySelectorAll('.orig-select');
+           const currentDocType = documentType ? documentType.value : "";
+           const currentUserId = parseInt(userSelect.value, 10) || 0;
 
-         //console.log(row.dataset);
+           // Safely get the value from your text input field
+           const currentDA = inputs.length > 0 ? inputs[0].value : "0";
 
-         const documentType = document.getElementById("documentType");
-         const userSelect = selects[0];
+           const rowData = [{
+               // Fallback to current values if data attributes aren't set on the <tr> yet
+               OriginalDocumentType: row.dataset.originalDocumentType || currentDocType,
+               OriginalUserID: parseInt(row.dataset.originalUserID, 10) || currentUserId,
 
-         const currentDocType = documentType ? documentType.value : "";
-         const currentUserId = parseInt(userSelect.value, 10) || 0;
+               DocumentType: currentDocType,
+               UserID: currentUserId,
+               Stage01: selects[1].value,
+               Stage02: selects[2].value,
+               Stage03: selects[3].value,
+               Stage04: selects[4].value,
+               Stage05: selects[5].value,
+               DA: currentDA  // <-- Fixed: now sends the string/number value instead of the DOM element node list
+           }];
 
-         const rowData = [{
-             // Fallback to current values if data attributes aren't set on the <tr> yet
-             OriginalDocumentType: row.dataset.originalDocumentType || currentDocType,
-             OriginalUserID: parseInt(row.dataset.originalUserID, 10) || currentUserId,
+           console.log("Saving row data:", rowData);
 
-             DocumentType: currentDocType,
-             UserID: currentUserId,
-             Stage01: selects[1].value,
-             Stage02: selects[2].value,
-             Stage03: selects[3].value,
-             Stage04: selects[4].value,
-             Stage05: selects[5].value
-         }];
+           fetch('/Home/ApprovalTemplate?handler=SaveDocumentTemplate', {
+               method: 'POST',
+               headers: {
+                   'Content-Type': 'application/json',
+                   'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value
+               },
+               body: JSON.stringify(rowData)
+           })
+           .then(response => response.json())
+           .then(data => {
+               if (data.success) {
+                   // OPTIONAL: Update the dataset attributes to the new values after a successful save
+                   // so subsequent edits use these new values as the new "original" baseline.
+                   row.dataset.originalDocumentType = currentDocType;
+                   row.dataset.originalUserID = currentUserId;
 
-         console.log("Saving row data:", rowData);
-
-         fetch('/Home/ApprovalTemplate?handler=SaveDocumentTemplate', {
-             method: 'POST',
-             headers: {
-                 'Content-Type': 'application/json',
-                 'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value
-             },
-             body: JSON.stringify(rowData)
-         })
-         .then(response => response.json())
-         .then(data => {
-             if (data.success) {
-                 // OPTIONAL: Update the dataset attributes to the new values after a successful save
-                 // so subsequent edits use these new values as the new "original" baseline.
-                 row.dataset.originalDocumentType = currentDocType;
-                 row.dataset.originalUserID = currentUserId;
-
-                 alert(data.message || "Saved/Updated successfully!");
-             } else {
-                 alert("Error: " + data.message);
-             }
-         })
-         .catch(error => {
-             console.error('Error:', error);
-             alert("An error occurred while saving.");
-         });
+                   alert(data.message || "Saved/Updated successfully!");
+               } else {
+                   alert("Error: " + data.message);
+               }
+           })
+           .catch(error => {
+               console.error('Error:', error);
+               alert("An error occurred while saving.");
+           });
     }
-
 
     function deleteOriginatorRow(button) {
 
@@ -1044,6 +1060,9 @@
                                         <option value="${item.stage05}" selected>${item.stage05}</option>
                                     </select>
                                 </td>
+                                <td>
+                                    <input type="text" class="form-control document-input" value="${item.da}" disabled />
+                                </td>
 
                                 <td class="text-center">
                                     <div class="btn-group btn-group-sm" role="group">
@@ -1280,5 +1299,153 @@
     }
 
 
+    function exportOriginatorTableToExcel01() {
+
+        // Confirmation prompt before proceeding
+        if (!confirm("Export to excel?")) {
+            return; // Exit if the user clicks "Cancel"
+        }
+
+        const table = document.getElementById('groupTable');
+        if (!table) {
+            alert("Table not found.");
+            return;
+        }
+
+        let excelData = [];
+        const rows = table.querySelectorAll('tr');
+
+        rows.forEach((row, rowIndex) => {
+            let rowData = [];
+            const cols = row.querySelectorAll('th, td');
+
+            cols.forEach((col, colIndex) => {
+                // Skip the last column (Action column)
+                if (colIndex === cols.length - 1) return;
+
+                let cellValue = "";
+
+                // Check if column contains a dropdown (<select>)
+                const selectEl = col.querySelector('select');
+                if (selectEl) {
+                    // Get the text of the selected option
+                    const selectedOption = selectEl.options[selectEl.selectedIndex];
+                    cellValue = selectedOption ? selectedOption.text.trim() : "";
+                    // Fallback if "None" or unselected placeholder
+                    if (cellValue.startsWith("--") || cellValue === "None") {
+                        cellValue = "";
+                    }
+                }
+                // Check if column contains an input box (<input>)
+                else if (col.querySelector('input')) {
+                    cellValue = col.querySelector('input').value.trim();
+                }
+                // Otherwise, get regular text content
+                else {
+                    cellValue = col.innerText.trim();
+                }
+
+                rowData.push(`"${cellValue.replace(/"/g, '""')}"`);
+            });
+
+            excelData.push(rowData.join(","));
+        });
+
+        if (excelData.length <= 1) {
+            alert("No data available to export.");
+            return;
+        }
+
+        // Create CSV blob which opens natively and cleanly in Microsoft Excel
+        const csvString = excelData.join("\n");
+        const blob = new Blob(["\ufeff" + csvString], { type: 'text/csv;charset=utf-8;' });
+
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        link.setAttribute("href", url);
+
+        // File naming with current Document Type prefix
+        const docType = document.getElementById("documentType").value || "ApprovalTemplate";
+        link.setAttribute("download", `${docType}_Originator_Report.csv`);
+
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+
+    function exportOriginatorTableToExcel02() {
+       
+        // Confirmation prompt before proceeding
+        if (!confirm("Export to excel?")) {
+            return; // Exit if the user clicks "Cancel"
+        }
+
+        const table = document.getElementById('originatorTable');
+        if (!table) {
+            alert("Table not found.");
+            return;
+        }
+
+        let excelData = [];
+        const rows = table.querySelectorAll('tr');
+
+        rows.forEach((row, rowIndex) => {
+            let rowData = [];
+            const cols = row.querySelectorAll('th, td');
+
+            cols.forEach((col, colIndex) => {
+                // Skip the last column (Action column)
+                if (colIndex === cols.length - 1) return;
+
+                let cellValue = "";
+
+                // Check if column contains a dropdown (<select>)
+                const selectEl = col.querySelector('select');
+                if (selectEl) {
+                    // Get the text of the selected option
+                    const selectedOption = selectEl.options[selectEl.selectedIndex];
+                    cellValue = selectedOption ? selectedOption.text.trim() : "";
+                    // Fallback if "None" or unselected placeholder
+                    if (cellValue.startsWith("--") || cellValue === "None") {
+                        cellValue = "";
+                    }
+                }
+                // Check if column contains an input box (<input>)
+                else if (col.querySelector('input')) {
+                    cellValue = col.querySelector('input').value.trim();
+                }
+                // Otherwise, get regular text content
+                else {
+                    cellValue = col.innerText.trim();
+                }
+
+                rowData.push(`"${cellValue.replace(/"/g, '""')}"`);
+            });
+
+            excelData.push(rowData.join(","));
+        });
+
+        if (excelData.length <= 1) {
+            alert("No data available to export.");
+            return;
+        }
+
+        // Create CSV blob which opens natively and cleanly in Microsoft Excel
+        const csvString = excelData.join("\n");
+        const blob = new Blob(["\ufeff" + csvString], { type: 'text/csv;charset=utf-8;' });
+
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        link.setAttribute("href", url);
+
+        // File naming with current Document Type prefix
+        const docType = document.getElementById("documentType").value || "ApprovalTemplate";
+        link.setAttribute("download", `${docType}_Originator_Report.csv`);
+
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
 
 </script>
