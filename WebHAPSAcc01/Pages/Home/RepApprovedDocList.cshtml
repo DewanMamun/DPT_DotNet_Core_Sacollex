@@ -1,0 +1,99 @@
+﻿@page
+@model WebSacollex.Pages.Home.RepApprovedDocListModel
+
+
+@{
+
+
+	var userName = ViewBag.User;
+
+	double TotalAmount = 0;
+}
+
+
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta http-equiv="Content-type" content="text/html; charset=utf-8">
+	<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+	<link rel="shortcut icon" type="image/png" href="/media/images/favicon.png">
+
+
+	<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
+
+	<title>Approved Document Status</title>
+
+	<script src="~/js/convertword.js"></script>
+
+	<script type="text/javascript">
+		function ConvertToWord() {
+
+		}
+
+	</script>
+
+
+</head>
+
+
+<div class="table-responsive">
+	<table id="Table1" class="table table-striped table-bordered table-sm">
+		<thead>
+			<tr>
+
+				
+				<th>Tour Person</th>
+				<th>Date</th>
+				<th>Originator</th>
+				<th>Amount</th>
+				<th>Answer</th>
+				<th>Remarks</th>
+			</tr>
+		</thead>
+		<tbody id="myBody">
+
+
+			@foreach (var item in Model.myApprovedDoclList)
+			{
+				<tr>
+
+					<td>@item.Ref</td>
+					<td>@item.TDate.ToString("dd-MM-yyyy")</td>
+					<td>@item.UserName</td>
+					<td>@Convert.ToInt64(@item.Amount).ToString("#,###.00##")</td>
+					<td>@item.Answer</td>
+					<td>@item.Remarks</td>
+
+
+				</tr>
+
+				// This variable shoukd be beolw of <tr>
+
+				TotalAmount = TotalAmount + @Convert.ToInt64(@item.Amount);
+
+			}
+
+
+		</tbody>
+
+		<tr>
+
+			<th></th>
+			<th></th>
+			<th>Total:</th>
+			<td style="font-weight:bold"> @Convert.ToDecimal(TotalAmount).ToString("#,##0.00") </td>
+			<th></th>
+			<th></th>
+		</tr>
+
+
+	</table>
+
+
+
+</div>

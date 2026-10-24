@@ -83,10 +83,10 @@
 		<form asp-controller="Sales" asp-action="DeleteSalesOrderVoucher" method="post" id="deleteForm">
 			<div class="table-responsive">
 
-
 				<div class="input-group rounded">
-					<input onkeyup='searchSname()' id="mySearch" type="search" class="form-control form-control-sm rounded" placeholder="Search" aria-label="Search" aria-describedby="search-addon" />
+					<input onkeyup='searchItem()' id="mySearch" type="search" class="form-control form-control-sm rounded" placeholder="Search" aria-label="Search" aria-describedby="search-addon" />
 				</div>
+
 
 				<table id="myTable_02" class="table table-success table-striped">
 
@@ -111,9 +111,11 @@
 
 							<a href="" onclick=openPage()><button type="button" class="btn btn-link">Preview Status</button></a>
 
-							<a href="" onclick=openPage2()><button type="button" class="btn btn-link">Preview Invoice</button></a>
+							<a href="" onclick=openPage2()><button type="button" class="btn btn-link">Preview Voucher</button></a>
 
 							<a href="" onclick=openPage3()><button type="button" class="btn btn-link">Preview Bill</button></a>
+
+							<a href="" onclick=openPage4()><button type="button" class="btn btn-link">Approved Documents</button></a>
 
 						</tr>
 
@@ -138,9 +140,12 @@
 							<th>Date</th>
 							<th>Originator</th>
 							<th>Amount</th>
+							<th>Answer</th>
+							<th>Status</th>
 						</tr>
 					</thead>
 					<tbody id="myBody">
+
 
 						@foreach (var item in Model.myTourExplList)
 						{
@@ -150,10 +155,11 @@
 								<td><input type="radio" name="Ref" value="@item.Ref" /></td>
 								<td>@item.Ref</td>
 								<td>@item.TDate.ToString("dd-MM-yyyy")</td>
-								<td>@item.TourPerson</td>
-								<td>@Convert.ToInt64(@item.Amount).ToString("#,###.00##")</td>
-
-
+								<td>@item.UserName</td>
+								<!-- Added a class 'item-amount' to read the values via JS easily -->
+								<td class="item-amount">@Convert.ToDecimal(@item.Amount).ToString("#,##0.00")</td>
+								<td>@item.Answer</td>
+								<td>@item.Status</td>
 
 
 							</tr>
@@ -166,16 +172,19 @@
 
 
 					</tbody>
-
-					<tr>
-
-						<th></th>
-						<th></th>
-						<th></th>
-						<th>Total:</th>
-						<td style="font-weight:bold"> @Convert.ToDecimal(TotalAmount).ToString("#,##0.00") </td>
-					</tr>
-
+					<tfoot>
+						<tr>
+					
+							<th></th>
+							<th></th>
+							<th></th>
+							<th>Total:</th>
+							<!-- Added an ID here to update via JavaScript -->
+							<td id="totalAmountCell" style="font-weight:bold">0.00</td>
+							<th></th>
+							<th></th>
+						</tr>
+					</tfoot>
 
 				</table>
 
@@ -384,28 +393,22 @@
 
 	}
 
+	function openPage4() {
+		var myFr_Date = document.getElementById('myOpDate').value;
+		var myTo_Date = document.getElementById('myClDate').value;
 
-	function searchItem() {
-		var input, filter, found, table, tr, td, i, j;
-		input = document.getElementById("mySearch");
-		filter = input.value.toUpperCase();
-		table = document.getElementById("myTable_02");
-		tr = table.getElementsByTagName("tr");
-		for (i = 0; i < tr.length; i++) {
-			td = tr[i].getElementsByTagName("td");
-			for (j = 0; j < td.length; j++) {
-				if (td[j].innerHTML.toUpperCase().indexOf(filter) > -1) {
-					found = true;
-				}
-			}
-			if (found) {
-				tr[i].style.display = "";
-				found = false;
-			} else {
-				tr[i].style.display = "none";
-			}
+		// Construct the URL matching the Razor Page handler parameters (myOpDate and myClDate)
+		var page = '/Home/RepApprovedDocList?myOpDate=' + encodeURIComponent(myFr_Date) +
+				   '&myClDate=' + encodeURIComponent(myTo_Date);
+
+		var myWindow = window.open(page, '_blank');
+		if (myWindow) {
+			myWindow.focus();
 		}
 	}
+
+
+	
 
 
 
@@ -446,6 +449,64 @@
 	});
 
 
+
+	 function searchItem() {
+		var input, filter, table, tr, td, i, j, found;
+		input = document.getElementById("mySearch");
+		filter = input.value.toUpperCase();
+
+		// Fixed table ID to match your HTML ('Table1')
+		table = document.getElementById("Table1");
+		tr = table.getElementsByTagName("tr");
+
+		var grandTotal = 0;
+
+		// Loop through all table rows (skip header row i = 1, adjust if needed)
+		for (i = 1; i < tr.length; i++) {
+			// Skip the footer row from being filtered/summed as a data row
+			if (tr[i].parentNode.tagName === 'TFOOT' || tr[i].querySelector('th')) {
+				continue;
+			}
+
+			td = tr[i].getElementsByTagName("td");
+			found = false;
+
+			for (j = 0; j < td.length; j++) {
+				if (td[j]) {
+					if (td[j].innerHTML.toUpperCase().indexOf(filter) > -1) {
+						found = true;
+						break;
+					}
+				}
+			}
+
+			if (found) {
+				tr[i].style.display = "";
+
+				// Assuming the Amount is in the 5th column (index 4)
+				var amountCell = td[4];
+				if (amountCell) {
+					// Clean up string (remove commas if any) and parse to float
+					var rawValue = amountCell.innerText.replace(/,/g, '');
+					var amount = parseFloat(rawValue) || 0;
+					grandTotal += amount;
+				}
+			} else {
+				tr[i].style.display = "none";
+			}
+		}
+
+		// Update the total amount cell with formatted currency/number (2 decimal places)
+		document.getElementById("totalAmountCell").innerText = grandTotal.toLocaleString('en-US', {
+			minimumFractionDigits: 2,
+			maximumFractionDigits: 2
+		});
+	}
+
+	// Run once on page load so the initial total is calculated correctly
+	window.onload = function() {
+		searchItem();
+	};
 
 
 

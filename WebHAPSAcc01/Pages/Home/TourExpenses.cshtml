@@ -1,0 +1,1759 @@
+﻿@page
+@model WebSacollex.Pages.Home.TourExpensesModel
+
+@Html.AntiForgeryToken()
+
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = Model.MenuName ?? "TourExpenses";
+
+
+    // For current data
+
+    string dateNow = DateTime.Now.ToString("yyyy-MM-dd");
+    string ckInDate = DateTime.Now.ToString("yyyy-MM-dd");
+    string ckOutDate = DateTime.Now.ToString("yyyy-MM-dd");
+
+    string dAllowance = null;
+    string daysPart = null;
+    string amountPart = null;
+    string myDays = null;
+    decimal myAll = 0;
+
+
+    // For Edit Mode data
+
+    var refValue = Request.Query["Ref"].ToString();
+    var vrSL = Request.Query["vrSL"].ToString();
+    var expType = Request.Query["expType"].ToString();
+
+
+    string getModeTypeForEdit = string.Empty;
+    int getExpIdForEdit = 0;
+    string getBusNameForEdit = string.Empty;
+    string getControlAccForEdit = string.Empty;
+    string getNewDLRForEdit = string.Empty;
+    string getNewDLRAddressForEdit = string.Empty;
+    string getOtherExpTypeForEdit = string.Empty;
+
+    bool hasVoucherRef = Model.myTourExpVoucherRef != null && Model.myTourExpVoucherRef.Count > 0;
+
+    if (hasVoucherRef)
+    {
+
+        getModeTypeForEdit = Model.myTourExpVoucherRef[0].ModeType ?? string.Empty;
+        getExpIdForEdit = Model.myTourExpVoucherRef[0].ExpID ?? 0;
+
+
+        if (getExpIdForEdit == 1 || getExpIdForEdit == 2)
+        {
+            getBusNameForEdit = Model.myTourExpVoucherRef[0].BusName ?? string.Empty;
+        }
+
+        if (getExpIdForEdit == 1)
+        {
+            getControlAccForEdit = Model.myTourExpVoucherRef[0].ControlAcc ?? string.Empty;
+        }
+
+        if (getExpIdForEdit == 2)
+        {
+            getNewDLRForEdit = Model.myTourExpVoucherRef[0].NewDLR?? string.Empty;
+            getNewDLRAddressForEdit = Model.myTourExpVoucherRef[0].NewDLRAddress ?? string.Empty;
+        }
+
+        if (expType == "Other Expenses")
+        {
+            getOtherExpTypeForEdit = Model.myTourExpVoucherRef[0].ModeType ?? string.Empty;
+        }
+
+        dateNow = Model.myTourExpVoucherRef[0].TDate.ToString("yyyy-MM-dd");
+        ckInDate = Model.myTourExpVoucherRef[0].FrmDate?.ToString("yyyy-MM-dd") ?? dateNow;
+        ckOutDate = Model.myTourExpVoucherRef[0].ToDate?.ToString("yyyy-MM-dd") ?? dateNow;
+
+        dAllowance = Model.myTourExpVoucherRef[0].Description;
+
+        if (!string.IsNullOrEmpty(dAllowance) && dAllowance.Contains(":"))
+        {
+            string[] parts = dAllowance.Split(':');
+            daysPart = parts[0].Trim();
+            amountPart = parts[1].Trim();
+            myDays = new string(daysPart.TakeWhile(char.IsDigit).ToArray());
+
+            if (decimal.TryParse(amountPart, out decimal amount) && decimal.TryParse(myDays, out decimal days))
+            {
+                myAll = amount * days;
+            }
+        }
+    }
+
+ 
+
+    var firstPart = string.Empty;
+    var secondPart = string.Empty;
+
+    if (!string.IsNullOrEmpty(refValue) && hasVoucherRef)
+    {
+        var description = Model.myTourExpVoucherRef[0].Description ?? "";
+        var parts = description.Split(':');
+        firstPart = parts.Length > 0 ? parts[0].Trim() : "";
+        secondPart = parts.Length > 1 ? parts[1].Trim() : "";
+    }
+}
+
+@if (TempData["Msg"] != null)
+{
+    <div id="successMsg" class="alert alert-success">
+        @TempData["Msg"]
+    </div>
+}
+
+<br />
+
+<h4>
+    Tour Expenses &nbsp &nbsp
+    <button type="button" class="btn btn-link" onclick="window.location='/Home/TourExpensesList';">
+        List of Expenses
+    </button>
+</h4>
+
+
+@* Div-01 Header *@
+<div class="container border rounded p-3 text-bg-light" id="div-01">
+
+    <label class="form-label">Referance:</label>
+    <div class="row mb-2">
+        @if (hasVoucherRef)
+        {
+            <input autofocus readonly type="text" name="vchRef" id="vchRef" value="@Model.myTourExpVoucherRef[0].Ref" class="form-control form-control-sm" required>
+            <input hidden type="text" name="editRef" id="editRef" value="@Model.myTourExpVoucherRef[0].Ref" class="form-control form-control-sm" required>
+            <input hidden type="text" name="editVrSL" id="editVrSL" value="@Model.myTourExpVoucherRef[0].VrSL" class="form-control form-control-sm" required>
+        }
+        else
+        {
+            <input autofocus readonly type="text" name="vchRef" id="vchRef" value="@Model.myRefTourExp" class="form-control form-control-sm" required>
+            <input hidden type="text" name="editRef" id="editRef" value="" class="form-control form-control-sm" required>
+            <input hidden type="text" name="editVrSL" id="editVrSL" value="0" class="form-control form-control-sm" required>
+        }
+    </div>
+
+  
+
+    <div class="row mb-2">
+        <label class="form-label">Expenses Related To:</label>
+        <select required name="expRelated" id="expRelated" class="form-select form-select-sm">
+            <!-- Placeholder ensures the user actively chooses an option -->
+            <option value="0" disabled selected hidden>--Select Related To--</option>
+
+            @foreach (var item in Model.itemTourExpRelatedWith)
+            {
+                <!-- Value is the Name, but we store the ID in a data attribute -->
+                <option value="@item.ExpID">
+                    @item.ExpDetails
+                </option>
+            }
+        </select>
+    </div>
+
+    <!-- 1. Business Div -->
+
+    <div class="row mb-2" id="div-Business">
+        <label class="form-label">Business:</label>
+        <select name="Business" id="Business" class="form-select form-select-sm" asp-for="myBusinessEdit">
+            <option value="" disabled selected hidden>-- Select Business --</option>
+            @foreach (var item in Model.Business)
+            {
+                <!-- Value is the Name, but we store the ID in a data attribute -->
+                <option value="@item.BusinessName" data-business-id="@item.Id">
+                    @item.BusinessName
+                </option>
+            }
+        </select>
+
+        <!-- The hidden field that will store the selected Business ID -->
+        <input type="hidden" id="BusinessId" name="BusinessId" />
+    </div>
+
+    <!-- 2. ControlAcc (Existing Dealer) Div -->
+    <div class="row mb-2" id="div-ControlAcc">
+        <label class="form-label">Existing Dealer:</label>
+        <input autocomplete="off" name="ControlAcc" id="ControlAcc" type="text" placeholder="Select dealer A/C ..." class="form-control form-control-sm">
+        <!-- Hidden input to store the corresponding ID for backend submission -->
+        <input type="hidden" id="ControlAccId" name="ControlAccId" />
+    </div>
+
+    <!-- 3. ControlAccNewDlr (New Dealer Name) Div -->
+    <div class="row mb-2" id="div-ControlAccNewDlr">
+        <label class="form-label">New Dealer:</label>
+        <input autocomplete="off" maxlength="50" name="ControlAccNewDlr" id="ControlAccNewDlr" type="text" placeholder="Enter new dealer A/C ..." class="form-control form-control-sm">
+    </div>
+
+    <!-- 4. addressNewDlr (New Dealer Address) Div -->
+    <div class="row mb-2" id="div-addressNewDlr">
+        <label class="form-label">New Dealer Address:</label>
+        <input autocomplete="off" maxlength="100" name="addressNewDlr" id="addressNewDlr" type="text" placeholder="Enter new dealer address ..." class="form-control form-control-sm">
+    </div>
+
+    <div class="row mb-2">
+        <label class="form-label">Expenses Type:</label>
+        <select required name="expType" id="expType" class="form-select form-select-sm">
+            <option value="" disabled selected hidden>--Select Expenses Type--</option>
+            <option value="Conveyance"> Conveyance</option>
+            <option value="Traveling"> Traveling </option>
+            <option value="Fooding"> Fooding </option>
+            <option value="Accommodation"> Accommodation </option>
+            <option value="Allowances"> Allowances </option>
+            <option value="Entertainment">Entertainment</option>
+            <option value="Other Expenses"> Other Expenses </option>
+        </select>
+    </div>
+
+</div>
+
+
+@* Div-02 Traveling *@
+<div class="container border rounded p-3" id="div-02">
+    <div class="col-12">
+        <label class="form-label">Date:</label>
+        <input type="date" name="trnDate02" id="trnDate02" value="@dateNow" class="form-control form-control-sm" required>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Mode of transport:</label>
+        <select required name="modeTransport" id="modeTransport" class="form-select form-select-sm">
+            <option value="CNG"> CNG </option>
+            <option value="Rickshaw"> Rickshaw </option>
+            <option value="Uber/Pathao"> Uber/Pathao </option>
+            <option value="Two-Wheeler"> Two-Wheeler</option>
+            <option value="EV/ER"> EV/ER </option>
+            <option value="Bus-AC"> Bus-AC </option>
+            <option value="Bus-Non-AC"> Bus-Non-AC </option>
+            <option value="Train"> Train </option>
+            <option value="Car-Own"> Car-Own </option>
+            <option value="Car-Rented"> Car-Rented </option>
+            <option value="Launch/steamer"> Launch/Steamer </option>
+            <option value="Air"> Air </option>
+        </select>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">From:</label>
+        <input maxlength="50" placeholder="Enter place of start..." name="startPlace" id="startPlace" type="text" class="form-control form-control-sm" value="@firstPart">
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">To:</label>
+        <input maxlength="50" placeholder="Enter place of end..." name="endPlace" id="endPlace" type="text" class="form-control form-control-sm" value="@secondPart">
+    </div>
+
+    <div class="col-12 mb-2">
+        <label class="form-label">Transport fair:</label>
+        <input id="tranFair" name="tranFair" type="number" class="form-control form-control-sm" required value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Amount.ToString() : "")">
+
+        <input type="file" name="file02" id="fileInput02" accept="image/*" required />
+        <img id="previewImg02" src="#" alt="Image Preview" style="display:none;max-width:300px;border:1px solid #ccc;margin-top:10px;" />
+        <button class="btn btn-link" type="button" id="clearBtn02" style="display:none;">Clear Image</button>
+    </div>
+   
+    <div class="col-12 mb-3">
+        <input maxlength="200" placeholder="Enter notes..." id="myNote02" name="myNote02" type="text" class="form-control form-control-sm" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Narrations : "")">
+    </div>
+
+    <button type="button"  class="btn btn-primary" onclick="return StoreTourTravel2DB();">Submit</button>
+</div>
+
+@* Div-03 Fooding *@
+<div class="container border rounded p-3" id="div-03">
+    <div class="col-12">
+        <label class="form-label">Date:</label>
+        <input type="date" name="trnDate03" id="trnDate03" value="@dateNow" class="form-control form-control-sm" required>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Meal Type:</label>
+        <select required name="mealType" id="mealType" class="form-select form-select-sm">
+            <option value="Breakfast">Breakfast</option>
+            <option value="Lunch">Lunch</option>
+            <option value="Dinner">Dinner</option>
+            <option value="Snaks">Snaks</option>
+        </select>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Meal Description:</label>
+        <input maxlength="50" placeholder="Enter meal names..." name="mealDes" id="mealDes" type="text" class="form-control form-control-sm" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Description : "")">
+    </div>
+
+    <div class="col-12 mb-2">
+        <label class="form-label">Meal Price:</label>
+        <input id="mealPrice" name="mealPrice" type="number" class="form-control form-control-sm" required value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Amount.ToString() : "")">
+
+        <input type="file" name="file03" id="fileInput03" accept="image/*" required />
+        <img id="previewImg03" src="#" alt="Image Preview" style="display:none;max-width:300px;border:1px solid #ccc;margin-top:10px;" />
+        <button class="btn btn-link" type="button" id="clearBtn03" style="display:none;">Clear Image</button>
+    </div>
+
+    <div class="col-12 mb-3">
+        <input placeholder="Enter notes..." id="myNote03" name="myNote03" type="text" class="form-control form-control-sm" maxlength="200" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Narrations : "")">
+    </div>
+
+    <button type="button" class="btn btn-primary" onclick="return StoreTourFooding2DB();">Submit</button>
+</div>
+
+@* Div-04 Accommodation *@
+<div class="container border rounded p-3" id="div-04">
+    <div class="col-12">
+        <label class="form-label">Date:</label>
+        <input type="date" name="trnDate04" id="trnDate04" value="@dateNow" class="form-control form-control-sm" required>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Accommodation type:</label>
+        <select required name="accomType" id="accomType" class="form-select form-select-sm">
+            <option value="Hotel"> Hotel </option>
+            <option value="Motel"> Motel </option>
+            <option value="Guest House"> Guest House </option>
+        </select>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Name of accommodation:</label>
+        <input maxlength="50" placeholder="Enter hotel/motel/guesthouse name..." name="nameAccomo" id="nameAccomo" type="text" class="form-control form-control-sm" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Description : "")">
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Check-in date:</label>
+        <input type="date" name="inDate" id="inDate" value="@ckInDate" class="form-control form-control-sm" required>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Check-out date:</label>
+        <input type="date" name="outDate" id="outDate" value="@ckOutDate" class="form-control form-control-sm" required>
+    </div>
+
+    <div class="col-12 mb-2">
+        <label class="form-label">Hotel fare:</label>
+        <input id="hotelFare" name="hotelFare" type="number" class="form-control form-control-sm" required value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Amount.ToString() : "")">
+
+        <input type="file" name="file04" id="fileInput04" accept="image/*" required />
+        <img id="previewImg04" src="#" alt="Image Preview" style="display:none;max-width:300px;border:1px solid #ccc;margin-top:10px;" />
+        <button class="btn btn-link" type="button" id="clearBtn04" style="display:none;">Clear Image</button>
+    </div>
+
+    <div class="col-12 mb-3">
+        <input placeholder="Enter notes..." id="myNote04" name="myNote04" type="text" class="form-control form-control-sm" maxlength="200" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Narrations : "")">
+    </div>
+
+    <button type="button" class="btn btn-primary" onclick="return StoreTourAccomodation2DB();">Submit</button>
+</div>
+
+@* Div-05 Daily Allowance *@
+<div class="container border rounded p-3" id="div-05">
+    <div class="col-12">
+        <label class="form-label">Date:</label>
+        <input type="date" name="trnDate05" id="trnDate05" value="@dateNow" class="form-control form-control-sm" required>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Allowance Type:</label>
+        <select required name="allType" id="allType" class="form-select form-select-sm">
+            <option value="Daily Allowance">Daily Allowance</option>
+        </select>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">From date:</label>
+        <input type="date" name="frmDate" id="frmDate" class="form-control form-control-sm" required value="@ckInDate">
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">To date:</label>
+        <input type="date" name="toDate" id="toDate" class="form-control form-control-sm" required value="@ckOutDate">
+        <small id="dateError" class="text-danger" style="display:none;">⚠️ To Date cannot be earlier than From Date.</small>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Number in Days:</label>
+        <input type="number" name="numDays" id="numDays" class="form-control form-control-sm" readonly value="@myDays">
+    </div>
+
+    <div class="col-12 mb-2">
+        <label class="form-label">Rate:</label>
+        <select required name="allRate" id="allRate" class="form-select form-select-sm">
+            @if (Model.dailyAllowance != null)
+            {
+                foreach (var item in Model.dailyAllowance)
+                {
+                    <option value="@item.Allowances">@item.Allowances</option>
+                }
+            }
+        </select>
+    </div>
+
+    <div class="col-12 mb-2">
+        <label class="form-label">Total Allowances:</label>
+        <input id="totalAll" name="totalAll" type="number" class="form-control form-control-sm" readonly value="@myAll">
+    </div>
+
+    <div class="col-12 mb-3">
+        <input placeholder="Enter notes..." id="myNote05" name="myNote05" type="text" class="form-control form-control-sm" maxlength="200" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Narrations : "")">
+    </div>
+
+    <button type="button" class="btn btn-primary" onclick="return StoreTourAllowance2DB();">Submit</button>
+</div>
+
+@* Div-06 Other Expenses *@
+<div class="container border rounded p-3" id="div-06">
+    <div class="col-12">
+        <label class="form-label">Date:</label>
+        <input type="date" name="trnDate06" id="trnDate06" value="@dateNow" class="form-control form-control-sm" required>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Expenses Type:</label>
+        <select required name="OtherExpType" id="OtherExpType" class="form-select form-select-sm">
+            <option value="Guest Expenses">Related with Guest</option>
+            <option value="Others Expenses">Related with Others</option>
+        </select>
+    </div>
+
+    <div class="col-12 mb-2">
+        <label class="form-label">Expenses:</label>
+        <input id="OtherExpAmt" name="OtherExpAmt" type="number" class="form-control form-control-sm" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Amount.ToString() : "")">
+
+        <input type="file" name="file06" id="fileInput06" accept="image/*" required />
+        <img id="previewImg06" src="#" alt="Image Preview" style="display:none;max-width:300px;border:1px solid #ccc;margin-top:10px;" />
+        <button class="btn btn-link" type="button" id="clearBtn06" style="display:none;">Clear Image</button>
+    </div>
+
+    <div class="col-12 mb-3">
+        <input placeholder="Enter notes..." id="myNote06" name="myNote06" type="text" class="form-control form-control-sm" maxlength="200" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Narrations : "")">
+    </div>
+
+    <button type="button" class="btn btn-primary" onclick="return StoreTourOtherExp2DB();">Submit</button>
+</div>
+
+@* Div-07 Conveyance *@
+<div class="container border rounded p-3" id="div-07">
+    <div class="col-12">
+        <label class="form-label">Date:</label>
+        <input type="date" name="trnDate07" id="trnDate07" value="@dateNow" class="form-control form-control-sm" required>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Mode of transport:</label>
+        <select required name="modeTransportConv" id="modeTransportConv" class="form-select form-select-sm">
+            <option value="Rickshaw"> Rickshaw </option>
+            <option value="CNG"> CNG </option>
+            <option value="Uber/Pathao"> Uber/Pathao </option>
+            <option value="Two-Wheeler"> Two-Wheeler</option>
+            <option value="EV/ER"> EV/ER </option>
+            <option value="Bus-AC"> Bus-AC </option>
+            <option value="Bus-Non-AC"> Bus-Non-AC </option>
+            <option value="Train"> Train </option>
+            <option value="Car-Own"> Car-Own </option>
+            <option value="Car-Rented"> Car-Rented </option>
+        </select>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">From:</label>
+        <input maxlength="50" placeholder="Enter place of start..." name="startPlaceConv" id="startPlaceConv" type="text" class="form-control form-control-sm" value="@firstPart">
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">To:</label>
+        <input maxlength="50" placeholder="Enter place of end..." name="endPlaceConv" id="endPlaceConv" type="text" class="form-control form-control-sm" value="@secondPart">
+    </div>
+
+    <div class="col-12 mb-2">
+        <label class="form-label">Transport fair:</label>
+        <input id="tranFairConv" name="tranFairConv" type="number" class="form-control form-control-sm" required value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Amount.ToString() : "")">
+
+        <input type="file" name="file07" id="fileInput07" accept="image/*" required />
+        <img id="previewImg07" src="#" alt="Image Preview" style="display:none;max-width:300px;border:1px solid #ccc;margin-top:10px;" />
+        <button class="btn btn-link" type="button" id="clearBtn07" style="display:none;">Clear Image</button>
+    </div>
+
+    <div class="col-12 mb-3">
+        <input maxlength="200" placeholder="Enter notes..." id="myNote07" name="myNote07" type="text" class="form-control form-control-sm" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Narrations : "")">
+    </div>
+
+    <button type="button" class="btn btn-primary" onclick="return StoreTourConveyance2DB();">Submit</button>
+</div>
+
+@* Div-08 Entertainment *@
+<div class="container border rounded p-3" id="div-08">
+    <div class="col-12">
+        <label class="form-label">Date:</label>
+        <input type="date" name="trnDate08" id="trnDate08" value="@dateNow" class="form-control form-control-sm" required>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Expenses Type:</label>
+        <select required name="EntertainmentExpType" id="EntertainmentExpType" class="form-select form-select-sm">
+            <option value="Entertainment Expenses">Entertainment Expenses</option>
+        </select>
+    </div>
+
+    <div class="col-12 mb-2">
+        <label class="form-label">Expenses:</label>
+        <input id="EntertainmentExpAmt" name="EntertainmentExpAmt" type="number" class="form-control form-control-sm" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Amount.ToString() : "")">
+
+        <input type="file" name="file08" id="fileInput08" accept="image/*" required />
+        <img id="previewImg08" src="#" alt="Image Preview" style="display:none;max-width:300px;border:1px solid #ccc;margin-top:10px;" />
+        <button class="btn btn-link" type="button" id="clearBtn08" style="display:none;">Clear Image</button>
+    </div>
+
+    <div class="col-12 mb-3">
+        <input placeholder="Enter notes..." id="myNote08" name="myNote08" type="text" class="form-control form-control-sm" maxlength="200" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Narrations : "")">
+    </div>
+
+    <button type="button" class="btn btn-primary" onclick="return StoreTourEntertainmentExp2DB();">Submit</button>
+</div>
+
+
+
+<script>
+    //document.addEventListener("click", function () {
+    //     var alertBox = document.getElementById("successMsg");
+    //     if (alertBox) {
+    //         var bsAlert = new bootstrap.Alert(alertBox);
+    //         bsAlert.close();
+    //     }
+    // });
+
+    // setTimeout(function () {
+    //     var alertBox = document.getElementById("successMsg");
+    //     if (alertBox) {
+    //         var bsAlert = new bootstrap.Alert(alertBox);
+    //         bsAlert.close();
+    //     }
+    // }, 3000);
+</script>
+
+<script>
+
+    function StoreTourTravel2DB() {
+
+        var startPlcInput = document.getElementById("startPlace");
+        if (startPlcInput.value.trim() === "") {
+            alert("Please enter a starting place.");
+            startPlcInput.focus();
+            return false;
+        }
+
+        var endPlcInput = document.getElementById("endPlace");
+        if (endPlcInput.value.trim() === "") {
+            alert("Please enter an ending place.");
+            endPlcInput.focus();
+            return false;
+        }
+
+        var fairInput = document.getElementById("tranFair");
+        if (fairInput.value.trim() === "") {
+            alert("Please enter a transport fare.");
+            fairInput.focus();
+            return false;
+        }
+
+        var fileInput = document.getElementById("fileInput02");
+        if (fileInput.files.length === 0) {
+            alert("Please select an image before submitting.");
+            fileInput.focus();
+            return false;
+        }
+
+
+        // check related with data to database
+        var relatedWithSelect = document.getElementById("expRelated");
+        if (relatedWithSelect.value.trim() === "0") {
+            alert("Please select a related expense.");
+            relatedWithSelect.focus();
+            return false;
+        }
+
+        if (relatedWithSelect.value.trim() === "1") {
+            var businessSelect = document.getElementById("Business");
+            if (businessSelect.value.trim() === "") {
+                alert("Please select a business.");
+                businessSelect.focus();
+                return false;
+            }
+            var customerSelect = document.getElementById("ControlAcc");
+            if (customerSelect.value.trim() === "") {
+                alert("Please select a customer.");
+                customerSelect.focus();
+                return false;
+            }
+        }
+
+        if (relatedWithSelect.value.trim() === "2") {
+            var businessSelect = document.getElementById("Business");
+            if (businessSelect.value.trim() === "") {
+                alert("Please select a business.");
+                businessSelect.focus();
+                return false;
+            }
+            var customerInput = document.getElementById("ControlAccNewDlr");
+            if (customerInput.value.trim() === "") {
+                alert("Please enter a customer.");
+                customerInput.focus();
+                return false;
+            }
+            var addressInput = document.getElementById("addressNewDlr");
+            if (addressInput.value.trim() === "") {
+                alert("Please enter an address.");
+                addressInput.focus();
+                return false;
+            }
+        }
+
+
+  
+
+        // Store Tour Expenses Data
+
+        const myTourPlace = `${startPlcInput.value.trim()} : ${endPlcInput.value.trim()}`;
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        formData.append('editRef', document.getElementById('editRef').value || '');
+        formData.append('trnDate', document.getElementById('trnDate02').value || '');
+        formData.append('my_VrSL', document.getElementById('editVrSL').value || 0);
+
+        formData.append('tourExpTravel[0].TourPerson', '@ViewBag.User');
+        formData.append('tourExpTravel[0].ExpType', "Traveling");
+        formData.append('tourExpTravel[0].VrSL', 0);
+        formData.append('tourExpTravel[0].TDate', document.getElementById("trnDate02").value);
+        formData.append('tourExpTravel[0].Ref', document.getElementById("vchRef").value);
+        formData.append('tourExpTravel[0].ModeType', document.getElementById("modeTransport").value);
+        formData.append('tourExpTravel[0].Description', myTourPlace);
+        formData.append('tourExpTravel[0].FrmDate', document.getElementById("trnDate02").value);
+        formData.append('tourExpTravel[0].ToDate', document.getElementById("trnDate02").value);
+        formData.append('tourExpTravel[0].Amount', document.getElementById("tranFair").value);
+        formData.append('tourExpTravel[0].Narrations', document.getElementById("myNote02").value);
+        formData.append('tourExpTravel[0].ExpID', document.getElementById("expRelated").value || 0);
+        formData.append('tourExpTravel[0].ControlAccID', document.getElementById("ControlAccId").value || 0);
+        formData.append('tourExpTravel[0].BusID', document.getElementById("BusinessId").value || 0);
+        formData.append('tourExpTravel[0].NewDLR', document.getElementById("ControlAccNewDlr").value || '');
+        formData.append('tourExpTravel[0].NewDLRAddress', document.getElementById("addressNewDlr").value || '');
+
+        fetch('/Sales/StoreTourExpenses', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => {
+            if (!response.ok) throw new Error("Network response was not ok");
+            return response.json();
+        })
+        .then(data => {
+            alert("Entry Updated Successfully!");
+            window.location = '/Home/TourExpenses';
+        })
+        .catch(err => {
+            console.error("Error:", err);
+            alert("Failed to save tour expenses.");
+        });
+
+        return false;
+    }
+
+    function StoreTourFooding2DB() {
+
+        var mealDesInput = document.getElementById("mealDes");
+        if (mealDesInput.value.trim() === "") {
+            alert("Please enter meal details.");
+            mealDesInput.focus();
+            return false;
+        }
+
+        var mealPriceInput = document.getElementById("mealPrice");
+        if (mealPriceInput.value.trim() === "") {
+            alert("Please enter a meal price.");
+            mealPriceInput.focus();
+            return false;
+        }
+
+        var fileInput = document.getElementById("fileInput03");
+        if (fileInput.files.length === 0) {
+            alert("Please select an image before submitting.");
+            fileInput.focus();
+            return false;
+        }
+
+        // check related with data to database
+        var relatedWithSelect = document.getElementById("expRelated");
+        if (relatedWithSelect.value.trim() === "0") {
+            alert("Please select a related expense.");
+            relatedWithSelect.focus();
+            return false;
+        }
+
+        if (relatedWithSelect.value.trim() === "1") {
+            var businessSelect = document.getElementById("Business");
+            if (businessSelect.value.trim() === "") {
+                alert("Please select a business.");
+                businessSelect.focus();
+                return false;
+            }
+            var customerSelect = document.getElementById("ControlAcc");
+            if (customerSelect.value.trim() === "") {
+                alert("Please select a customer.");
+                customerSelect.focus();
+                return false;
+            }
+        }
+
+        if (relatedWithSelect.value.trim() === "2") {
+            var businessSelect = document.getElementById("Business");
+            if (businessSelect.value.trim() === "") {
+                alert("Please select a business.");
+                businessSelect.focus();
+                return false;
+            }
+            var customerInput = document.getElementById("ControlAccNewDlr");
+            if (customerInput.value.trim() === "") {
+                alert("Please enter a customer.");
+                customerInput.focus();
+                return false;
+            }
+            var addressInput = document.getElementById("addressNewDlr");
+            if (addressInput.value.trim() === "") {
+                alert("Please enter an address.");
+                addressInput.focus();
+                return false;
+            }
+        }
+
+    
+
+
+        // Store Tour Expenses Data
+
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        formData.append('editRef', document.getElementById('editRef').value || '');
+        formData.append('trnDate', document.getElementById('trnDate03').value || '');
+        formData.append('my_VrSL', document.getElementById('editVrSL').value || 0);
+
+        formData.append('tourExpTravel[0].TourPerson', '@ViewBag.User');
+        formData.append('tourExpTravel[0].ExpType', "Fooding");
+        formData.append('tourExpTravel[0].VrSL', 0);
+        formData.append('tourExpTravel[0].TDate', document.getElementById("trnDate03").value);
+        formData.append('tourExpTravel[0].Ref', document.getElementById("vchRef").value);
+        formData.append('tourExpTravel[0].ModeType', document.getElementById("mealType").value);
+        formData.append('tourExpTravel[0].Description', document.getElementById("mealDes").value);
+        formData.append('tourExpTravel[0].FrmDate', document.getElementById("trnDate03").value);
+        formData.append('tourExpTravel[0].ToDate', document.getElementById("trnDate03").value);
+        formData.append('tourExpTravel[0].Amount', document.getElementById("mealPrice").value);
+        formData.append('tourExpTravel[0].Narrations', document.getElementById("myNote03").value);
+        formData.append('tourExpTravel[0].ExpID', document.getElementById("expRelated").value || 0);
+        formData.append('tourExpTravel[0].ControlAccID', document.getElementById("ControlAccId").value || 0);
+        formData.append('tourExpTravel[0].BusID', document.getElementById("BusinessId").value || 0);
+        formData.append('tourExpTravel[0].NewDLR', document.getElementById("ControlAccNewDlr").value || '');
+        formData.append('tourExpTravel[0].NewDLRAddress', document.getElementById("addressNewDlr").value || '');
+
+
+        fetch('/Sales/StoreTourExpenses', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => {
+            if (!response.ok) throw new Error("Network response was not ok");
+            return response.json();
+        })
+        .then(data => {
+            alert("Entry Updated Successfully!");
+            window.location = '/Home/TourExpenses';
+        })
+        .catch(err => {
+            console.error("Error:", err);
+            alert("Failed to save tour expenses.");
+        });
+
+        return false;
+    }
+
+    function StoreTourAccomodation2DB() {
+        var nameAccomoInput = document.getElementById("nameAccomo");
+        if (nameAccomoInput.value.trim() === "") {
+            alert("Please enter name of accommodation.");
+            nameAccomoInput.focus();
+            return false;
+        }
+
+        var hotelFareInput = document.getElementById("hotelFare");
+        if (hotelFareInput.value.trim() === "") {
+            alert("Please enter hotel price.");
+            hotelFareInput.focus();
+            return false;
+        }
+
+        var fileInput = document.getElementById("fileInput04");
+        if (fileInput.files.length === 0) {
+            alert("Please select an image before submitting.");
+            fileInput.focus();
+            return false;
+        }
+
+
+         // check related with data to database
+        var relatedWithSelect = document.getElementById("expRelated");
+        if (relatedWithSelect.value.trim() === "0") {
+            alert("Please select a related expense.");
+            relatedWithSelect.focus();
+            return false;
+        }
+
+        if (relatedWithSelect.value.trim() === "1") {
+            var businessSelect = document.getElementById("Business");
+            if (businessSelect.value.trim() === "") {
+                alert("Please select a business.");
+                businessSelect.focus();
+                return false;
+            }
+            var customerSelect = document.getElementById("ControlAcc");
+            if (customerSelect.value.trim() === "") {
+                alert("Please select a customer.");
+                customerSelect.focus();
+                return false;
+            }
+        }
+
+        if (relatedWithSelect.value.trim() === "2") {
+            var businessSelect = document.getElementById("Business");
+            if (businessSelect.value.trim() === "") {
+                alert("Please select a business.");
+                businessSelect.focus();
+                return false;
+            }
+            var customerInput = document.getElementById("ControlAccNewDlr");
+            if (customerInput.value.trim() === "") {
+                alert("Please enter a customer.");
+                customerInput.focus();
+                return false;
+            }
+            var addressInput = document.getElementById("addressNewDlr");
+            if (addressInput.value.trim() === "") {
+                alert("Please enter an address.");
+                addressInput.focus();
+                return false;
+            }
+        }
+
+      
+
+        // Store Tour Expenses Data
+
+
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        formData.append('editRef', document.getElementById('editRef').value || '');
+        formData.append('trnDate', document.getElementById('trnDate04').value || '');
+        formData.append('my_VrSL', document.getElementById('editVrSL').value || 0);
+
+        formData.append('tourExpTravel[0].TourPerson', '@ViewBag.User');
+        formData.append('tourExpTravel[0].ExpType', "Accommodation");
+        formData.append('tourExpTravel[0].VrSL', 0);
+        formData.append('tourExpTravel[0].TDate', document.getElementById("trnDate04").value);
+        formData.append('tourExpTravel[0].Ref', document.getElementById("vchRef").value);
+        formData.append('tourExpTravel[0].ModeType', document.getElementById("accomType").value);
+        formData.append('tourExpTravel[0].Description', document.getElementById("nameAccomo").value);
+        formData.append('tourExpTravel[0].FrmDate', document.getElementById("inDate").value);
+        formData.append('tourExpTravel[0].ToDate', document.getElementById("outDate").value);
+        formData.append('tourExpTravel[0].Amount', document.getElementById("hotelFare").value);
+        formData.append('tourExpTravel[0].Narrations', document.getElementById("myNote04").value);
+        formData.append('tourExpTravel[0].ExpID', document.getElementById("expRelated").value || 0);
+        formData.append('tourExpTravel[0].ControlAccID', document.getElementById("ControlAccId").value || 0);
+        formData.append('tourExpTravel[0].BusID', document.getElementById("BusinessId").value || 0);
+        formData.append('tourExpTravel[0].NewDLR', document.getElementById("ControlAccNewDlr").value || '');
+        formData.append('tourExpTravel[0].NewDLRAddress', document.getElementById("addressNewDlr").value || '');
+
+
+
+        fetch('/Sales/StoreTourExpenses', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => {
+            if (!response.ok) throw new Error("Network response was not ok");
+            return response.json();
+        })
+        .then(data => {
+            alert("Entry Updated Successfully!");
+            window.location = '/Home/TourExpenses';
+        })
+        .catch(err => {
+            console.error("Error:", err);
+            alert("Failed to save tour expenses.");
+        });
+
+        return false;
+    }
+
+    function StoreTourAllowance2DB() {
+        var numDaysInput = document.getElementById("numDays");
+        if (numDaysInput.value.trim() === "") {
+            alert("Please calculate or enter number of days.");
+            numDaysInput.focus();
+            return false;
+        }
+
+        // check related with data to database
+        var relatedWithSelect = document.getElementById("expRelated");
+        if (relatedWithSelect.value.trim() === "0") {
+            alert("Please select a related expense.");
+            relatedWithSelect.focus();
+            return false;
+        }
+
+        if (relatedWithSelect.value.trim() === "1") {
+            var businessSelect = document.getElementById("Business");
+            if (businessSelect.value.trim() === "") {
+                alert("Please select a business.");
+                businessSelect.focus();
+                return false;
+            }
+            var customerSelect = document.getElementById("ControlAcc");
+            if (customerSelect.value.trim() === "") {
+                alert("Please select a customer.");
+                customerSelect.focus();
+                return false;
+            }
+        }
+
+        if (relatedWithSelect.value.trim() === "2") {
+            var businessSelect = document.getElementById("Business");
+            if (businessSelect.value.trim() === "") {
+                alert("Please select a business.");
+                businessSelect.focus();
+                return false;
+            }
+            var customerInput = document.getElementById("ControlAccNewDlr");
+            if (customerInput.value.trim() === "") {
+                alert("Please enter a customer.");
+                customerInput.focus();
+                return false;
+            }
+            var addressInput = document.getElementById("addressNewDlr");
+            if (addressInput.value.trim() === "") {
+                alert("Please enter an address.");
+                addressInput.focus();
+                return false;
+            }
+        }
+
+        
+
+
+        // Store Tour Expenses Data
+
+
+        const myDA = `${numDaysInput.value} days : ${document.getElementById("allRate").value}`;
+        const formData = new FormData();
+        formData.append('file', new Blob(), ''); // empty file placeholder if not uploading image
+
+        formData.append('editRef', document.getElementById('editRef').value || '');
+        formData.append('trnDate', document.getElementById('trnDate05').value || '');
+        formData.append('my_VrSL', document.getElementById('editVrSL').value || 0);
+
+        formData.append('tourExpTravel[0].TourPerson', '@ViewBag.User');
+        formData.append('tourExpTravel[0].ExpType', "Allowances");
+        formData.append('tourExpTravel[0].VrSL', 0);
+        formData.append('tourExpTravel[0].TDate', document.getElementById("trnDate05").value);
+        formData.append('tourExpTravel[0].Ref', document.getElementById("vchRef").value);
+        formData.append('tourExpTravel[0].ModeType', document.getElementById("allType").value);
+        formData.append('tourExpTravel[0].Description', myDA);
+        formData.append('tourExpTravel[0].FrmDate', document.getElementById("frmDate").value);
+        formData.append('tourExpTravel[0].ToDate', document.getElementById("toDate").value);
+        formData.append('tourExpTravel[0].Amount', document.getElementById("totalAll").value);
+        formData.append('tourExpTravel[0].Narrations', document.getElementById("myNote05").value);
+        formData.append('tourExpTravel[0].ExpID', document.getElementById("expRelated").value || 0);
+        formData.append('tourExpTravel[0].ControlAccID', document.getElementById("ControlAccId").value || 0);
+        formData.append('tourExpTravel[0].BusID', document.getElementById("BusinessId").value || 0);
+        formData.append('tourExpTravel[0].NewDLR', document.getElementById("ControlAccNewDlr").value || '');
+        formData.append('tourExpTravel[0].NewDLRAddress', document.getElementById("addressNewDlr").value || '');
+
+
+        fetch('/Sales/StoreTourExpenses', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => {
+            if (!response.ok) throw new Error("Network response was not ok");
+            return response.json();
+        })
+        .then(data => {
+            alert("Entry Updated Successfully!");
+            window.location = '/Home/TourExpenses';
+        })
+        .catch(err => {
+            console.error("Error:", err);
+            alert("Failed to save tour expenses.");
+        });
+
+        return false;
+    }
+
+    function StoreTourOtherExp2DB() {
+        
+        var OtherExpAmtInput = document.getElementById("OtherExpAmt");
+        if (OtherExpAmtInput.value.trim() === "") {
+            alert("Please enter expenses amount.");
+            OtherExpAmtInput.focus();
+            return false;
+        }
+
+        // check related with data to database
+        var relatedWithSelect = document.getElementById("expRelated");
+        if (relatedWithSelect.value.trim() === "0") {
+            alert("Please select a related expense.");
+            relatedWithSelect.focus();
+            return false;
+        }
+
+        if (relatedWithSelect.value.trim() === "1") {
+            var businessSelect = document.getElementById("Business");
+            if (businessSelect.value.trim() === "") {
+                alert("Please select a business.");
+                businessSelect.focus();
+                return false;
+            }
+            var customerSelect = document.getElementById("ControlAcc");
+            if (customerSelect.value.trim() === "") {
+                alert("Please select a customer.");
+                customerSelect.focus();
+                return false;
+            }
+        }
+
+        if (relatedWithSelect.value.trim() === "2") {
+            var businessSelect = document.getElementById("Business");
+            if (businessSelect.value.trim() === "") {
+                alert("Please select a business.");
+                businessSelect.focus();
+                return false;
+            }
+            var customerInput = document.getElementById("ControlAccNewDlr");
+            if (customerInput.value.trim() === "") {
+                alert("Please enter a customer.");
+                customerInput.focus();
+                return false;
+            }
+            var addressInput = document.getElementById("addressNewDlr");
+            if (addressInput.value.trim() === "") {
+                alert("Please enter an address.");
+                addressInput.focus();
+                return false;
+            }
+        }
+
+
+        var fileInput = document.getElementById("fileInput06");
+        if (fileInput.files.length === 0) {
+            alert("Please select an image before submitting.");
+            fileInput.focus();
+            return false;
+        }
+
+        // Store Tour Expenses Data
+
+
+        const formData = new FormData();
+        //formData.append('file', new Blob(), '');
+        formData.append('file', fileInput.files[0]);
+        formData.append('editRef', document.getElementById('editRef').value || '');
+        formData.append('trnDate', document.getElementById('trnDate06').value || '');
+        formData.append('my_VrSL', document.getElementById('editVrSL').value || 0);
+
+        formData.append('tourExpTravel[0].TourPerson', '@ViewBag.User');
+        formData.append('tourExpTravel[0].ExpType', "Other Expenses");
+        formData.append('tourExpTravel[0].VrSL', 0);
+        formData.append('tourExpTravel[0].TDate', document.getElementById("trnDate06").value);
+        formData.append('tourExpTravel[0].Ref', document.getElementById("vchRef").value);
+        formData.append('tourExpTravel[0].ModeType', document.getElementById("OtherExpType").value);
+        formData.append('tourExpTravel[0].Description', document.getElementById("OtherExpType").value);
+        formData.append('tourExpTravel[0].FrmDate', document.getElementById("trnDate06").value);
+        formData.append('tourExpTravel[0].ToDate', document.getElementById("trnDate06").value);
+        formData.append('tourExpTravel[0].Amount', document.getElementById("OtherExpAmt").value);
+        formData.append('tourExpTravel[0].Narrations', document.getElementById("myNote06").value);
+        formData.append('tourExpTravel[0].ExpID', document.getElementById("expRelated").value || 0);
+        formData.append('tourExpTravel[0].ControlAccID', document.getElementById("ControlAccId").value || 0);
+        formData.append('tourExpTravel[0].BusID', document.getElementById("BusinessId").value || 0);
+        formData.append('tourExpTravel[0].NewDLR', document.getElementById("ControlAccNewDlr").value || '');
+        formData.append('tourExpTravel[0].NewDLRAddress', document.getElementById("addressNewDlr").value || '');
+
+
+        fetch('/Sales/StoreTourExpenses', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => {
+            if (!response.ok) throw new Error("Network response was not ok");
+            return response.json();
+        })
+        .then(data => {
+            alert("Entry Updated Successfully!");
+            window.location = '/Home/TourExpenses';
+        })
+        .catch(err => {
+            console.error("Error:", err);
+            alert("Failed to save tour expenses.");
+        });
+
+        return false;
+    }
+
+    function StoreTourConveyance2DB() {
+        
+         var startPlcInput = document.getElementById("startPlaceConv");
+        if (startPlcInput.value.trim() === "") {
+            alert("Please enter a starting place.");
+            startPlcInput.focus();
+            return false;
+        }
+
+        var endPlcInput = document.getElementById("endPlaceConv");
+        if (endPlcInput.value.trim() === "") {
+            alert("Please enter an ending place.");
+            endPlcInput.focus();
+            return false;
+        }
+
+        var fairInput = document.getElementById("tranFairConv");
+        if (fairInput.value.trim() === "") {
+            alert("Please enter a transport fare.");
+            fairInput.focus();
+            return false;
+        }
+
+        var fileInput = document.getElementById("fileInput07");
+        if (fileInput.files.length === 0) {
+            alert("Please select an image before submitting.");
+            fileInput.focus();
+            return false;
+        }
+
+        // check related with data to database
+        var relatedWithSelect = document.getElementById("expRelated");
+        if (relatedWithSelect.value.trim() === "0") {
+            alert("Please select a related expense.");
+            relatedWithSelect.focus();
+            return false;
+        }
+
+        if (relatedWithSelect.value.trim() === "1") {
+            var businessSelect = document.getElementById("Business");
+            if (businessSelect.value.trim() === "") {
+                alert("Please select a business.");
+                businessSelect.focus();
+                return false;
+            }
+            var customerSelect = document.getElementById("ControlAcc");
+            if (customerSelect.value.trim() === "") {
+                alert("Please select a customer.");
+                customerSelect.focus();
+                return false;
+            }
+        }
+
+        if (relatedWithSelect.value.trim() === "2") {
+            var businessSelect = document.getElementById("Business");
+            if (businessSelect.value.trim() === "") {
+                alert("Please select a business.");
+                businessSelect.focus();
+                return false;
+            }
+            var customerInput = document.getElementById("ControlAccNewDlr");
+            if (customerInput.value.trim() === "") {
+                alert("Please enter a customer.");
+                customerInput.focus();
+                return false;
+            }
+            var addressInput = document.getElementById("addressNewDlr");
+            if (addressInput.value.trim() === "") {
+                alert("Please enter an address.");
+                addressInput.focus();
+                return false;
+            }
+        }
+
+       
+
+
+        // Store Tour Expenses Data
+
+
+        const myTourPlace = `${startPlcInput.value.trim()} : ${endPlcInput.value.trim()}`;
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        formData.append('editRef', document.getElementById('editRef').value || '');
+        formData.append('trnDate', document.getElementById('trnDate07').value || '');
+        formData.append('my_VrSL', document.getElementById('editVrSL').value || 0);
+
+        formData.append('tourExpTravel[0].TourPerson', '@ViewBag.User');
+        formData.append('tourExpTravel[0].ExpType', "Conveyance");
+        formData.append('tourExpTravel[0].VrSL', 0);
+        formData.append('tourExpTravel[0].TDate', document.getElementById("trnDate07").value);
+        formData.append('tourExpTravel[0].Ref', document.getElementById("vchRef").value);
+        formData.append('tourExpTravel[0].ModeType', document.getElementById("modeTransportConv").value);
+        formData.append('tourExpTravel[0].Description', myTourPlace);
+        formData.append('tourExpTravel[0].FrmDate', document.getElementById("trnDate07").value);
+        formData.append('tourExpTravel[0].ToDate', document.getElementById("trnDate07").value);
+        formData.append('tourExpTravel[0].Amount', document.getElementById("tranFairConv").value);
+        formData.append('tourExpTravel[0].Narrations', document.getElementById("myNote07").value);
+        formData.append('tourExpTravel[0].ExpID', document.getElementById("expRelated").value || 0);
+        formData.append('tourExpTravel[0].ControlAccID', document.getElementById("ControlAccId").value || 0);
+        formData.append('tourExpTravel[0].BusID', document.getElementById("BusinessId").value || 0);
+        formData.append('tourExpTravel[0].NewDLR', document.getElementById("ControlAccNewDlr").value || '');
+        formData.append('tourExpTravel[0].NewDLRAddress', document.getElementById("addressNewDlr").value || '');
+
+
+        fetch('/Sales/StoreTourExpenses', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => {
+            if (!response.ok) throw new Error("Network response was not ok");
+            return response.json();
+        })
+        .then(data => {
+            alert("Entry Updated Successfully!");
+            window.location = '/Home/TourExpenses';
+        })
+        .catch(err => {
+            console.error("Error:", err);
+            alert("Failed to save tour expenses.");
+        });
+
+        return false;
+    }
+
+
+
+    function StoreTourEntertainmentExp2DB() {
+
+        var OtherExpAmtInput = document.getElementById("EntertainmentExpAmt");
+        if (OtherExpAmtInput.value.trim() === "") {
+            alert("Please enter expenses amount.");
+            OtherExpAmtInput.focus();
+            return false;
+        }
+
+        // check related with data to database
+        var relatedWithSelect = document.getElementById("expRelated");
+        if (relatedWithSelect.value.trim() === "0") {
+            alert("Please select a related expense.");
+            relatedWithSelect.focus();
+            return false;
+        }
+
+        if (relatedWithSelect.value.trim() === "1") {
+            var businessSelect = document.getElementById("Business");
+            if (businessSelect.value.trim() === "") {
+                alert("Please select a business.");
+                businessSelect.focus();
+                return false;
+            }
+            var customerSelect = document.getElementById("ControlAcc");
+            if (customerSelect.value.trim() === "") {
+                alert("Please select a customer.");
+                customerSelect.focus();
+                return false;
+            }
+        }
+
+        if (relatedWithSelect.value.trim() === "2") {
+            var businessSelect = document.getElementById("Business");
+            if (businessSelect.value.trim() === "") {
+                alert("Please select a business.");
+                businessSelect.focus();
+                return false;
+            }
+            var customerInput = document.getElementById("ControlAccNewDlr");
+            if (customerInput.value.trim() === "") {
+                alert("Please enter a customer.");
+                customerInput.focus();
+                return false;
+            }
+            var addressInput = document.getElementById("addressNewDlr");
+            if (addressInput.value.trim() === "") {
+                alert("Please enter an address.");
+                addressInput.focus();
+                return false;
+            }
+        }
+
+        var fileInput = document.getElementById("fileInput08");
+        if (fileInput.files.length === 0) {
+            alert("Please select an image before submitting.");
+            fileInput.focus();
+            return false;
+        }
+
+        // Store Tour Expenses Data
+
+
+        const formData = new FormData();
+        //formData.append('file', new Blob(), '');
+        formData.append('file', fileInput.files[0]);
+        formData.append('editRef', document.getElementById('editRef').value || '');
+        formData.append('trnDate', document.getElementById('trnDate08').value || '');
+        formData.append('my_VrSL', document.getElementById('editVrSL').value || 0);
+
+        formData.append('tourExpTravel[0].TourPerson', '@ViewBag.User');
+        formData.append('tourExpTravel[0].ExpType', "Entertainment");
+        formData.append('tourExpTravel[0].VrSL', 0);
+        formData.append('tourExpTravel[0].TDate', document.getElementById("trnDate08").value);
+        formData.append('tourExpTravel[0].Ref', document.getElementById("vchRef").value);
+        formData.append('tourExpTravel[0].ModeType', document.getElementById("EntertainmentExpType").value);
+        formData.append('tourExpTravel[0].Description', document.getElementById("EntertainmentExpType").value);
+        formData.append('tourExpTravel[0].FrmDate', document.getElementById("trnDate08").value);
+        formData.append('tourExpTravel[0].ToDate', document.getElementById("trnDate08").value);
+        formData.append('tourExpTravel[0].Amount', document.getElementById("EntertainmentExpAmt").value);
+        formData.append('tourExpTravel[0].Narrations', document.getElementById("myNote08").value);
+        formData.append('tourExpTravel[0].ExpID', document.getElementById("expRelated").value || 0);
+        formData.append('tourExpTravel[0].ControlAccID', document.getElementById("ControlAccId").value || 0);
+        formData.append('tourExpTravel[0].BusID', document.getElementById("BusinessId").value || 0);
+        formData.append('tourExpTravel[0].NewDLR', document.getElementById("ControlAccNewDlr").value || '');
+        formData.append('tourExpTravel[0].NewDLRAddress', document.getElementById("addressNewDlr").value || '');
+
+
+        fetch('/Sales/StoreTourExpenses', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => {
+            if (!response.ok) throw new Error("Network response was not ok");
+            return response.json();
+        })
+        .then(data => {
+            alert("Entry Updated Successfully!");
+            window.location = '/Home/TourExpenses';
+        })
+        .catch(err => {
+            console.error("Error:", err);
+            alert("Failed to save tour expenses.");
+        });
+
+        return false;
+    }
+
+
+</script>
+
+<script>
+    // Image Preview and Management Handlers for inputs
+    function setupImagePreview(fileInputId, previewImgId, clearBtnId) {
+        const fileInput = document.getElementById(fileInputId);
+        const previewImg = document.getElementById(previewImgId);
+        const clearBtn = document.getElementById(clearBtnId);
+
+        if (!fileInput) return;
+
+        fileInput.addEventListener("change", function (event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    previewImg.src = e.target.result;
+                    previewImg.style.display = "block";
+                    clearBtn.style.display = "inline-block";
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        clearBtn.addEventListener("click", function () {
+            fileInput.value = "";
+            previewImg.src = "#";
+            previewImg.style.display = "none";
+            clearBtn.style.display = "none";
+        });
+    }
+
+    setupImagePreview("fileInput02", "previewImg02", "clearBtn02");
+    setupImagePreview("fileInput03", "previewImg03", "clearBtn03");
+    setupImagePreview("fileInput04", "previewImg04", "clearBtn04");
+    setupImagePreview("fileInput07", "previewImg07", "clearBtn07");
+    setupImagePreview("fileInput06", "previewImg06", "clearBtn06");
+    setupImagePreview("fileInput08", "previewImg08", "clearBtn08");
+</script>
+
+<script>
+    const frmDate = document.getElementById('frmDate');
+    const toDate = document.getElementById('toDate');
+    const numDays = document.getElementById('numDays');
+    const rate = document.getElementById('allRate');
+    const totalAll = document.getElementById('totalAll');
+    const dateError = document.getElementById('dateError');
+
+    function calculateAllowance() {
+        if (!frmDate || !toDate || !numDays || !rate || !totalAll) return;
+        const from = new Date(frmDate.value);
+        const to = new Date(toDate.value);
+        const dailyRate = parseFloat(rate.value) || 0;
+
+        dateError.style.display = 'none';
+        toDate.classList.remove('is-invalid');
+
+        if (frmDate.value && toDate.value && to < from) {
+            dateError.style.display = 'inline';
+            toDate.classList.add('is-invalid');
+            numDays.value = '';
+            totalAll.value = '';
+            return;
+        }
+
+        if (frmDate.value && toDate.value && to >= from) {
+            const diffTime = to.getTime() - from.getTime();
+            const days = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+            numDays.value = days;
+            totalAll.value = (days * dailyRate).toFixed(2);
+        } else {
+            numDays.value = '';
+            totalAll.value = '';
+        }
+    }
+
+    if (frmDate) frmDate.addEventListener('change', calculateAllowance);
+    if (toDate) toDate.addEventListener('change', calculateAllowance);
+    if (rate) rate.addEventListener('change', calculateAllowance);
+</script>
+
+<script>
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const selector = document.getElementById('expType');
+        const Traveling = document.getElementById('div-02');
+        const fooding = document.getElementById('div-03');
+        const Accommodation = document.getElementById('div-04');
+        const allowance = document.getElementById('div-05');
+        const otherExp = document.getElementById('div-06');
+        const conveyance = document.getElementById('div-07');
+        const entertainment = document.getElementById('div-08');
+
+        function hideAll() {
+            if (Accommodation) Accommodation.style.display = 'none';
+            if (Traveling) Traveling.style.display = 'none';
+            if (fooding) fooding.style.display = 'none';
+            if (allowance) allowance.style.display = 'none';
+            if (otherExp) otherExp.style.display = 'none';
+            if (conveyance) conveyance.style.display = 'none';
+            if (entertainment) entertainment.style.display = 'none';
+        }
+
+        hideAll();
+
+        if (selector) {
+            selector.addEventListener('change', function () {
+                hideAll();
+                if (this.value === 'Accommodation') Accommodation.style.display = 'block';
+                else if (this.value === 'Traveling') Traveling.style.display = 'block';
+                else if (this.value === 'Fooding') fooding.style.display = 'block';
+                else if (this.value === 'Allowances') allowance.style.display = 'block';
+                else if (this.value === 'Other Expenses') otherExp.style.display = 'block';
+                else if (this.value === 'Conveyance') conveyance.style.display = 'block';
+                else if (this.value === 'Entertainment') entertainment.style.display = 'block';
+            });
+        }
+    });
+
+
+</script>
+
+@if (!string.IsNullOrEmpty(refValue))
+{
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const myExpType = "@expType";
+            const traveling = document.getElementById('div-02');
+            const fooding = document.getElementById('div-03');
+            const accommodation = document.getElementById('div-04');
+            const allowance = document.getElementById('div-05');
+            const otherExp = document.getElementById('div-06');
+            const conveyance = document.getElementById('div-07');
+            const entertainment = document.getElementById('div-08');
+
+            function hideAll() {
+                if (accommodation) accommodation.style.display = 'none';
+                if (traveling) traveling.style.display = 'none';
+                if (fooding) fooding.style.display = 'none';
+                if (allowance) allowance.style.display = 'none';
+                if (otherExp) otherExp.style.display = 'none';
+                if (conveyance) conveyance.style.display = 'none';
+                if (entertainment) entertainment.style.display = 'none';
+            }
+
+            hideAll();
+
+            if (myExpType && document.getElementById("expType")) {
+                document.getElementById("expType").value = myExpType;
+                if (myExpType === "Traveling" && traveling) traveling.style.display = "block";
+                if (myExpType === "Fooding" && fooding) fooding.style.display = "block";
+                if (myExpType === "Accommodation" && accommodation) accommodation.style.display = "block";
+                if (myExpType === "Allowances" && allowance) allowance.style.display = "block";
+                if (myExpType === "Other Expenses" && otherExp) otherExp.style.display = "block";
+                if (myExpType === "Conveyance" && conveyance) conveyance.style.display = "block";
+                if (myExpType === "Entertainment" && entertainment) entertainment.style.display = "block";
+            }
+        });
+
+
+    </script>
+}
+
+
+<script>
+
+      
+  
+
+
+    // $("#Product").change(function () {
+         
+    //     var productName = $(this).val();
+         
+    //     $("#areaZone").empty().append('<option value="">-- Select Scheme --</option>');
+
+    //      if (productName) {
+
+    //          $.getJSON('/Home/TourExpenses?handler=LoadSchemes', 
+    //              { productName: productName }, // parameter pass
+    //              function (data) {
+    //                  //console.log(data);
+    //                  $.each(data, function (i, item) {
+    //                      $("#areaZone").append('<option value="' + item.schemeName + '">' + item.schemeName + '</option>');
+    //                  });
+
+    //          });
+    //      }
+    //  });
+
+
+
+
+    $("#Business").change(function () {
+        
+        var businessName = $("#Business").val();
+        
+        var expRelated = $("#expRelated").val();
+        
+
+
+        if (businessName && expRelated === "1") {
+            
+            // Clear previous values when business changes
+            $("#ControlAcc").val('');
+            $("#ControlAccId").val('');
+
+
+            $.getJSON('/Home/TourExpenses', { handler: 'LoadCustomerControlAcc', businessName: businessName }, function (data) {
+                
+                console.log(data);
+
+                var availableTags = [];
+
+                // Map data into an object array format that jQuery UI autocomplete understands: { label: "...", id: ... }
+                $.each(data, function (i, item) {
+                    availableTags.push({
+                        label: item.controlAcc, // What shows in the dropdown text
+                        id: item.id             // The corresponding ID value
+                    });
+                });
+
+                $("#ControlAcc").autocomplete({
+                    source: availableTags,
+                    minLength: 1,
+                    select: function (event, ui) {
+                        // Triggered when the user clicks or presses Enter on a dropdown item
+                        $("#ControlAcc").val(ui.item.label);
+                        $("#ControlAccId").val(ui.item.id); // Save the ID to the hidden field
+                        console.log("Selected ID: " + ui.item.id);
+                        return false;
+                    },
+                    change: function (event, ui) {
+                        // If the user typed something invalid and didn't pick from the list, clear fields
+                        if (!ui.item) {
+                            $(this).val('');
+                            $("#ControlAccId").val('');
+                        }
+                    }
+                });
+            }).fail(function(jqXHR, textStatus, errorThrown) {
+                console.error("Error loading control accounts:", errorThrown);
+            });
+        }
+    });
+
+
+
+    $(document).ready(function () {
+        // Function to manage visibility based on selection
+        function toggleDealerFields() {
+            var selectedValue = $("#expRelated").val();
+
+            // Hide all target fields initially
+            $("#div-ControlAcc, #div-ControlAccNewDlr, #div-addressNewDlr").hide();
+
+            // Business remains hidden by default, but will be shown for both dealer types below
+            $("#div-Business").hide();
+
+            if (selectedValue === "1") {
+                // Show Business and Existing Dealer fields
+                $("#div-Business, #div-ControlAcc").show();
+            }
+            else if (selectedValue === "2") {
+                // Show Business, New Dealer Name, and Address fields
+                $("#div-Business, #div-ControlAccNewDlr, #div-addressNewDlr").show();
+            }
+        }
+
+        // Run on page load in case of postbacks/validation errors
+        toggleDealerFields();
+
+        // Run whenever the dropdown selection changes
+        $("#expRelated").change(function () {
+            // Clear input values when switching types to avoid submitting stale data
+            $("#Business").val('');
+            $("#ControlAcc").val('');
+            $("#ControlAccId").val('');
+            $("#ControlAccNewDlr").val('');
+            $("#addressNewDlr").val('');
+
+            toggleDealerFields();
+        });
+    });
+
+
+
+  
+
+
+</script>
+
+<script>
+
+    $('#Business').on('change', function () {
+        // Find the selected option and pull the data attribute
+        var businessId = $(this).find(':selected').data('business-id');
+        $('#BusinessId').val(businessId);
+    });
+
+    // Trigger on page load for Edit scenarios
+    $('#BusinessId').val($('#Business').find(':selected').data('business-id'));
+
+
+</script>
+
+<!-- Inject the C# value into JavaScript -->
+<script>
+
+      var selectModeTypeForEdit = '@Html.Raw(getModeTypeForEdit)';
+      if (selectModeTypeForEdit) {
+          document.getElementById('modeTransport').value = selectModeTypeForEdit;
+      }
+
+      var selectExpIDForEdit = '@Html.Raw(getExpIdForEdit)';
+      if(selectExpIDForEdit){
+          document.getElementById('expRelated').value = selectExpIDForEdit;
+      }
+
+
+      var selectBusNameForEdit = '@Html.Raw(getBusNameForEdit)';
+      if( selectBusNameForEdit){
+          // Set the value and trigger the change event so the AJAX load runs
+          $('#Business').val(selectBusNameForEdit).trigger('change');
+      }
+
+      var selectControlAccForEdit = '@Html.Raw(getControlAccForEdit)';
+      if( selectControlAccForEdit){
+          // Small timeout or ensuring the AJAX response finishes might be needed if
+          // the autocomplete list needs to be populated first, but setting the value works:
+          document.getElementById('ControlAcc').value =  selectControlAccForEdit;
+      }
+
+
+      var selectNewDLRForEdit = '@Html.Raw(getNewDLRForEdit)';
+      if( selectNewDLRForEdit){
+          document.getElementById('ControlAccNewDlr').value =  selectNewDLRForEdit;
+      }
+
+      var selectNewDLRAddressForEdit = '@Html.Raw(getNewDLRAddressForEdit)';
+      if( selectNewDLRAddressForEdit){
+          document.getElementById('addressNewDlr').value =  selectNewDLRAddressForEdit;
+      }
+
+      var selectOtherExpTypeForEdit = '@Html.Raw(getOtherExpTypeForEdit)';
+      if( selectOtherExpTypeForEdit){
+        document.getElementById('OtherExpType').value =  selectOtherExpTypeForEdit;
+      }
+
+</script>
+
+<script>
+
+
+    async function setBangladeshDateConstraintsForAll() {
+        let currentDate;
+
+        try {
+            // Fetch accurate time from a public time API for the Bangladesh timezone
+            const response = await fetch('https://timeapi.io/api/time/current/zone?timeZone=Asia/Dhaka');
+            const data = await response.json();
+
+            currentDate = new Date(`${data.year}-${String(data.month).padStart(2, '0')}-${String(data.day).padStart(2, '0')}`);
+        } catch (error) {
+            console.warn("Could not fetch internet time, falling back to browser time.", error);
+            currentDate = new Date();
+        }
+
+        const formatDate = (date) => {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        };
+
+        const maxDateStr = formatDate(currentDate);
+
+        const minDate = new Date(currentDate);
+        minDate.setDate(currentDate.getDate() - 5);
+        const minDateStr = formatDate(minDate);
+
+        // List of all input IDs you want to target
+        const inputIds = ['trnDate02', 'trnDate03', 'trnDate04', 'trnDate05', 'trnDate06', 'trnDate07', 'trnDate08'];
+
+        inputIds.forEach(id => {
+            const dateInput = document.getElementById(id);
+
+            // Check if the element exists on the page to avoid errors
+            if (dateInput) {
+                dateInput.min = minDateStr;
+                dateInput.max = maxDateStr;
+                dateInput.value = maxDateStr; // Default value
+
+                // Keyboard & Manual Input Validation for each field
+                dateInput.addEventListener('input', function() {
+                    const enteredValue = this.value;
+
+                    if (enteredValue) {
+                        if (enteredValue < minDateStr) {
+                            alert("You cannot select a date older than 5 days from today.");
+                            this.value = minDateStr;
+                        } else if (enteredValue > maxDateStr) {
+                            alert("Future dates are not allowed.");
+                            this.value = maxDateStr;
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    // Run on page load
+    document.addEventListener('DOMContentLoaded', setBangladeshDateConstraintsForAll);
+
+
+</script>
+
+

@@ -1,0 +1,469 @@
+﻿@page
+@model WebSacollex.Pages.Home.RepTourVoucherModel
+
+@Html.AntiForgeryToken()
+
+@{
+    Layout = null;
+
+    decimal totalAmount = 0;
+
+
+    var IssNo = Request.Query["issNo"].ToString();
+    var Amount = Request.Query["amount"].ToString();
+    var Stage = Request.Query["stage"].ToString();
+    var SubmitID = Request.Query["submitID"].ToString();
+
+
+
+}
+
+
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+    <link rel="shortcut icon" type="image/png" href="/media/images/favicon.png">
+
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <title>Documents for Approval</title>
+
+    <script src="~/js/convertword.js"></script>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+
+</head>
+
+
+
+<body>
+
+
+    <div class="container-md" id="accounts_voucher">
+
+
+
+        <hr>
+
+        <table id="example" class="display nowrap" style="width:100%">
+
+            <thead>
+            </thead>
+            <tbody>
+
+                <tr></tr>
+                <tr></tr>
+                <tr align="center"> <th style="font-size: 22px;"> @Model.myCompany[0].ComName</th>  </tr>
+                <tr align="center"> <th style="font-size: 18px;"> @Model.myCompany[0].Address1, @Model.myCompany[0].Address2</th>  </tr>
+
+            </tbody>
+
+        </table>
+
+        <table id="myTable_02" class="table table-striped ">
+
+            <thead>
+            </thead>
+            <tbody>
+
+                <tr align="center"> <th style="text-transform:uppercase"> Voucher No  : @Model.myTourExpVoucher[0].Ref</th>  </tr>
+
+            </tbody>
+
+        </table>
+
+        <table id="myTable_03" class="table ">
+
+            <tbody>
+
+                <tr>
+                    <th>
+                        @* Invoice No  : @Model.myTourExpVoucher[0].Ref *@
+                        <button type="button" class="btn btn-link" onclick="approveDocuments()">Approved</button> 
+                        <button type="button" class="btn btn-link" onclick="rejectDocuments()">Reject</button> 
+                        <a href="" onclick="openPage01()"><button type="button" class="btn btn-link">Preview Status</button></a>
+                    </th>
+
+                    <th style="text-align:right">
+
+                        @* Person   : @Model.myTourExpVoucher[0].TourPerson  *@
+
+
+                    </th>
+
+                </tr>
+
+
+            </tbody>
+
+        </table>
+
+
+        <table id="myTable_04" class="table table-sm table-bordered">
+            <thead>
+                <tr>
+
+                    <th>SL</th>
+                    <th>Exp Type</th>
+                    <th>Date</th>
+                    <th>Mode Type</th>
+                    <th>Description</th>
+                    <th>From Date</th>
+                    <th>To Date</th>
+                    <th class="text-end">Amount</th>
+                    <th>Narration</th>
+                    <th>Exp. Related With</th>
+                    <th>Image</th>
+
+
+
+                </tr>
+            </thead>
+
+            <tbody>
+
+
+
+                @foreach (var item in Model.myTourExpVoucher)
+                {
+                    <tr>
+                        <td hidden><input id="inputParameter" value="@item.Ref|@item.Amount" /></td>
+                        <td>@item.VrSL</td>
+                        <td>@item.ExpType</td>
+                        <td>@item.TDate.ToString("dd-MMM-yyyy")</td>
+                        <td>@item.ModeType</td>
+                        <td>@item.Description</td>
+                        <td>@item.FrmDate?.ToString("dd-MMM-yyyy")</td>
+                        <td>@item.ToDate?.ToString("dd-MMM-yyyy")</td>
+                        <td style="text-align:right">@Convert.ToDecimal(item.Amount).ToString("#,##0.00")</td>
+                        <td>@item.Narrations</td>
+                        <td>
+                            @(string.IsNullOrEmpty(item.ExpDetails) ? "" : item.ExpDetails)
+                            @(string.IsNullOrEmpty(item.BusName) ? "" : $", Business: {item.BusName}")
+                            @(string.IsNullOrEmpty(item.ControlAcc) ? "" : $", Customer: {item.ControlAcc}")
+                            @(string.IsNullOrEmpty(item.NewDLR) ? "" : $", New DLR: {item.NewDLR}")
+                            @(string.IsNullOrEmpty(item.NewDLRAddress) ? "" : $", Address: {item.NewDLRAddress}")
+                        </td>
+                        <td>
+                            <img src="/uploads/@item.ImgName"
+                                 alt="No Image"
+                                 style="width:60px; height:60px; object-fit:cover;" />
+
+                            <!-- Show button -->
+                            <button type="button"
+                                    class="btn btn-link btn-sm show-image-btn"
+                                    data-img="/uploads/@item.ImgName"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#imageModal">
+                                Expand
+                            </button>
+                        </td>
+                    </tr>
+
+                    totalAmount += Convert.ToDecimal(item.Amount);
+
+                    <!-- ✅ This is the correct way -->
+                }
+
+
+
+
+            </tbody>
+
+
+            <tr style="font-weight:bold">
+
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td>Total: </td>
+
+                <td style="text-align:right">@totalAmount.ToString("#,##0.00")</td>
+
+                <td></td>
+                <td></td>
+                <td></td>
+
+
+            </tr>
+
+
+
+
+
+        </table>
+
+
+
+        <br />
+        <br />
+
+        <table class="table table-striped table table-sm">
+
+            <tr>
+
+                <td colspan="5">
+                    <input id="myNote" name="myNote" type="text" placeholder="Enter note..."
+                           class="form-control form-control" maxlength="200" value="">
+                </td>
+            </tr>
+
+        </table>
+
+
+
+
+
+    </div>
+
+
+
+</body>
+
+
+
+<!-- Image Modal -->
+<div class="modal fade" id="imageModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-body text-center">
+                <img id="modalImage" src="" class="img-fluid rounded" alt="Full Image" />
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+</html>
+
+
+<script>
+
+    function approveDocuments()
+    {
+
+
+        // Show confirmation dialog
+        var isConfirmed = confirm('Are you sure you want to approve?');
+        if (!isConfirmed) {
+            return;
+        }
+
+        var rawValue = $("#inputParameter").val();
+        var parts = rawValue ? rawValue.split("|") : [];
+        var ref = parts[0] || '';
+
+        // Wrap the server-side variables in JavaScript single quotes
+        var issNo = parseInt('@Html.Raw(IssNo)') || 0;
+        var amount = parseFloat('@Html.Raw(Amount)') || 0;
+        var stage = '@Html.Raw(Stage)';
+        var submitID = parseInt('@Html.Raw(SubmitID)') || 0;
+
+        var remarks = $("#myNote").val();
+        var appType = "Approved";
+
+        // Determine StageSL based on the stage value
+        var stageSL = 0;
+        if(stage === "Stage01") {
+            stageSL = 1;
+        } else if(stage === "Stage02") {
+            stageSL = 2;
+        } else if(stage === "Stage03") {
+            stageSL = 3;
+        }else if(stage === "Stage04") {
+            stageSL = 4;
+        }else if(stage === "Stage05") {
+            stageSL = 5;
+        }
+
+        // Matches your TourExpensesLog properties precisely
+        const paraMeter = [{
+            Ref: ref,
+            IssNo: issNo,
+            SubmitID: submitID,
+            Amount: amount,
+            Stages: stage,
+            Answer: appType,
+            Remarks: remarks,
+            StageSL: stageSL
+        }];
+
+        console.log("Parameter to be sent:", paraMeter);
+
+        // Get the anti-forgery token value from the hidden input field
+        var antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
+
+        $.ajax({
+            url: window.location.pathname + '?handler=SaveApproveStagesTask',
+            type: 'POST',
+            contentType: 'application/json; charset=utf-8', // Required for [FromBody] in C#
+            headers: {
+                "RequestVerificationToken": antiForgeryToken
+            },
+            data: JSON.stringify(paraMeter), // Convert JavaScript array/object to a JSON string
+            success: function (data) {
+                //console.log("Order approved successfully:", data);
+                alert("Document approved successfully!");
+                
+                // Refresh parent page if exists
+                if (window.opener && !window.opener.closed) {
+                    window.opener.location.reload(); // Refresh parent page
+                }
+
+                // Close this page
+                window.close();
+            },
+            error: function (xhr, status, error) {
+                console.error("Error " + error);
+                alert("An error occurred: " + (xhr.responseText || error));
+            }
+        });
+
+
+    }
+
+</script>
+
+<script>
+
+    function rejectDocuments()
+    {
+
+       
+
+        // Show confirmation dialog
+        var isConfirmed = confirm('Are you sure you want to reject?');
+        if (!isConfirmed) {
+            return;
+        }
+
+        // Get remarks from the input field
+        var remarks = $("#myNote").val();
+        if (!remarks) {
+            alert("Please enter reason before rejecting.");
+            return;
+        }
+
+        var rawValue = $("#inputParameter").val();
+        var parts = rawValue ? rawValue.split("|") : [];
+        var ref = parts[0] || '';
+
+        var issNo = parseInt('@Html.Raw(IssNo)') || 0;
+        var amount = parseFloat('@Html.Raw(Amount)') || 0;
+        var stage = '@Html.Raw(Stage)';
+        var submitID = parseInt('@Html.Raw(SubmitID)') || 0;
+        var appType = "Rejected";
+
+        // Determine StageSL based on the stage value
+        var stageSL = 0;
+        if(stage === "Stage01") {
+            stageSL = 1;
+        } else if(stage === "Stage02") {
+            stageSL = 2;
+        } else if(stage === "Stage03") {
+            stageSL = 3;
+        }else if(stage === "Stage04") {
+            stageSL = 4;
+        }else if(stage === "Stage05") {
+            stageSL = 5;
+        }
+
+        // Matches your TourExpensesLog properties precisely
+        const paraMeter = [{
+            Ref: ref,
+            IssNo: issNo,
+            SubmitID: submitID,
+            Amount: amount,
+            Stages: stage,
+            Answer: appType,
+            Remarks: remarks,
+            StageSL: stageSL
+        }];
+
+        //console.log("Parameter to be sent:", paraMeter);
+
+        // Get the anti-forgery token value from the hidden input field
+        var antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
+
+        $.ajax({
+            url: window.location.pathname + '?handler=SaveApproveStagesTask',
+            type: 'POST',
+            contentType: 'application/json; charset=utf-8', // Required for [FromBody] in C#
+            headers: {
+                "RequestVerificationToken": antiForgeryToken
+            },
+            data: JSON.stringify(paraMeter), // Convert JavaScript array/object to a JSON string
+            success: function (data) {
+                //console.log("Order approved successfully:", data);
+                alert("Document rejected successfully!");
+                
+                // Refresh parent page if exists
+                if (window.opener && !window.opener.closed) {
+                    window.opener.location.reload(); // Refresh parent page
+                }
+
+                // Close this page
+                window.close();
+
+            },
+            error: function (xhr, status, error) {
+                console.error("Error " + error);
+                alert("An error occurred: " + (xhr.responseText || error));
+            }
+        });
+
+
+    }
+</script>
+
+<script>
+
+    function openPage01() {
+        
+        // Wrapped the Razor syntax in quotes so JavaScript treats it as a string
+        var ref = '@Html.Raw(Model.myTourExpVoucher[0].Ref)';
+
+        var page = '/Sales/RepTourStatus?Ref=' + encodeURIComponent(ref);
+        var myWindow = window.open(page);
+
+        if (myWindow) {
+            myWindow.focus();
+        }
+
+
+    }
+
+
+</script>
+
+
+
+<script>
+
+    //***** This code will show image to model *****
+    document.addEventListener("DOMContentLoaded", function () {
+        document.querySelectorAll(".show-image-btn").forEach(btn => {
+            btn.addEventListener("click", function () {
+                const imgSrc = this.getAttribute("data-img");
+                document.getElementById("modalImage").setAttribute("src", imgSrc);
+            });
+        });
+    });
+</script>
+
+<!-- Bootstrap JS (required for modal) -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+

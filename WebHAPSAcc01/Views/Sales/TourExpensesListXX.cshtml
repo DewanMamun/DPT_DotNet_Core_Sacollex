@@ -28,13 +28,19 @@
 
 }
 
-@if (TempData["Msg"] != null)
+@if (TempData["MsgSuccess"] != null)
 {
 	<div id="successMsg" class="alert alert-success">
-		@TempData["Msg"]
+		@TempData["MsgSuccess"]
 	</div>
 }
 
+@if (TempData["MsgAlert"] != null)
+{
+	<div id="successMsg" class="alert alert-danger">
+		@TempData["MsgAlert"]
+	</div>
+}
 
 <!-------Modal Form 01 : Approval Setup ------------------>
 

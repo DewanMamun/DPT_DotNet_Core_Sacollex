@@ -196,6 +196,30 @@ namespace WebHAPSAcc01.Models
         public double Allowances { get; set; } = 0;
     }
 
+    public class TourExpensesLog
+    {
+        internal List<TourExpensesLog> myTourStagesList;
+
+        public List<Company> myCompany { get; set; }
+        public string? Ref { get; set; }
+
+        public int IssNo { get; set; }
+
+        public string? UserName { get; set; }
+
+        public decimal Amount { get; set; }
+
+        public string? Stages { get; set; }
+
+        public string? Status { get; set; }
+
+        public string? Answer { get; set; }
+
+        public string? Remarks { get; set; }
+
+        public DateTime? CreatedAt { get; set; }
+    }
+
     public class TourStages
     {
         internal List<TourStages> myTourStagesList;
@@ -238,7 +262,11 @@ namespace WebHAPSAcc01.Models
 
         internal List<TourExpense> myTourVrSL;
 
+       
+
         public string? TourPerson { get; set; }
+
+        public string? UserName{ get; set; }
 
         public string? ExpType { get; set; }
 
@@ -265,11 +293,25 @@ namespace WebHAPSAcc01.Models
 
         public string? Narrations { get; set; }
 
+        public string? Stages { get; set; }
         public string? Status { get; set; }
 
+        public string? Answer { get; set; }
+        public string? Remarks { get; set; }
         public string? VchMode { get; set; }
 
         public string? ImgName { get; set; }
+        public DateTime? CreatedAt { get; set; }
+
+        public int? ExpID { get; set; } = 0;
+        public string? ExpDetails { get; set; }
+        public int? BusID { get; set; } = 0;
+        public string? BusName { get; set; }
+
+        public int? ControlAccID { get; set; } = 0;
+        public string? ControlAcc { get; set; }
+        public string? NewDLR { get; set; }
+        public string? NewDLRAddress { get; set; }
 
     }
 

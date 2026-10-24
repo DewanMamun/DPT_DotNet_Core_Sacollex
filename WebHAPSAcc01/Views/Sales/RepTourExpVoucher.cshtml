@@ -26,7 +26,7 @@
 
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
 
-    <title>Sales Voucher</title>
+    <title>Tour Voucher</title>
     <link rel="stylesheet" href="https://cdn.datatables.net/1.10.20/css/jquery.dataTables.min.css">
    
     <script src="~/js/convertword.js"></script>
@@ -76,7 +76,7 @@
             </thead>
             <tbody>
 
-                <tr align="center"> <th style="text-transform:uppercase"> TOUR EXPENSES</th>  </tr>
+                <tr align="center"> <th style="text-transform:uppercase"> TOUR VOUCHER</th>  </tr>
 
             </tbody>
 
@@ -123,6 +123,7 @@
                     <th>To Date</th>
                     <th class="text-end">Amount</th>
                     <th>Narration</th>
+                    <th>Exp. Related With</th>
                     <th>Image</th>
                     
                     
@@ -137,6 +138,7 @@
                 @foreach (var item in Model.myTourExpVoucher)
                 {
                     <tr>
+                        <td hidden><input id="inputParameter" value="@item.Ref|@item.Amount" /></td>
                         <td>@item.VrSL</td>
                         <td>@item.ExpType</td>
                         <td>@item.TDate.ToString("dd-MMM-yyyy")</td>
@@ -146,7 +148,13 @@
                         <td>@item.ToDate?.ToString("dd-MMM-yyyy")</td>
                         <td style="text-align:right">@Convert.ToDecimal(item.Amount).ToString("#,##0.00")</td>
                         <td>@item.Narrations</td>
-
+                        <td>
+                            @(string.IsNullOrEmpty(item.ExpDetails) ? "" : item.ExpDetails)
+                            @(string.IsNullOrEmpty(item.BusName) ? "" : $", Business: {item.BusName}")
+                            @(string.IsNullOrEmpty(item.ControlAcc) ? "" : $", Customer: {item.ControlAcc}")
+                            @(string.IsNullOrEmpty(item.NewDLR) ? "" : $", New DLR: {item.NewDLR}")
+                            @(string.IsNullOrEmpty(item.NewDLRAddress) ? "" : $", Address: {item.NewDLRAddress}")
+                        </td>
                         <td>
                             <img src="/uploads/@item.ImgName"
                                  alt="No Image"
@@ -163,30 +171,28 @@
                         </td>
                     </tr>
 
-                      totalAmount += Convert.ToDecimal(item.Amount);  <!-- ✅ This is the correct way -->
+                    totalAmount += Convert.ToDecimal(item.Amount);
 
-
+                    <!-- ✅ This is the correct way -->
                 }
-
-
 
 
             </tbody>
 
    
             <tr style="font-weight:bold">
-                
+
                 <td></td>
                 <td></td>
                 <td></td>
                 <td></td>
                 <td></td>
                 <td></td>
-                <td  >Total: </td>
+                <td>Total: </td>
 
                 <td style="text-align:right">@totalAmount.ToString("#,##0.00")</td>
 
-
+                <td></td>
                 <td></td>
                 <td></td>
                

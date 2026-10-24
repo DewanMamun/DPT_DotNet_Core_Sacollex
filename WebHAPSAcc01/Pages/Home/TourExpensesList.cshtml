@@ -1,0 +1,535 @@
+﻿@page
+@model WebSacollex.Pages.Home.TourExpensesListModel
+
+@Html.AntiForgeryToken()
+
+@{
+    Layout = "_Layout";
+    
+
+    // Getting First and Last Date of Current Month
+    DateTime date = DateTime.Now;
+    var firstDayOfMonth = new DateTime(date.Year, date.Month, 1);
+    var lastDayOfMonth = firstDayOfMonth.AddMonths(1).AddDays(-1);
+
+    // Getting First and Last Date of Previous Month
+    var today = DateTime.Today;
+    var month = new DateTime(today.Year, today.Month, 1);
+    var firstDayOfPrviousMonth = month.AddMonths(-1);
+    var lastDayOfPrviousMonth = month.AddDays(-1);
+
+    var userName = ViewBag.User;
+    double TotalAmount = 0;
+}
+
+@if (TempData["MsgSuccess"] != null)
+{
+    <div id="successMsg" class="alert alert-success">
+        @TempData["MsgSuccess"]
+    </div>
+}
+
+@if (TempData["MsgAlert"] != null)
+{
+    <div id="successMsg" class="alert alert-danger">
+        @TempData["MsgAlert"]
+    </div>
+}
+
+
+<!-------Modal Form 01 : Approval Setup ------------------>
+
+    <div class="modal" tabindex="-1" id="Modal_01">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Tour Status</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label"> Tour ID : </label>
+                    <input readonly type="text" name="refModal" id="refModal" maxlength="50" class="form-control form-control-sm">
+
+                    <label class="form-label"> Total Expenses (In BDT): </label>
+                    <input readonly type="text" name="totalIDExp" id="totalIDExp" maxlength="50" class="form-control form-control-sm">
+
+                    <label class="form-label"> Issue No : </label>
+                    <input readonly type="text" name="issueNo" id="issueNo" maxlength="50" class="form-control form-control-sm">
+
+                    <label class="form-label"> Status : </label>
+                    <input readonly type="text" name="myStatus" id="myStatus" maxlength="50" class="form-control form-control-sm">
+
+                   @*  <label class="form-label"> Mode : </label>
+                    <select autofocus name="myMode" id="myMode" class="form-select form-select-sm" required>
+                        <option value="Close"> Close </option>
+                    </select> *@
+
+                    <label class="form-label"> Notes : </label>
+                    <input type="text" name="myNoteModal" id="myNoteModal" maxlength="200" class="form-control form-control-sm">
+                </div>
+                <div class="modal-footer">
+                    <!-- Changed type="button" to type="submit" so the form submits properly -->
+                <button type="button" class="btn btn-primary btn btn-sm" onclick="submitDocuments()">Update</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<!-------END of Modal Form 01  ------------------>
+
+
+
+<div class="card">
+    <div class="card-body">
+        <form method="get">
+            <div class="table-responsive">
+                <table id="myTable_01" class="table table-success table-striped">
+                    <tbody>
+                        <tr>
+                            <h4> List of Tour Expenses &nbsp &nbsp<a style="font-size:15px;" href="/Home/TourExpenses">Back</a></h4>
+                        </tr>
+                        <tr class="table-light text-dark">
+                            <td>Date:</td>
+                            <td>
+                                <div class="select">
+                                    <select autofocus name="date_range" id="date_range" class="form-select form-select-sm">
+                                        <option value="Customs">Customs</option>
+                                        <option value="Current Month">Current Month</option>
+                                        <option value="Previous Month">Previous Month</option>
+                                    </select>
+                                </div>
+                            </td>
+                            <td>From: </td>
+                            <td><input type="date" value="@DateTime.Now.ToString("yyyy-MM-dd")" class="form-control form-control-sm" name="myOpDate" id="myOpDate" required></td>
+                            <td>To: </td>
+                            <td><input type="date" value="@DateTime.Now.ToString("yyyy-MM-dd")" class="form-control form-control-sm" name="myClDate" id="myClDate" required></td>
+                            <td><button class="btn btn-success btn-sm" type="submit" name="submit" id="submit"> Find</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <div class="input-group rounded">
+                <input onkeyup='searchSname()' id="mySearch" type="search" class="form-control form-control-sm rounded" placeholder="Search" aria-label="Search" aria-describedby="search-addon" />
+            </div>
+
+            <table id="myTable_02" class="table table-striped text-start">
+                <tbody>
+                    <tr>
+                        <input hidden type="text" id="expType" class="form-control form-control-sm rounded" />
+                        <td style="width: 100%;" class="d-flex align-items-center gap-3">
+                            <select name="myVrSL" id="myVrSL" class="form-select form-select-sm w-auto">
+                                <!-- Ajax will Fill -->
+                            </select>
+                            <a onclick="editProduct();"><button type="button" class="btn btn-link">Edit</button></a>
+                            <button type="button" id="deleteBtn" class="btn btn-link">Delete</button>
+                            <a href="" onclick="openPage()"><button type="button" class="btn btn-link">Preview Voucher</button></a>
+                            <a href="" onclick="openPage2()"><button type="button" class="btn btn-link">Bill</button></a>
+                            <a onclick="SendForApprove();"><button type="button" class="btn btn-link"> Send for approval </button></a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="table-responsive">
+            <table id="example4" class="table table-striped table-bordered table-sm">
+                <thead>
+                    <tr>
+                        <th>Select</th>
+                        <th>Tour ID</th>
+                        <th>Date</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Mode</th>
+                    </tr>
+                </thead>
+                <tbody id="myBody">
+                    @if (Model.myTourExplList != null)
+                    {
+                        foreach (var item in Model.myTourExplList)
+                        {
+                            <tr>
+                                <td><input type="radio" name="Ref" class="ref-radio" value="@item.Ref|@item.Amount|@item.Status|@item.VchMode" /></td>
+                                <td>@item.Ref</td>
+                                <td>@item.TDate.ToString("dd-MM-yyyy")</td>
+                                <td>@Convert.ToInt64(item.Amount).ToString("#,###.00##")</td>
+                                <td>@item.Status</td>
+                                <td>@item.VchMode</td>
+                            </tr>
+                            TotalAmount += Convert.ToInt64(item.Amount);
+                        }
+                    }
+                </tbody>
+                <tr>
+                    <th></th>
+                    <th></th>
+                    <th>Total:</th>
+                    <td style="font-weight:bold"> @Convert.ToDecimal(TotalAmount).ToString("#,##0.00") </td>
+                    <th></th>
+                    <th></th>
+                </tr>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Image Modal -->
+<div class="modal fade" id="imageModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-body text-center">
+                <img id="modalImage" src="" class="img-fluid rounded" alt="Full Image" />
+            </div>
+        </div>
+    </div>
+</div>
+
+<div> <input hidden type="text" id="op_date_m" name="op_date_m" value="@firstDayOfMonth.ToString("yyyy-MM-dd")"></div>
+<div> <input hidden type="text" id="cl_date_m" name="cl_date_m" value="@lastDayOfMonth.ToString("yyyy-MM-dd")"></div>
+<div> <input hidden type="text" id="op_date_pm" name="op_date_pm" value="@firstDayOfPrviousMonth.ToString("yyyy-MM-dd")"></div>
+<div> <input hidden type="text" id="cl_date_pm" name="cl_date_pm" value="@lastDayOfPrviousMonth.ToString("yyyy-MM-dd")"></div>
+
+<script>
+    document.addEventListener("click", function () {
+        var alertBox = document.getElementById("successMsg");
+        if (alertBox) {
+            var bsAlert = new bootstrap.Alert(alertBox);
+            bsAlert.close();
+        }
+    });
+
+    setTimeout(function () {
+        var alertBox = document.getElementById("successMsg");
+        if (alertBox) {
+            var bsAlert = new bootstrap.Alert(alertBox);
+            bsAlert.close();
+        }
+    }, 3000);
+</script>
+
+<script>
+    $(document).on("click", "#deleteBtn", function () {
+        let selected = document.querySelector('input[name="Ref"]:checked');
+        if (!selected) {
+            alert("Please select a record before deleting.");
+            return;
+        }
+
+        var parts = selected.value.split("|");
+        var ref = parts[0];
+        var vSL = document.getElementById("myVrSL").value;
+
+        if (confirm("Are you sure you want to delete this record?")) {
+            $.ajax({
+                url: '?handler=DeleteTourExpVoucher',
+                type: 'POST',
+                headers: {
+                    "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').val()
+                },
+                data: { Ref: ref, my_VrSL: vSL },
+                success: function (response) {
+                    location.reload();
+                },
+                error: function () {
+                    alert("Error while deleting record.");
+                }
+            });
+        }
+    });
+</script>
+
+<script>
+
+    function editProduct() {
+        
+        var selected = document.querySelector('input[name="Ref"]:checked');
+        if (!selected) {
+            alert("Please select a reference first.");
+            return;
+        }
+
+        var parts = selected.value.split("|");
+        var ref = parts[0];
+        var vrSL = $("#myVrSL").val();
+ 
+
+        $.ajax({
+            url: '/Sales/FindTourExpensesType',
+            type: 'GET',
+            data: { reference: ref, mySL: vrSL },
+            success: function (response) {
+                $("#expType").val(response);
+                var myExpType = response;
+                var encodedRef = encodeURIComponent(ref);
+                var encodedVrSL = encodeURIComponent(vrSL);
+                var encodedExpType = encodeURIComponent(myExpType);
+
+                if (confirm("Are you sure you want to edit this record?")) {
+                    window.location.href = '/Home/TourExpenses?Ref=' + encodedRef + '&vrSL=' + encodedVrSL + '&expType=' + encodedExpType;
+                }
+            },
+            error: function (xhr, status, error) {
+                alert("Error while getting expense type: " + error);
+            }
+        });
+
+
+
+    }
+
+</script>
+
+<script>
+    function SendForApprove() {
+       
+        var selected = document.querySelector('input[name="Ref"]:checked');
+        if (!selected) {
+            alert("Please select a reference first.");
+            return;
+        }
+
+        if (confirm("Are you sure you want to send this for approval?")) {
+            var parts = selected.value.split("|");
+            var ref = parts[0];
+            var amount = parseFloat(parts[1]);
+            var status = parts[2];
+
+            document.getElementById("refModal").value = ref;
+            document.getElementById("totalIDExp").value = amount;
+            document.getElementById("myStatus").value = status;
+
+            $.ajax({
+                url: '/Sales/FindTourIssueNumber',
+                type: 'GET',
+                data: { reference: ref },
+                success: function (response) {
+                    document.getElementById("issueNo").value = response;
+                },
+                error: function (xhr, status, error) {
+                    alert("Error while getting issue number: " + error);
+                }
+            });
+
+            var myModal = new bootstrap.Modal(document.getElementById('Modal_01'));
+            myModal.show();
+        }
+    }
+</script>
+
+<script>
+    $(document).ready(function () {
+         $('#btnUpdate').on('click', function () {
+             var total = parseFloat($('#totalIDExp').val().trim()) || 0;
+             if (total === 0) {
+                 alert("Expenses is zero; cannot update.");
+                 return;
+             }
+             $('#updateForm').submit();
+         });
+     });
+</script>
+
+<script>
+    document.getElementById('date_range').addEventListener('change', function () {
+        if (this.value == "Current Month") {
+            document.getElementById("myOpDate").value = document.getElementById("op_date_m").value;
+            document.getElementById("myClDate").value = document.getElementById("cl_date_m").value;
+        }
+        if (this.value == "Previous Month") {
+            document.getElementById("myOpDate").value = document.getElementById("op_date_pm").value;
+            document.getElementById("myClDate").value = document.getElementById("cl_date_pm").value;
+        }
+    });
+
+    function openPage() {
+        var selected = document.querySelector('input[name="Ref"]:checked');
+        if (!selected) {
+            alert("Please select a reference first.");
+            return;
+        }
+
+        var parts = selected.value.split("|");
+        var ref = parts[0];
+        var page = '/Sales/RepTourExpVoucher?Ref=' + ref;
+        var myWindow = window.open(page);
+        myWindow.focus();
+    }
+
+    function openPage2() {
+        var selected = document.querySelector('input[name="Ref"]:checked');
+        if (!selected) {
+            alert("Please select a reference first.");
+            return;
+        }
+
+        var parts = selected.value.split("|");
+        var ref = parts[0];
+        var page = '/Sales/RepTourExpBill?Ref=' + ref;
+        var myWindow = window.open(page);
+        myWindow.focus();
+    }
+</script>
+
+<script>
+    $(document).ready(function () {
+        $(".ref-radio").on("change", function () {
+            var refValue = $(this).val();
+            var parts = refValue.split("|");
+            var ref = parts[0];
+
+            $.ajax({
+                url: '?handler=TourVrSLFroEdit',
+                type: "GET",
+                data: { Ref: ref },
+                success: function (response) {
+                    $("#myVrSL").empty();
+                    $.each(response, function (i, item) {
+                        $("#myVrSL").append('<option value="' + item.vrSL + '">' + item.vrSL + '</option>');
+                    });
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error fetching data:", error);
+                }
+            });
+        });
+    });
+</script>
+
+<script>
+  
+
+    function submitDocuments()
+    {
+
+        var refModal = document.getElementById("refModal").value;
+        var issueNo = document.getElementById("issueNo").value;
+        var totalIDExp = parseFloat(document.getElementById("totalIDExp").value) || 0;
+        var status = document.getElementById("myStatus").value;
+        var remarks = document.getElementById("myNoteModal").value;
+      
+
+        // Update keys to match your C# model properties (case-sensitive or matching JSON naming policy)
+        const paraMeter = [{
+            Ref: refModal,         
+            IssNo: issueNo,     
+            Amount: totalIDExp, 
+            Status: status,
+            Remarks: remarks
+        }];
+
+        console.log("Parameter to be sent:", paraMeter);
+
+        // Get the anti-forgery token value from the hidden input field
+        var antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
+
+        $.ajax({
+            url: window.location.pathname + '?handler=SaveDataToTourApprovalStagesPending',
+            type: 'POST',
+            contentType: 'application/json; charset=utf-8', // Required for [FromBody] in C#
+            headers: {
+                "RequestVerificationToken": antiForgeryToken
+            },
+            data: JSON.stringify(paraMeter), 
+            success: function (response) {
+                // Check the success flag returned from your C# JsonResult
+                if (response.success) {
+                    alert(response.message);
+                    // 🔄 Refresh
+                    location.reload();
+                } else {
+                    alert(response.message);
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error("Error " + error);
+                alert("An error occurred: " + (xhr.responseText || error));
+            }
+        });
+
+
+    }
+
+    // If want to use tradition MVC parttern then the below function format will work, changes is only parameter passing area 
+
+    // function submitDocuments() {
+
+    //     var refModal = document.getElementById("refModal").value;
+    //     var issueNo = document.getElementById("issueNo").value;
+    //     var totalIDExp = parseFloat(document.getElementById("totalIDExp").value) || 0;
+    //     var remarks = document.getElementById("myNoteModal").value;
+
+    //     if (totalIDExp === 0) {
+    //         alert("Expenses is zero; cannot update.");
+    //         return;
+    //     }
+
+    //     var antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
+
+    //     $.ajax({
+    //         url: window.location.pathname + '?handler=SaveDataToTourApprovalStagesPending',
+    //         type: 'POST',
+    //         headers: {
+    //             "RequestVerificationToken": antiForgeryToken
+    //         },
+    //         data: {
+    //             refModal: refModal,
+    //             issueNo: issueNo,
+    //             totalIDExp: totalIDExp,
+    //             myNoteModal: remarks
+    //         },
+    //         success: function (response) {
+    //             // Check the success flag returned from your C# JsonResult
+    //             if (response.success) {
+    //                 alert(response.message);
+    //                 location.reload();       
+    //             } else {
+    //                 alert(response.message); 
+    //             }
+    //         },
+    //         error: function (xhr, status, error) {
+    //             console.error("Error " + error);
+    //             alert("An error occurred: " + (xhr.responseText || error));
+    //         }
+    //     });
+    // }
+
+
+
+    function openPage3() {
+
+        // Get the selected radio button value
+        var selected = document.querySelector('input[name="Ref"]:checked');
+        if (!selected) {
+            alert("Please select a reference first.");
+            return;
+        }
+
+        var parts = selected.value.split("|");
+        var ref = parts[0];
+        var amount = parts[1];
+        var issNo = parts[2];
+        var stage = parts[3];
+        var submitID = parseInt(parts[4]);
+
+
+        // Correctly concatenate all query parameters using '&' and encode values
+        var page = '/Home/RepTourVoucher?Ref=' + encodeURIComponent(ref) +
+                   '&amount=' + encodeURIComponent(amount) +
+                   '&issNo=' + encodeURIComponent(issNo) +
+                   '&stage=' + encodeURIComponent(stage) +
+                   '&submitID=' + encodeURIComponent(submitID);
+
+        var myWindow = window.open(page);
+
+        // Safety check for popup blockers
+        if (myWindow) {
+            myWindow.focus();
+        }
+    }
+
+
+
+</script>
