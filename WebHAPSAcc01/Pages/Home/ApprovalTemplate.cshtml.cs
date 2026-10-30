@@ -47,6 +47,7 @@ namespace WebSacollex.Pages.Home
             // 2. Directly assign database results to the class property
             UserList = GetUsersFromDatabase();
 
+
             return Page();
         }
 
@@ -492,7 +493,7 @@ namespace WebSacollex.Pages.Home
         }
 
 
-
+        public List<DocumentStage01> dataStage01 { get; set; } = new();
         public class DocumentStage01
         {
             public string DocumentType { get; set; }
@@ -760,6 +761,7 @@ namespace WebSacollex.Pages.Home
             public string Stage03 { get; set; }
             public string Stage04 { get; set; }
             public string Stage05 { get; set; }
+            public decimal Allowance { get; set; }
             public decimal DA { get; set; }
         }
 
@@ -779,14 +781,14 @@ namespace WebSacollex.Pages.Home
                                     BEGIN
                                         -- Update the existing row with the new values
                                         UPDATE comDocumentTemplate
-                                        SET DocumentType=@DocumentType, UserID=@UserID, Stage01=@Stage01, Stage02=@Stage02, Stage03=@Stage03, Stage04=@Stage04, Stage05=@Stage05, DA=@DA
+                                        SET DocumentType=@DocumentType, UserID=@UserID, Stage01=@Stage01, Stage02=@Stage02, Stage03=@Stage03, Stage04=@Stage04, Stage05=@Stage05, DA=@DA, Allowance=@Allowance
                                         WHERE UserID = @OriginalUserID AND DocumentType = @OriginalDocumentType
                                     END
                                 ELSE
                                     BEGIN
                                         -- Otherwise, it's a completely new row or the unique key changed, so INSERT
-                                        INSERT INTO comDocumentTemplate (UserID, DocumentType, Stage01, Stage02, Stage03, Stage04, Stage05, DA)
-                                        VALUES (@UserID, @DocumentType, @Stage01, @Stage02, @Stage03, @Stage04, @Stage05, @DA)
+                                        INSERT INTO comDocumentTemplate (UserID, DocumentType, Stage01, Stage02, Stage03, Stage04, Stage05, DA, Allowance)
+                                        VALUES (@UserID, @DocumentType, @Stage01, @Stage02, @Stage03, @Stage04, @Stage05, @DA, @Allowance)
                                     END";
 
                 using (SqlCommand cmd = new SqlCommand(query, conn))
@@ -806,6 +808,7 @@ namespace WebSacollex.Pages.Home
                         cmd.Parameters.Add("@Stage03", SqlDbType.NVarChar).Value = (object)item.Stage03 ?? DBNull.Value;
                         cmd.Parameters.Add("@Stage04", SqlDbType.NVarChar).Value = (object)item.Stage04 ?? DBNull.Value;
                         cmd.Parameters.Add("@Stage05", SqlDbType.NVarChar).Value = (object)item.Stage05 ?? DBNull.Value;
+                        cmd.Parameters.Add("@Allowance", SqlDbType.Decimal).Value = item.Allowance;
                         cmd.Parameters.Add("@DA", SqlDbType.Decimal).Value = item.DA;
                         cmd.ExecuteNonQuery();
                     }
@@ -831,6 +834,7 @@ namespace WebSacollex.Pages.Home
             public string Stage03 { get; set; }
             public string Stage04 { get; set; }
             public string Stage05 { get; set; }
+            public decimal Allowance { get; set; } = 0;
             public decimal DA { get; set; } = 0;
         }
 
@@ -850,7 +854,8 @@ namespace WebSacollex.Pages.Home
                 await conn.OpenAsync();
 
                 string query = @"SELECT     TOP (100) PERCENT dbo.comDocumentTemplate.DocumentType, dbo.comDocumentTemplate.UserID, dbo.TBLCOM110070300.UserName, dbo.comDocumentTemplate.Stage01, 
-                                                  dbo.comDocumentTemplate.Stage02, dbo.comDocumentTemplate.Stage03, dbo.comDocumentTemplate.Stage04, dbo.comDocumentTemplate.Stage05, dbo.comDocumentTemplate.DA
+                                                  dbo.comDocumentTemplate.Stage02, dbo.comDocumentTemplate.Stage03, dbo.comDocumentTemplate.Stage04, dbo.comDocumentTemplate.Stage05, dbo.comDocumentTemplate.Allowance, 
+                                                  dbo.comDocumentTemplate.DA
                             FROM         dbo.comDocumentTemplate INNER JOIN
                                                   dbo.TBLCOM110070300 ON dbo.comDocumentTemplate.UserID = dbo.TBLCOM110070300.UserID
                             WHERE     (dbo.comDocumentTemplate.DocumentType = @DocumentType)
@@ -875,6 +880,7 @@ namespace WebSacollex.Pages.Home
                                 Stage03 = reader["Stage03"] != DBNull.Value ? reader["Stage03"].ToString() : string.Empty,
                                 Stage04 = reader["Stage04"] != DBNull.Value ? reader["Stage04"].ToString() : string.Empty,
                                 Stage05 = reader["Stage05"] != DBNull.Value ? reader["Stage05"].ToString() : string.Empty,
+                                Allowance = reader["Allowance"] != DBNull.Value ? Convert.ToDecimal(reader["Allowance"]) : 0,
                                 DA = reader["DA"] != DBNull.Value ? Convert.ToDecimal(reader["DA"]) : 0
                             });
                         }

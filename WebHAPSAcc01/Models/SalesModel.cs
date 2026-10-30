@@ -194,6 +194,7 @@ namespace WebHAPSAcc01.Models
         public string? UserLevel { get; set; }
 
         public double Allowances { get; set; } = 0;
+        public double DA { get; set; } = 0;
     }
 
     public class TourExpensesLog

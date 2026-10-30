@@ -23,6 +23,30 @@
 	double TotalAmount = 0;
 
 
+	var currentOpDate = Context.Request.Query["myOpDate"].ToString();
+	var currentClDate = Context.Request.Query["myClDate"].ToString();
+
+	// Default to current date if parsing fails or values are empty
+	DateTime myOpDate = DateTime.Now;
+	if (!string.IsNullOrEmpty(currentOpDate))
+	{
+		// Try parsing the query string into a DateTime safely
+		if (DateTime.TryParse(currentOpDate, out DateTime parsedOpDate))
+		{
+			myOpDate = parsedOpDate;
+		}
+	}
+
+	DateTime myClDate = DateTime.Now;
+	if (!string.IsNullOrEmpty(currentClDate))
+	{
+		// Fixed: properly assign to myClDate (instead of myOpDate)
+		if (DateTime.TryParse(currentClDate, out DateTime parsedClDate))
+		{
+			myClDate = parsedClDate;
+		}
+	}
+
 }
 
 <div class="card">
@@ -60,12 +84,14 @@
 							</td>
 
 							<td>Form: </td>
-							<td><input type="date" value="@DateTime.Now.ToString("yyyy-MM-dd")" class="form-control form-control-sm" name="myOpDate" id="myOpDate" required></td>
+							<td><input type="date" value="@myOpDate.ToString("yyyy-MM-dd")" class="form-control form-control-sm" name="myOpDate" id="myOpDate" required></td>
 
 							<td>To: </td>
-							<td><input type="date" value="@DateTime.Now.ToString("yyyy-MM-dd")" class="form-control form-control-sm" name="myClDate" id="myClDate" required></td>
+							<td><input type="date" value="@myClDate.ToString("yyyy-MM-dd")" class="form-control form-control-sm" name="myClDate" id="myClDate" required></td>
 
-							<td><button class="btn btn-success btn-sm" type="submit" name="submit" id="submit"> Find</button></td>
+							<td hidden><input value="Close" class="form-control form-control-sm" name="Status" id="Status" required></td>
+
+							<td ><button class="btn btn-success btn-sm" type="submit" name="submit" id="submit"> Find</button></td>
 
 
 
@@ -154,7 +180,7 @@
 
 								<td><input type="radio" name="Ref" value="@item.Ref" /></td>
 								<td>@item.Ref</td>
-								<td>@item.TDate.ToString("dd-MM-yyyy")</td>
+								<td>@item.TDate.ToString("dd-MMM-yyyy")</td>
 								<td>@item.UserName</td>
 								<!-- Added a class 'item-amount' to read the values via JS easily -->
 								<td class="item-amount">@Convert.ToDecimal(@item.Amount).ToString("#,##0.00")</td>

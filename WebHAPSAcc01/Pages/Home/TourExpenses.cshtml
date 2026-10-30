@@ -184,23 +184,25 @@
     <!-- 3. ControlAccNewDlr (New Dealer Name) Div -->
     <div class="row mb-2" id="div-ControlAccNewDlr">
         <label class="form-label">New Dealer:</label>
-        <input autocomplete="off" maxlength="50" name="ControlAccNewDlr" id="ControlAccNewDlr" type="text" placeholder="Enter new dealer A/C ..." class="form-control form-control-sm">
+        <input autocomplete="off" maxlength="50" name="ControlAccNewDlr" id="ControlAccNewDlr" type="text" placeholder="Enter Prospective dealer A/C ..." class="form-control form-control-sm">
     </div>
 
     <!-- 4. addressNewDlr (New Dealer Address) Div -->
     <div class="row mb-2" id="div-addressNewDlr">
         <label class="form-label">New Dealer Address:</label>
-        <input autocomplete="off" maxlength="100" name="addressNewDlr" id="addressNewDlr" type="text" placeholder="Enter new dealer address ..." class="form-control form-control-sm">
+        <input autocomplete="off" maxlength="100" name="addressNewDlr" id="addressNewDlr" type="text" placeholder="Enter Prospective dealer address ..." class="form-control form-control-sm">
     </div>
 
     <div class="row mb-2">
         <label class="form-label">Expenses Type:</label>
         <select required name="expType" id="expType" class="form-select form-select-sm">
             <option value="" disabled selected hidden>--Select Expenses Type--</option>
-            <option value="Conveyance"> Conveyance</option>
-            <option value="Traveling"> Traveling </option>
             <option value="Fooding"> Fooding </option>
             <option value="Accommodation"> Accommodation </option>
+            <option value="Conveyance-Sales_Team"> Conveyance-Sales_Team</option>
+            <option value="Conveyance-Back_Office"> Conveyance-Back_Office</option>
+            <option value="Traveling-Sales_Team"> Traveling-Sales_Team </option>
+            <option value="Traveling-Back_Office"> Traveling-Back_Office </option>
             <option value="Allowances"> Allowances </option>
             <option value="Entertainment">Entertainment</option>
             <option value="Other Expenses"> Other Expenses </option>
@@ -222,15 +224,20 @@
         <select required name="modeTransport" id="modeTransport" class="form-select form-select-sm">
             <option value="CNG"> CNG </option>
             <option value="Rickshaw"> Rickshaw </option>
+            <option value="Leguna"> Leguna  </option>
+            <option value="Local Transport"> Local Transport </option>
             <option value="Uber/Pathao"> Uber/Pathao </option>
             <option value="Two-Wheeler"> Two-Wheeler</option>
             <option value="EV/ER"> EV/ER </option>
             <option value="Bus-AC"> Bus-AC </option>
             <option value="Bus-Non-AC"> Bus-Non-AC </option>
+            <option value="Metro Rail"> Metro Rail </option>
             <option value="Train"> Train </option>
             <option value="Car-Own"> Car-Own </option>
             <option value="Car-Rented"> Car-Rented </option>
-            <option value="Launch/steamer"> Launch/Steamer </option>
+            <option value="Toll"> Toll </option>
+            <option value="Parking"> Parking </option>
+            <option value="Powerboat/Launch/steamer"> Powerboat/Launch/Steamer </option>
             <option value="Air"> Air </option>
         </select>
     </div>
@@ -255,7 +262,7 @@
     </div>
    
     <div class="col-12 mb-3">
-        <input maxlength="200" placeholder="Enter notes..." id="myNote02" name="myNote02" type="text" class="form-control form-control-sm" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Narrations : "")">
+        <input maxlength="300" placeholder="Enter notes..." id="myNote02" name="myNote02" type="text" class="form-control form-control-sm" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Narrations : "")">
     </div>
 
     <button type="button"  class="btn btn-primary" onclick="return StoreTourTravel2DB();">Submit</button>
@@ -293,7 +300,7 @@
     </div>
 
     <div class="col-12 mb-3">
-        <input placeholder="Enter notes..." id="myNote03" name="myNote03" type="text" class="form-control form-control-sm" maxlength="200" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Narrations : "")">
+        <input placeholder="Enter notes..." id="myNote03" name="myNote03" type="text" class="form-control form-control-sm" maxlength="300" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Narrations : "")">
     </div>
 
     <button type="button" class="btn btn-primary" onclick="return StoreTourFooding2DB();">Submit</button>
@@ -340,7 +347,7 @@
     </div>
 
     <div class="col-12 mb-3">
-        <input placeholder="Enter notes..." id="myNote04" name="myNote04" type="text" class="form-control form-control-sm" maxlength="200" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Narrations : "")">
+        <input placeholder="Enter notes..." id="myNote04" name="myNote04" type="text" class="form-control form-control-sm" maxlength="300" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Narrations : "")">
     </div>
 
     <button type="button" class="btn btn-primary" onclick="return StoreTourAccomodation2DB();">Submit</button>
@@ -355,8 +362,9 @@
 
     <div class="col-12">
         <label class="form-label">Allowance Type:</label>
-        <select required name="allType" id="allType" class="form-select form-select-sm">
-            <option value="Daily Allowance">Daily Allowance</option>
+        <select required name="allType" id="allType" class="form-select form-select-sm" onchange="updateRates()">
+            <option value="Allowance">Allowance</option>
+            <option value="DA">DA</option>
         </select>
     </div>
 
@@ -379,13 +387,7 @@
     <div class="col-12 mb-2">
         <label class="form-label">Rate:</label>
         <select required name="allRate" id="allRate" class="form-select form-select-sm">
-            @if (Model.dailyAllowance != null)
-            {
-                foreach (var item in Model.dailyAllowance)
-                {
-                    <option value="@item.Allowances">@item.Allowances</option>
-                }
-            }
+            <!-- Options will be populated by JavaScript -->
         </select>
     </div>
 
@@ -395,7 +397,7 @@
     </div>
 
     <div class="col-12 mb-3">
-        <input placeholder="Enter notes..." id="myNote05" name="myNote05" type="text" class="form-control form-control-sm" maxlength="200" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Narrations : "")">
+        <input placeholder="Enter notes..." id="myNote05" name="myNote05" type="text" class="form-control form-control-sm" maxlength="300" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Narrations : "")">
     </div>
 
     <button type="button" class="btn btn-primary" onclick="return StoreTourAllowance2DB();">Submit</button>
@@ -413,6 +415,7 @@
         <select required name="OtherExpType" id="OtherExpType" class="form-select form-select-sm">
             <option value="Guest Expenses">Related with Guest</option>
             <option value="Others Expenses">Related with Others</option>
+            <option value="Contingent Office Expenses"> Contingent Office Expenses </option>
         </select>
     </div>
 
@@ -426,7 +429,7 @@
     </div>
 
     <div class="col-12 mb-3">
-        <input placeholder="Enter notes..." id="myNote06" name="myNote06" type="text" class="form-control form-control-sm" maxlength="200" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Narrations : "")">
+        <input placeholder="Enter notes..." id="myNote06" name="myNote06" type="text" class="form-control form-control-sm" maxlength="300" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Narrations : "")">
     </div>
 
     <button type="button" class="btn btn-primary" onclick="return StoreTourOtherExp2DB();">Submit</button>
@@ -443,15 +446,21 @@
         <label class="form-label">Mode of transport:</label>
         <select required name="modeTransportConv" id="modeTransportConv" class="form-select form-select-sm">
             <option value="Rickshaw"> Rickshaw </option>
+            <option value="Leguna"> Leguna  </option>
             <option value="CNG"> CNG </option>
+            <option value="Local Transport"> Local Transport </option>
             <option value="Uber/Pathao"> Uber/Pathao </option>
             <option value="Two-Wheeler"> Two-Wheeler</option>
             <option value="EV/ER"> EV/ER </option>
             <option value="Bus-AC"> Bus-AC </option>
             <option value="Bus-Non-AC"> Bus-Non-AC </option>
+            <option value="Metro Rail"> Metro Rail </option>
             <option value="Train"> Train </option>
             <option value="Car-Own"> Car-Own </option>
             <option value="Car-Rented"> Car-Rented </option>
+            <option value="Toll"> Toll </option>
+            <option value="Parking"> Parking </option>
+            <option value="Powerboat/Launch/steamer"> Powerboat/Launch/Steamer </option>
         </select>
     </div>
 
@@ -475,7 +484,7 @@
     </div>
 
     <div class="col-12 mb-3">
-        <input maxlength="200" placeholder="Enter notes..." id="myNote07" name="myNote07" type="text" class="form-control form-control-sm" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Narrations : "")">
+        <input maxlength="300" placeholder="Enter notes..." id="myNote07" name="myNote07" type="text" class="form-control form-control-sm" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Narrations : "")">
     </div>
 
     <button type="button" class="btn btn-primary" onclick="return StoreTourConveyance2DB();">Submit</button>
@@ -505,7 +514,7 @@
     </div>
 
     <div class="col-12 mb-3">
-        <input placeholder="Enter notes..." id="myNote08" name="myNote08" type="text" class="form-control form-control-sm" maxlength="200" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Narrations : "")">
+        <input placeholder="Enter notes..." id="myNote08" name="myNote08" type="text" class="form-control form-control-sm" maxlength="300" value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Narrations : "")">
     </div>
 
     <button type="button" class="btn btn-primary" onclick="return StoreTourEntertainmentExp2DB();">Submit</button>
@@ -619,9 +628,9 @@
         formData.append('editRef', document.getElementById('editRef').value || '');
         formData.append('trnDate', document.getElementById('trnDate02').value || '');
         formData.append('my_VrSL', document.getElementById('editVrSL').value || 0);
-
+        
         formData.append('tourExpTravel[0].TourPerson', '@ViewBag.User');
-        formData.append('tourExpTravel[0].ExpType', "Traveling");
+        formData.append('tourExpTravel[0].ExpType', document.getElementById("expType").value); // getting Traveling info
         formData.append('tourExpTravel[0].VrSL', 0);
         formData.append('tourExpTravel[0].TDate', document.getElementById("trnDate02").value);
         formData.append('tourExpTravel[0].Ref', document.getElementById("vchRef").value);
@@ -1191,7 +1200,7 @@
         formData.append('my_VrSL', document.getElementById('editVrSL').value || 0);
 
         formData.append('tourExpTravel[0].TourPerson', '@ViewBag.User');
-        formData.append('tourExpTravel[0].ExpType', "Conveyance");
+        formData.append('tourExpTravel[0].ExpType', document.getElementById("expType").value); // getting Conveyance value
         formData.append('tourExpTravel[0].VrSL', 0);
         formData.append('tourExpTravel[0].TDate', document.getElementById("trnDate07").value);
         formData.append('tourExpTravel[0].Ref', document.getElementById("vchRef").value);
@@ -1448,11 +1457,13 @@
             selector.addEventListener('change', function () {
                 hideAll();
                 if (this.value === 'Accommodation') Accommodation.style.display = 'block';
-                else if (this.value === 'Traveling') Traveling.style.display = 'block';
+                else if (this.value === 'Traveling-Sales_Team') Traveling.style.display = 'block';
+                else if (this.value === 'Traveling-Back_Office') Traveling.style.display = 'block';
                 else if (this.value === 'Fooding') fooding.style.display = 'block';
                 else if (this.value === 'Allowances') allowance.style.display = 'block';
                 else if (this.value === 'Other Expenses') otherExp.style.display = 'block';
-                else if (this.value === 'Conveyance') conveyance.style.display = 'block';
+                else if (this.value === 'Conveyance-Sales_Team') conveyance.style.display = 'block';
+                else if (this.value === 'Conveyance-Back_Office') conveyance.style.display = 'block';
                 else if (this.value === 'Entertainment') entertainment.style.display = 'block';
             });
         }
@@ -1488,12 +1499,14 @@
 
             if (myExpType && document.getElementById("expType")) {
                 document.getElementById("expType").value = myExpType;
-                if (myExpType === "Traveling" && traveling) traveling.style.display = "block";
+                if (myExpType === "Traveling-Sales_Team" && traveling-Sales_Team) traveling.style.display = "block";
+                if (myExpType === "Traveling-Back_Office" && traveling-Back_Office) traveling.style.display = "block";
                 if (myExpType === "Fooding" && fooding) fooding.style.display = "block";
                 if (myExpType === "Accommodation" && accommodation) accommodation.style.display = "block";
                 if (myExpType === "Allowances" && allowance) allowance.style.display = "block";
                 if (myExpType === "Other Expenses" && otherExp) otherExp.style.display = "block";
-                if (myExpType === "Conveyance" && conveyance) conveyance.style.display = "block";
+                if (myExpType === "Conveyance-Sales_Team" && conveyance-Sales_Team) conveyance.style.display = "block";
+                if (myExpType === "Conveyance-Back_Office" && conveyance-Back_Office) conveyance.style.display = "block";
                 if (myExpType === "Entertainment" && entertainment) entertainment.style.display = "block";
             }
         });
@@ -1757,3 +1770,41 @@
 </script>
 
 
+<script>
+    
+    const allowanceData = @Html.Raw(Json.Serialize(Model.dailyAllowance));
+
+    //console.log(allowanceData);
+
+    function updateRates() {
+        const typeSelect = document.getElementById('allType');
+        const rateSelect = document.getElementById('allRate');
+        const selectedType = typeSelect.value;
+
+        // Clear existing options
+        rateSelect.innerHTML = '';
+
+        if (allowanceData) {
+            allowanceData.forEach(item => {
+                let optValue = '';
+                if (selectedType === 'Allowance' && item.allowances) {
+                    optValue = item.allowances;
+                } else if (selectedType === 'DA' && item.da) {
+                    optValue = item.da;
+                }
+
+                if (optValue) {
+                    let opt = document.createElement('option');
+                    opt.value = optValue;
+                    opt.textContent = optValue;
+                    rateSelect.appendChild(opt);
+                }
+            });
+        }
+    }
+
+    // Run once on page load to populate initial rates
+    document.addEventListener("DOMContentLoaded", updateRates);
+
+
+</script>

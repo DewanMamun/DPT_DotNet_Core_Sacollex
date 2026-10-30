@@ -70,16 +70,23 @@ namespace WebSacollex.Pages.Home
 
                 if (UserName == "Admin")
                 {
+                    //query = @"SELECT TourPerson, Ref, TDate, Amount, Status, VchMode
+                    //          FROM dbo.vwTourExpensesVoucher
+                    //          WHERE (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102))";
+
                     query = @"SELECT TourPerson, Ref, TDate, Amount, Status, VchMode
-                              FROM dbo.vwTourExpensesVoucher
-                              WHERE (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102))";
+                              FROM dbo.vwTourExpensesVoucher";
                 }
                 else
                 {
+                    //query = @"SELECT TourPerson, Ref, TDate, Amount, Status, VchMode
+                    //          FROM dbo.vwTourExpensesVoucher
+                    //          WHERE (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) 
+                    //            AND (TourPerson = @UserName)";
+
                     query = @"SELECT TourPerson, Ref, TDate, Amount, Status, VchMode
                               FROM dbo.vwTourExpensesVoucher
-                              WHERE (TDate BETWEEN CONVERT(DATETIME, @OpDate, 102) AND CONVERT(DATETIME, @ClDate, 102)) 
-                                AND (TourPerson = @UserName)";
+                              WHERE (TourPerson = @UserName)";
                 }
 
                 using (SqlCommand cmd = new SqlCommand(query, con))

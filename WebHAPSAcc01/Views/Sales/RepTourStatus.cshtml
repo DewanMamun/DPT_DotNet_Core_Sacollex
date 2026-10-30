@@ -105,12 +105,13 @@
                 <tr>
                     <th style="width: 8%">IssNo</th>
                     <th style="width: 15%">Ref</th>
+                    <th style="width: 10%">Created At</th>
                     <th style="width: 15%">Authority</th>
                     <th style="width: 15%">Stages</th>
                     <th style="width: 10%">Amount</th>
                     <th style="width: 10%">Answer</th>
-                    <th style="width: 27%">Note</th>
-                
+                    <th style="width: 17%">Note</th>
+                    
                 
                 </tr>
             </thead>
@@ -124,11 +125,13 @@
                     <tr>
                         <td>@item.IssNo</td>
                         <td>@item.Ref</td>
+                        <td>@item.CreatedAt</td>
                         <td>@item.UserName</td>
                         <td>@item.Stages</td>
                         <td style="text-align:justify"> @Convert.ToDecimal(@item.Amount).ToString("#,##0.00")</td>
                         <td>@item.Answer</td>
                         <td>@item.Remarks</td>
+                       
                        
                      
                     </tr>

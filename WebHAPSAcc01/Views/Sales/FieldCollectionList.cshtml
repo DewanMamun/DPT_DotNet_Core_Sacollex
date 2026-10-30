@@ -24,7 +24,29 @@
 	double TotalAmount = 0;
 
 	
+	var currentOpDate = Context.Request.Query["myOpDate"].ToString();
+	var currentClDate = Context.Request.Query["myClDate"].ToString();
 
+	// Default to current date if parsing fails or values are empty
+	DateTime myOpDate = DateTime.Now;
+	if (!string.IsNullOrEmpty(currentOpDate))
+	{
+		// Try parsing the query string into a DateTime safely
+		if (DateTime.TryParse(currentOpDate, out DateTime parsedOpDate))
+		{
+			myOpDate = parsedOpDate;
+		}
+	}
+
+	DateTime myClDate = DateTime.Now;
+	if (!string.IsNullOrEmpty(currentClDate))
+	{
+		// Fixed: properly assign to myClDate (instead of myOpDate)
+		if (DateTime.TryParse(currentClDate, out DateTime parsedClDate))
+		{
+			myClDate = parsedClDate;
+		}
+	}
 
 }
 
@@ -63,10 +85,10 @@
 							</td>
 
 							<td>Form: </td>
-							<td><input type="date" value="@DateTime.Now.ToString("yyyy-MM-dd")" class="form-control form-control-sm" name="myOpDate" id="myOpDate" required></td>
+							<td><input type="date" value="@myOpDate.ToString("yyyy-MM-dd")" class="form-control form-control-sm" name="myOpDate" id="myOpDate" required></td>
 
 							<td>To: </td>
-							<td><input type="date" value="@DateTime.Now.ToString("yyyy-MM-dd")" class="form-control form-control-sm" name="myClDate" id="myClDate" required></td>
+							<td><input type="date" value="@myClDate.ToString("yyyy-MM-dd")" class="form-control form-control-sm" name="myClDate" id="myClDate" required></td>
 
 							<td><button class="btn btn-success btn-sm" type="submit" name="submit" id="submit"> Find</button></td>
 

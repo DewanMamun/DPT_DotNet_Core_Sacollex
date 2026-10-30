@@ -62,8 +62,8 @@
 			{
 				<tr>
 
-					<td>@item.Ref</td>
-					<td>@item.TDate.ToString("dd-MM-yyyy")</td>
+					<td><a href="javascript:void(0);" onclick="openPage('@item.Ref')">@item.Ref</a></td>
+					<td>@item.TDate.ToString("dd-MMM-yyyy")</td>
 					<td>@item.UserName</td>
 					<td>@Convert.ToInt64(@item.Amount).ToString("#,###.00##")</td>
 					<td>@item.Answer</td>
@@ -97,3 +97,16 @@
 
 
 </div>
+
+<script>
+
+
+    function openPage(ref) {
+		// The function now receives the 'ref' directly from the clicked link
+		var page = '/Sales/RepTourStatus?Ref=' + ref;
+		var myWindow = window.open(page);
+		myWindow.focus();
+	}
+
+
+</script>

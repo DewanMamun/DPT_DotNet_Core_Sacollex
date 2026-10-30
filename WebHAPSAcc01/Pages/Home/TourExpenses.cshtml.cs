@@ -148,7 +148,7 @@ namespace WebSacollex.Pages.Home
 
             using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
             {
-                string query = @"SELECT     dbo.TBLCOM110070300.UserName, dbo.comDocumentTemplate.DA AS Allowances
+                string query = @"SELECT     dbo.TBLCOM110070300.UserName, dbo.comDocumentTemplate.DA, dbo.comDocumentTemplate.Allowance
                                 FROM         dbo.comDocumentTemplate INNER JOIN
                                                       dbo.TBLCOM110070300 ON dbo.comDocumentTemplate.UserID = dbo.TBLCOM110070300.UserID
                                 WHERE     (dbo.TBLCOM110070300.UserName = @UserName)";
@@ -167,7 +167,8 @@ namespace WebSacollex.Pages.Home
                             var myDetails = new TourAllowance
                             {
                                 UserLevel = rdr["UserName"].ToString(),
-                                Allowances = Convert.ToInt64(rdr["Allowances"])
+                                Allowances = Convert.ToInt64(rdr["Allowance"]),
+                                DA = Convert.ToInt64(rdr["DA"])
 
                             };
 

@@ -4422,7 +4422,7 @@ namespace WebHAPSAcc01.Controllers
 
             using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
             {
-                string query = @"SELECT     dbo.TBLCOM110070300.UserName, dbo.comDocumentTemplate.DA AS Allowances
+                string query = @"SELECT     dbo.TBLCOM110070300.UserName, dbo.comDocumentTemplate.DA, dbo.comDocumentTemplate.Allowance
                                 FROM         dbo.comDocumentTemplate INNER JOIN
                                                       dbo.TBLCOM110070300 ON dbo.comDocumentTemplate.UserID = dbo.TBLCOM110070300.UserID
                                 WHERE     (dbo.TBLCOM110070300.UserName = @UserName)";
@@ -4441,8 +4441,8 @@ namespace WebHAPSAcc01.Controllers
                             var myDetails = new TourAllowance
                             {
                                 UserLevel = rdr["UserName"].ToString(),
-                                Allowances = Convert.ToInt64(rdr["Allowances"])
-
+                                Allowances = Convert.ToInt64(rdr["Allowance"]),
+                                DA = Convert.ToInt64(rdr["DA"])
                             };
 
                             listOfVoucher.Add(myDetails);
@@ -7139,7 +7139,7 @@ namespace WebHAPSAcc01.Controllers
 
 
         [HttpGet("Sales/TourStatus")]
-        public IActionResult TourStatus(DateTime myOpDate, DateTime myClDate)
+        public IActionResult TourStatus(DateTime myOpDate, DateTime myClDate, string Status)
         {
             //**** This code is for session user name carry ****
             var username = HttpContext.Session.GetString("Username");
@@ -7150,7 +7150,11 @@ namespace WebHAPSAcc01.Controllers
 
             ViewBag.User = username;
 
-
+            if (Status == null) 
+            { 
+                Status = "Pending"; 
+            }
+         
 
 
             if (myOpDate.Date == DateTime.MinValue)
@@ -7166,7 +7170,7 @@ namespace WebHAPSAcc01.Controllers
             }
 
 
-            var myTour = GetTourStatusList(myOpDate, myClDate, username);
+            var myTour = GetTourStatusList(myOpDate, myClDate, username, Status);
 
 
             TourExpense myList = new TourExpense()
@@ -7181,19 +7185,36 @@ namespace WebHAPSAcc01.Controllers
         }
 
 
-
-
-        public List<TourExpense> GetTourStatusList(DateTime OpDate, DateTime ClDate, string UserName)
+     
+        public List<TourExpense> GetTourStatusList(DateTime OpDate, DateTime ClDate, string UserName, string Status)
         {
             List<TourExpense> ListOfVoucher = new List<TourExpense>();
 
 
-            if (UserName == "Admin")
+            using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
             {
-                using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+                con.Open();
+    
+                string query = null;
+
+                if (UserName == "Admin" && Status == "Pending")
                 {
-                    
-                    SqlCommand cmd = new SqlCommand(@"SELECT     TOP (100) PERCENT L.IssNo, L.Ref, U.UserName, L.Amount, L.Stages, L.Status, L.Answer, L.Remarks, L.CreatedAt
+               
+                    query = @"SELECT     TOP (100) PERCENT L.IssNo, L.Ref, U.UserName, L.Amount, L.Stages, L.Status, L.Answer, L.Remarks, L.CreatedAt
+                                                        FROM         dbo.comTourExpensesLog AS L INNER JOIN
+                                                                              dbo.TBLCOM110070300 AS U ON L.SubmitID = U.UserID INNER JOIN
+                                                                                  (SELECT     Ref, MAX(IssNo) AS MaxIssNo
+                                                                                    FROM          dbo.comTourExpensesLog
+                                                                                    GROUP BY Ref) AS MaxLog ON L.Ref = MaxLog.Ref AND L.IssNo = MaxLog.MaxIssNo
+                                                        WHERE     (L.Status = 'Pending')
+                                                        GROUP BY L.IssNo, L.Ref, U.UserName, L.Amount, L.Stages, L.Status, L.Answer, L.Remarks, L.CreatedAt
+                                                        ORDER BY CONVERT(VARCHAR(10), L.CreatedAt, 112), L.Ref, L.IssNo";
+                }
+                
+                if(UserName == "Admin" && Status != "Pending")
+                {
+         
+                    query = @"SELECT     TOP (100) PERCENT L.IssNo, L.Ref, U.UserName, L.Amount, L.Stages, L.Status, L.Answer, L.Remarks, L.CreatedAt
                                                     FROM         dbo.comTourExpensesLog AS L INNER JOIN
                                                                           dbo.TBLCOM110070300 AS U ON L.SubmitID = U.UserID INNER JOIN
                                                                               (SELECT     Ref, MAX(IssNo) AS MaxIssNo
@@ -7201,47 +7222,27 @@ namespace WebHAPSAcc01.Controllers
                                                                                 GROUP BY Ref) AS MaxLog ON L.Ref = MaxLog.Ref AND L.IssNo = MaxLog.MaxIssNo
                                                     WHERE     (L.CreatedAt >= CONVERT(DATETIME, @OpDate, 102)) AND (L.CreatedAt < DATEADD(DAY, 1, CONVERT(DATETIME, @ClDate, 102)))
                                                     GROUP BY L.IssNo, L.Ref, U.UserName, L.Amount, L.Stages, L.Status, L.Answer, L.Remarks, L.CreatedAt
-                                                    ORDER BY L.Ref, L.IssNo", con);
-
-                    con.Open();
-
-                    cmd.Parameters.AddWithValue("@OpDate", OpDate);
-                    cmd.Parameters.AddWithValue("@ClDate", ClDate);
-                    cmd.Parameters.AddWithValue("@UserName", UserName);
-
-                    cmd.CommandType = CommandType.Text;
-                    SqlDataReader rdr = cmd.ExecuteReader();
-
-                    while (rdr.Read())
-                    {
-
-                        TourExpense myDetails = new TourExpense();
-
-                        //MyAccHead.Id = Convert.ToInt32(rdr["Id"]);
-
-                        myDetails.Ref = rdr["Ref"].ToString();
-                        myDetails.TDate = Convert.ToDateTime(rdr["CreatedAt"]);
-                        myDetails.UserName = rdr["UserName"].ToString();
-                        myDetails.Stages = rdr["Stages"].ToString();
-                        myDetails.Amount = Convert.ToInt64(rdr["Amount"]);
-                        myDetails.Answer = rdr["Answer"].ToString();
-                        myDetails.Status = rdr["Status"].ToString();
-
-
-                        ListOfVoucher.Add(myDetails);
-                    }
-                    con.Close();
-
+                                                    ORDER BY CONVERT(VARCHAR(10), L.CreatedAt, 112), L.Ref, L.IssNo";
                 }
 
-            }
-            else
-            {
-                using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+                if (UserName != "Admin" && Status == "Pending")
                 {
-                   
+          
+                    query = @"SELECT     TOP (100) PERCENT L.IssNo, L.Ref, U.UserName, L.Amount, L.Stages, L.Status, L.Answer, L.Remarks, L.CreatedAt
+                                                        FROM         dbo.comTourExpensesLog AS L INNER JOIN
+                                                                              dbo.TBLCOM110070300 AS U ON L.SubmitID = U.UserID INNER JOIN
+                                                                                  (SELECT     Ref, MAX(IssNo) AS MaxIssNo
+                                                                                    FROM          dbo.comTourExpensesLog
+                                                                                    GROUP BY Ref) AS MaxLog ON L.Ref = MaxLog.Ref AND L.IssNo = MaxLog.MaxIssNo
+                                                        WHERE     (L.Status = 'Pending') AND (U.UserName = @UserName)
+                                                        GROUP BY L.IssNo, L.Ref, U.UserName, L.Amount, L.Stages, L.Status, L.Answer, L.Remarks, L.CreatedAt
+                                                        ORDER BY CONVERT(VARCHAR(10), L.CreatedAt, 112), L.Ref, L.IssNo";
+                }
 
-                    SqlCommand cmd = new SqlCommand(@"SELECT     TOP (100) PERCENT L.IssNo, L.Ref, U.UserName, L.Amount, L.Stages, L.Status, L.Answer, L.Remarks, L.CreatedAt
+                if (UserName != "Admin" && Status != "Pending")
+                {
+
+                    query = @"SELECT     TOP (100) PERCENT L.IssNo, L.Ref, U.UserName, L.Amount, L.Stages, L.Status, L.Answer, L.Remarks, L.CreatedAt
                                                     FROM         dbo.comTourExpensesLog AS L INNER JOIN
                                                                           dbo.TBLCOM110070300 AS U ON L.SubmitID = U.UserID INNER JOIN
                                                                               (SELECT     Ref, MAX(IssNo) AS MaxIssNo
@@ -7249,51 +7250,40 @@ namespace WebHAPSAcc01.Controllers
                                                                                 GROUP BY Ref) AS MaxLog ON L.Ref = MaxLog.Ref AND L.IssNo = MaxLog.MaxIssNo
                                                     WHERE     (L.CreatedAt >= CONVERT(DATETIME, @OpDate, 102)) AND (L.CreatedAt < DATEADD(DAY, 1, CONVERT(DATETIME, @ClDate, 102))) AND (U.UserName = @UserName)
                                                     GROUP BY L.IssNo, L.Ref, U.UserName, L.Amount, L.Stages, L.Status, L.Answer, L.Remarks, L.CreatedAt
-                                                    ORDER BY L.Ref, L.IssNo", con);
+                                                    ORDER BY CONVERT(VARCHAR(10), L.CreatedAt, 112), L.Ref, L.IssNo";
+                }
 
-
-
-                    con.Open();
-
+                // Create and execute the SqlCommand
+                using (SqlCommand cmd = new SqlCommand(query, con))
+                {
                     cmd.Parameters.AddWithValue("@OpDate", OpDate);
                     cmd.Parameters.AddWithValue("@ClDate", ClDate);
                     cmd.Parameters.AddWithValue("@UserName", UserName);
-
                     cmd.CommandType = CommandType.Text;
-                    SqlDataReader rdr = cmd.ExecuteReader();
 
-                    while (rdr.Read())
+                    using (SqlDataReader rdr = cmd.ExecuteReader())
                     {
+                        while (rdr.Read())
+                        {
+                            TourExpense myDetails = new TourExpense
+                            {
+                                Ref = rdr["Ref"].ToString(),
+                                TDate = Convert.ToDateTime(rdr["CreatedAt"]),
+                                UserName = rdr["UserName"].ToString(),
+                                Stages = rdr["Stages"].ToString(),
+                                Amount = Convert.ToInt64(rdr["Amount"]),
+                                Answer = rdr["Answer"].ToString(),
+                                Status = rdr["Status"].ToString()
+                            };
 
-                        TourExpense myDetails = new TourExpense();
-
-                        //MyAccHead.Id = Convert.ToInt32(rdr["Id"]);
-
-                        myDetails.Ref = rdr["Ref"].ToString();
-                        myDetails.TDate = Convert.ToDateTime(rdr["CreatedAt"]);
-                        myDetails.UserName = rdr["UserName"].ToString();
-                        myDetails.Stages = rdr["Stages"].ToString();
-                        myDetails.Amount = Convert.ToInt64(rdr["Amount"]);
-                        myDetails.Answer = rdr["Answer"].ToString();
-                        myDetails.Status = rdr["Status"].ToString();
-
-                        ListOfVoucher.Add(myDetails);
+                            ListOfVoucher.Add(myDetails);
+                        }
                     }
-                    con.Close();
-
                 }
-
             }
 
-
-
             return ListOfVoucher;
-
         }
-
-
-      
-
 
 
 

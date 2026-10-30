@@ -117,10 +117,11 @@ namespace WebSacollex.Pages.Home
 
                 if(username == "Admin")
                 {
-                    string query = @"SELECT     Ref, TDate, Status, Amount, MAX(IssNo) AS IssNo, Answer, Stage, SubmitID
-                                FROM         dbo.vwApprovalAuthority
-                                WHERE     (DocumentType = N'Tour Expenses') AND (Stage = @Stage) AND (Status = @Status)
-                                GROUP BY Ref, TDate, Status, Amount, Answer, Stage, SubmitID";
+                    string query = @"SELECT     Ref, MAX(TDate) AS TDate, Status, Amount, MAX(IssNo) AS IssNo, Answer, Stage, SubmitID
+                                    FROM         dbo.vwApprovalAuthority
+                                    WHERE     (DocumentType = N'Tour Expenses') AND (Stage = @Stage) AND (Status = @Status)
+                                    GROUP BY Ref, Status, Amount, Answer, Stage, SubmitID
+                                    ORDER BY TDate, Ref";
 
                     using (SqlCommand cmd = new SqlCommand(query, con))
                     {
@@ -154,13 +155,15 @@ namespace WebSacollex.Pages.Home
                         }
                     }
                 }
-                else { 
-                    
-                    string query = @"SELECT     Ref, TDate, Status, Amount, MAX(IssNo) AS IssNo, Answer, Stage, SubmitID
-                                FROM         dbo.vwApprovalAuthority
-                                WHERE     (DocumentType = N'Tour Expenses') AND (Stage = @Stage) AND (AppID = @AppID) AND (Status = @Status)
-                                GROUP BY Ref, TDate, Status, Amount, Answer, Stage, SubmitID";
-                    
+                else {
+
+                    string query = @"SELECT     Ref, MAX(TDate) AS TDate, Status, Amount, MAX(IssNo) AS IssNo, Answer, Stage, SubmitID
+                                    FROM         dbo.vwApprovalAuthority
+                                    WHERE     (DocumentType = N'Tour Expenses') AND (Stage = @Stage) AND (Status = @Status) AND (AppID = @AppID)
+                                    GROUP BY Ref, Status, Amount, Answer, Stage, SubmitID
+                                    ORDER BY TDate, Ref";
+
+                      
                     using (SqlCommand cmd = new SqlCommand(query, con))
                     {
                         cmd.Parameters.AddWithValue("@Stage", Stage);
