@@ -1,9 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Data.SqlClient;
+using static System.Net.Mime.MediaTypeNames;
+using System.Text.Json;
 using System;
 using System.ComponentModel.DataAnnotations;
 using System.Data;
+using System.Text.Json;
 using WebHAPSAcc01.Models;
 
 namespace WebSacollex.Pages.Home
@@ -178,7 +181,13 @@ namespace WebSacollex.Pages.Home
                 }
             }
 
+            //Print as JSON string (Very similar to JavaScript's console.log)
+            var jsonString = JsonSerializer.Serialize(listOfVoucher);
+            Console.WriteLine($"Allowances Data: {jsonString}");
+
             return listOfVoucher;
+
+            
         }
 
 

@@ -1,12 +1,18 @@
 ﻿@page
 @model WebSacollex.Pages.Home.RepTourVoucherModel
 
+
 @Html.AntiForgeryToken()
 
+
 @{
+
+
+
     Layout = null;
 
     decimal totalAmount = 0;
+
 
 
     var IssNo = Request.Query["issNo"].ToString();
@@ -14,6 +20,8 @@
     var Stage = Request.Query["stage"].ToString();
     var SubmitID = Request.Query["submitID"].ToString();
 
+  
+   
 
 
 }
@@ -171,7 +179,7 @@
 
                     totalAmount += Convert.ToDecimal(item.Amount);
 
-                    <!-- ✅ This is the correct way -->
+                   
                 }
 
 

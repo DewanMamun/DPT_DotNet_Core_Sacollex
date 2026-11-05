@@ -11,10 +11,10 @@
 
 <!-- Changed px-4 to px-0 so the page uses the full width of the screen -->
 <div class="container-fluid px-0">
-
+    <br />
     <!-- Added px-3 here so the title and dropdown line up nicely with the edge -->
     <div class="px-3 mb-3">
-        <h3>Approval Matrix</h3>
+        <h4>Approval Matrix</h4>
     </div>
 
     <!-- Top Area: Document Type Combobox -->
@@ -158,6 +158,7 @@
             </div>
 
             <!-- 3. Originator Tab Content -->
+            
             <div class="tab-pane fade p-0" id="Originator-content" role="tabpanel" aria-labelledby="Originator-tab">
                 <div class="d-flex justify-content-start align-items-center mb-3 gap-2">
                     <button type="button" class="btn btn-primary btn-sm" onclick="addOriginatorRow()">
@@ -180,7 +181,7 @@
                                 <th scope="col" style="width: 12%;">Stage04</th>
                                 <th scope="col" style="width: 12%;">Stage05</th>
                                 <th scope="col" style="width: 10%;">Allowance</th>
-                                <th scope="col" style="width: 10%;">DA</th>
+                                <th scope="col" style="width:10%;">DA</th>
                                 <th scope="col" class="text-center" style="width: 10%;">Action</th>
                             </tr>
                         </thead>
@@ -602,49 +603,188 @@
 
 
     // Append a new editable row to the Originator table
-     function addOriginatorRow() {
+    //  function addOriginatorRow() {
 
-        const tbody = document.querySelectorAll('#originatorTable tbody')[0];
+    //     const tbody = document.querySelectorAll('#originatorTable tbody')[0];
+
+    //     const newRowHTML = `
+    //         <tr>
+    //             <td>
+    //                 <select class="form-select orig-select" id="UserIdInputOrDropdown">
+    //                      ${getUserOptionsHTML()}
+    //                 </select>
+    //             </td>
+    //             <td>
+    //                 <select class="form-select orig-select documentStage01">
+    //                   ${selectHTML01}
+    //                 </select>
+    //             </td>
+    //             <td>
+    //                 <select class="form-select orig-select documentStage02">
+    //                 ${selectHTML02}
+    //                 </select>
+    //             </td>
+    //             <td>
+    //                 <select class="form-select orig-select documentStage03">
+    //                 ${selectHTML03}
+    //                 </select>
+    //             </td>
+    //             <td>
+    //                 <select class="form-select orig-select documentStage04">
+    //                 ${selectHTML04}
+    //                 </select>
+    //             </td>
+    //              <td>
+    //                 <select class="form-select orig-select documentStage05">
+    //                   ${selectHTML05}
+    //                 </select>
+    //             </td>
+    //              <td>
+    //                 <input type="text" class="form-control document-allowance" value="0" />
+    //             </td>
+    //              <td>
+    //                 <input type="text" class="form-control document-input" value="0" />
+    //             </td>
+
+    //             <td class="text-center">
+    //                 <div class="btn-group btn-group-sm" role="group">
+    //                     <button type="button" class="btn btn-success" onclick="toggleOriginatorEdit(this)">Save</button>
+    //                     <button type="button" class="btn btn-outline-danger" onclick="deleteOriginatorRow(this)">Delete</button>
+    //                 </div>
+    //             </td>
+    //         </tr>
+    //     `;
+
+    //     tbody.insertAdjacentHTML('beforeend', newRowHTML);
+
+
+
+    // }
+
+
+    // Toggle Save/Edit mode for a row
+    // function toggleOriginatorEdit(button) {
+        
+    //     const tbody = document.querySelector('#originatorTable tbody');
+    //     if (!tbody) return;
+
+    //     const row = button.closest('tr');
+
+    //     // Target inputs and selects accurately
+    //     const userSelect = row.querySelector('.orig-select');
+    //     const stageSelects = row.querySelectorAll('.documentStage01, .documentStage02, .documentStage03, .documentStage04, .documentStage05');
+    //     const allAllowanceAndSelects = row.querySelectorAll('.orig-select, .document-allowance');
+    //     const allInputsAndSelects = row.querySelectorAll('.orig-select, .document-input');
+
+    //     // Check if the row is currently in "Edit" mode (meaning fields are editable)
+    //     const isEditing = !userSelect.disabled;
+
+    //     if (isEditing) {
+    //         // --- WE ARE CLICKING "SAVE" ---
+
+    //         // 1. Check whether user is selected
+    //         if (!userSelect.value) {
+    //             alert("Please select a User Name before saving.");
+    //             return;
+    //         }
+
+    //         // 2. Check for duplicate UserID against OTHER rows in the table
+    //         const currentUserId = userSelect.value;
+    //         const rows = tbody.querySelectorAll('tr');
+
+    //         for (let i = 0; i < rows.length; i++) {
+    //             if (rows[i] === row) continue; // Skip current row
+
+    //             const otherSelect = rows[i].querySelector('.orig-select');
+    //             if (otherSelect && otherSelect.value === currentUserId) {
+    //                 alert("Duplicate UserID found! This user has already been added.");
+    //                 return;
+    //             }
+    //         }
+
+    //         // 3. Check whether at least one stage is selected
+    //         const isAnyStageSelected = Array.from(stageSelects).some(select => {
+    //             const val = select.value;
+    //             return val && val !== "None" && val !== "0" && val !== "";
+    //         });
+
+    //         if (!isAnyStageSelected) {
+    //             alert("Please select at least one stage before saving.");
+    //             return;
+    //         }
+
+    //         // 4. Save to Database function call
+    //         if (typeof SaveTemplateToDatabase === 'function') {
+    //             SaveTemplateToDatabase(button);
+    //         }
+
+    //         // Lock down all inputs and selects in this row
+    //         allAllowanceAndSelects.forEach(el => el.disabled = true);
+    //         allInputsAndSelects.forEach(el => el.disabled = true);
+
+    //         // Switch button appearance to "Edit"
+    //         button.textContent = 'Edit';
+    //         button.classList.remove('btn-success');
+    //         button.classList.add('btn-outline-primary');
+
+    //     } else {
+    //         // --- WE ARE CLICKING "EDIT" ---
+
+    //         // Unlock all inputs and selects in this row
+    //         allAllowanceAndSelects.forEach(el => el.disabled = false);
+    //         allInputsAndSelects.forEach(el => el.disabled = false);
+
+    //         // Switch button appearance to "Save"
+    //         button.textContent = 'Save';
+    //         button.classList.remove('btn-outline-primary');
+    //         button.classList.add('btn-success');
+    //     }
+    // }
+
+
+
+
+    // 1. Append a brand new row directly in Edit mode
+    function addOriginatorRow() {
+        const tbody = document.querySelector('#originatorTable tbody');
+        if (!tbody) return;
 
         const newRowHTML = `
             <tr>
                 <td>
+                    <span class="text-view d-none"></span>
                     <select class="form-select orig-select" id="UserIdInputOrDropdown">
                          ${getUserOptionsHTML()}
                     </select>
                 </td>
                 <td>
-                    <select class="form-select orig-select documentStage01">
-                      ${selectHTML01}
-                    </select>
+                    <span class="text-view d-none"></span>
+                    <select class="form-select orig-select documentStage01">${selectHTML01}</select>
                 </td>
                 <td>
-                    <select class="form-select orig-select documentStage02">
-                    ${selectHTML02}
-                    </select>
+                    <span class="text-view d-none"></span>
+                    <select class="form-select orig-select documentStage02">${selectHTML02}</select>
                 </td>
                 <td>
-                    <select class="form-select orig-select documentStage03">
-                    ${selectHTML03}
-                    </select>
+                    <span class="text-view d-none"></span>
+                    <select class="form-select orig-select documentStage03">${selectHTML03}</select>
                 </td>
                 <td>
-                    <select class="form-select orig-select documentStage04">
-                    ${selectHTML04}
-                    </select>
+                    <span class="text-view d-none"></span>
+                    <select class="form-select orig-select documentStage04">${selectHTML04}</select>
                 </td>
                  <td>
-                    <select class="form-select orig-select documentStage05">
-                      ${selectHTML05}
-                    </select>
+                    <span class="text-view d-none"></span>
+                    <select class="form-select orig-select documentStage05">${selectHTML05}</select>
                 </td>
                  <td>
-                    <input type="text" class="form-control document-allowance" value="0" />
+                    <span class="text-view d-none">0</span>
+                    <input type="number" class="form-control document-allowance" value="0" />
                 </td>
                  <td>
-                    <input type="text" class="form-control document-input" value="0" />
+                    <span class="text-view d-none">0</span>
+                    <input type="number" class="form-control document-input" value="0" />
                 </td>
-
                 <td class="text-center">
                     <div class="btn-group btn-group-sm" role="group">
                         <button type="button" class="btn btn-success" onclick="toggleOriginatorEdit(this)">Save</button>
@@ -656,52 +796,54 @@
 
         tbody.insertAdjacentHTML('beforeend', newRowHTML);
 
-
-
+        // --- NEW: Automatically focus the User Name dropdown in the newly added row ---
+        const lastRow = tbody.lastElementChild;
+        const firstInput = lastRow.querySelector('#UserIdInputOrDropdown');
+        if (firstInput) {
+            firstInput.focus();
+        }
     }
 
 
-    // Toggle Save/Edit mode for a row
+    // 2. Toggle Save/Edit mode for a row
     function toggleOriginatorEdit(button) {
-        
         const tbody = document.querySelector('#originatorTable tbody');
         if (!tbody) return;
 
         const row = button.closest('tr');
-
-        // Target inputs and selects accurately
         const userSelect = row.querySelector('.orig-select');
-        const stageSelects = row.querySelectorAll('.documentStage01, .documentStage02, .documentStage03, .documentStage04, .documentStage05');
-        const allAllowanceAndSelects = row.querySelectorAll('.orig-select, .document-allowance');
-        const allInputsAndSelects = row.querySelectorAll('.orig-select, .document-input');
 
-        // Check if the row is currently in "Edit" mode (meaning fields are editable)
-        const isEditing = !userSelect.disabled;
+        // Check if the row is currently in "Edit" mode
+        const isEditing = !userSelect.classList.contains('d-none');
 
         if (isEditing) {
             // --- WE ARE CLICKING "SAVE" ---
 
-            // 1. Check whether user is selected
             if (!userSelect.value) {
                 alert("Please select a User Name before saving.");
                 return;
             }
 
-            // 2. Check for duplicate UserID against OTHER rows in the table
+            // Check duplicate User ID against other rows
             const currentUserId = userSelect.value;
             const rows = tbody.querySelectorAll('tr');
 
             for (let i = 0; i < rows.length; i++) {
-                if (rows[i] === row) continue; // Skip current row
+                if (rows[i] === row) continue;
 
                 const otherSelect = rows[i].querySelector('.orig-select');
-                if (otherSelect && otherSelect.value === currentUserId) {
+                const otherVal = otherSelect.classList.contains('d-none') ?
+                    Array.from(otherSelect.options).find(opt => opt.text === rows[i].querySelector('#UserIdInputOrDropdown').previousElementSibling.textContent.trim())?.value :
+                    otherSelect.value;
+
+                if (otherVal === currentUserId) {
                     alert("Duplicate UserID found! This user has already been added.");
                     return;
                 }
             }
 
-            // 3. Check whether at least one stage is selected
+            // Check at least one stage is selected
+            const stageSelects = row.querySelectorAll('.documentStage01, .documentStage02, .documentStage03, .documentStage04, .documentStage05');
             const isAnyStageSelected = Array.from(stageSelects).some(select => {
                 const val = select.value;
                 return val && val !== "None" && val !== "0" && val !== "";
@@ -712,16 +854,13 @@
                 return;
             }
 
-            // 4. Save to Database function call
             if (typeof SaveTemplateToDatabase === 'function') {
                 SaveTemplateToDatabase(button);
             }
 
-            // Lock down all inputs and selects in this row
-            allAllowanceAndSelects.forEach(el => el.disabled = true);
-            allInputsAndSelects.forEach(el => el.disabled = true);
+            // Switch back to normal text view
+            setRowEditMode(row, false);
 
-            // Switch button appearance to "Edit"
             button.textContent = 'Edit';
             button.classList.remove('btn-success');
             button.classList.add('btn-outline-primary');
@@ -729,16 +868,107 @@
         } else {
             // --- WE ARE CLICKING "EDIT" ---
 
-            // Unlock all inputs and selects in this row
-            allAllowanceAndSelects.forEach(el => el.disabled = false);
-            allInputsAndSelects.forEach(el => el.disabled = false);
+            // Sync old text back to dropdowns/inputs before revealing them
+            syncSpansToInputs(row);
 
-            // Switch button appearance to "Save"
+            // Switch to editable inputs/dropdowns
+            setRowEditMode(row, true);
+
             button.textContent = 'Save';
             button.classList.remove('btn-outline-primary');
             button.classList.add('btn-success');
         }
     }
+
+
+    // 3. Helper: Switch visual row mode between text and inputs
+    function setRowEditMode(row, enableEdit) {
+        const selects = row.querySelectorAll('select.form-select');
+        const inputs = row.querySelectorAll('input.form-control');
+        const spans = row.querySelectorAll('span.text-view');
+
+        if (enableEdit) {
+            // Show selects and inputs, hide text spans
+            selects.forEach(el => {
+                el.classList.remove('d-none');
+                el.disabled = false; // Ensure dropdowns are enabled
+            });
+            inputs.forEach(el => {
+                el.classList.remove('d-none');
+                el.disabled = false; // Explicitly enable Allowance and DA inputs
+            });
+            spans.forEach(el => el.classList.add('d-none'));
+        } else {
+            // Update spans with currently selected values
+            const userSelect = row.querySelector('#UserIdInputOrDropdown');
+            const userSpan = userSelect.previousElementSibling;
+            userSpan.textContent = userSelect.options[userSelect.selectedIndex]?.text || '';
+            userSelect.classList.add('d-none');
+            userSelect.disabled = true;
+            userSpan.classList.remove('d-none');
+
+            const stageSelects = row.querySelectorAll('.documentStage01, .documentStage02, .documentStage03, .documentStage04, .documentStage05');
+            stageSelects.forEach(select => {
+                const span = select.previousElementSibling;
+                span.textContent = select.options[select.selectedIndex]?.text || '';
+                select.classList.add('d-none');
+                select.disabled = true;
+                span.classList.remove('d-none');
+            });
+
+            inputs.forEach(input => {
+                const span = input.previousElementSibling;
+                span.textContent = input.value;
+                input.classList.add('d-none');
+                input.disabled = true; // Lock inputs back down when saving
+                span.classList.remove('d-none');
+            });
+        }
+    }
+
+    // 4. Helper: Sync span text back into dropdowns/inputs when Edit is clicked
+    function syncSpansToInputs(row) {
+        const userSelect = row.querySelector('#UserIdInputOrDropdown');
+        const userSpan = userSelect.previousElementSibling;
+        const currentUserName = userSpan.textContent.trim();
+        if (currentUserName) {
+            for (let option of userSelect.options) {
+                if (option.text.trim() === currentUserName) {
+                    userSelect.value = option.value;
+                    break;
+                }
+            }
+        }
+
+        const stageSelects = row.querySelectorAll('.documentStage01, .documentStage02, .documentStage03, .documentStage04, .documentStage05');
+        stageSelects.forEach(select => {
+            const span = select.previousElementSibling;
+            const currentStageText = span.textContent.trim();
+            if (currentStageText) {
+                for (let option of select.options) {
+                    if (option.text.trim() === currentStageText) {
+                        select.value = option.value;
+                        break;
+                    }
+                }
+            }
+        });
+
+        const inputs = row.querySelectorAll('input.form-control');
+        inputs.forEach(input => {
+            const span = input.previousElementSibling;
+            input.value = span.textContent.trim();
+        });
+    }
+
+
+
+
+
+
+
+
+
 
      function SaveTemplateToDatabase(button) {
 
@@ -988,7 +1218,6 @@
     });
 
 
-
     function loadDocumentTemplate() {
 
         const selectedDocType = document.getElementById("documentType").value;
@@ -1006,74 +1235,71 @@
                 documentType: selectedDocType.trim()
             },
             success: function (data) {
-                const $tbody =$('#originatorTable tbody');
+                const $tbody = $('#originatorTable tbody');
                 $tbody.empty(); // Clear existing rows
 
                 if (Array.isArray(data) && data.length > 0) {
                     data.forEach(item => {
-                        console.log("Current row item data:", item);
-
                         const newRowHTML = `
                             <tr data-original-doctype="${item.documentType || selectedDocType}" data-original-userid="${item.userID}">
                                 <td>
-                                    <select class="form-select orig-select user-select" disabled>
-                                         ${getUserOptionsHTML()}
-                                         <option value="${item.userID}" selected>${item.userName}</option>
+                                    <span class="text-view">${item.userName || ''}</span>
+                                    <select class="form-select orig-select d-none" id="UserIdInputOrDropdown">
+                                        ${getUserOptionsHTML(item.userID)}
                                     </select>
                                 </td>
                                 <td>
-                                    <select class="form-select orig-select documentStage01" disabled>
+                                    <span class="text-view">${item.stage01 || ''}</span>
+                                    <select class="form-select orig-select documentStage01 d-none">
                                         ${selectHTML01}
-                                        <option value="${item.stage01}" selected>${item.stage01}</option>
                                     </select>
                                 </td>
                                 <td>
-                                    <select class="form-select orig-select documentStage02" disabled>
+                                    <span class="text-view">${item.stage02 || ''}</span>
+                                    <select class="form-select orig-select documentStage02 d-none">
                                         ${selectHTML02}
-                                        <option value="${item.stage02}" selected>${item.stage02}</option>
                                     </select>
                                 </td>
                                 <td>
-                                    <select class="form-select orig-select documentStage03" disabled>
+                                    <span class="text-view">${item.stage03 || ''}</span>
+                                    <select class="form-select orig-select documentStage03 d-none">
                                         ${selectHTML03}
-                                        <option value="${item.stage03}" selected>${item.stage03}</option>
                                     </select>
                                 </td>
                                 <td>
-                                    <select class="form-select orig-select documentStage04" disabled>
+                                    <span class="text-view">${item.stage04 || ''}</span>
+                                    <select class="form-select orig-select documentStage04 d-none">
                                         ${selectHTML04}
-                                        <option value="${item.stage04}" selected>${item.stage04}</option>
                                     </select>
-                                </td>
-                                  <td>
-                                    <select class="form-select orig-select documentStage05" disabled>
-                                        ${selectHTML05}
-                                        <option value="${item.stage05}" selected>${item.stage05}</option>
-                                    </select>
-                                </td>
-                                 <td>
-                                    <input type="text" class="form-control document-allowance" value="${item.allowance}" disabled />
                                 </td>
                                 <td>
-                                    <input type="text" class="form-control document-input" value="${item.da}" disabled />
+                                    <span class="text-view">${item.stage05 || ''}</span>
+                                    <select class="form-select orig-select documentStage05 d-none">
+                                        ${selectHTML05}
+                                    </select>
                                 </td>
-
+                                <!-- FIXED: Added span and input structure for Allowance -->
+                                <td>
+                                    <span class="text-view">${item.allowance || '0'}</span>
+                                    <input type="number" class="form-control document-allowance d-none" value="${item.allowance || '0'}" />
+                                </td>
+                                <!-- FIXED: Added span and input structure for DA -->
+                                <td>
+                                    <span class="text-view">${item.da || '0'}</span>
+                                    <input type="number" class="form-control document-input d-none" value="${item.da || '0'}" />
+                                </td>
                                 <td class="text-center">
                                     <div class="btn-group btn-group-sm" role="group">
-                                        <!-- Changed to btn-primary and text to "Edit" to match the third row style -->
-                                        <button type="button" class="btn btn-outline-primary edit-btn" onclick="toggleOriginatorEdit(this)">Edit</button>
+                                        <button type="button" class="btn btn-outline-primary" onclick="toggleOriginatorEdit(this)">Edit</button>
                                         <button type="button" class="btn btn-outline-danger" onclick="deleteOriginatorRow(this)">Delete</button>
                                     </div>
                                 </td>
                             </tr>
                         `;
 
-                        // Append using jQuery and get the newly created row element
-                        const $newRow =$(newRowHTML);
+                        // Append using jQuery
+                        const $newRow = $(newRowHTML);
                         $tbody.append($newRow);
-
-
-
                     });
                 }
             },
@@ -1082,12 +1308,7 @@
             }
         });
     }
-
-
-
-
-
-
+     
 
 
      //Declare the variable globally (outside the function)

@@ -237,6 +237,7 @@
             <option value="Car-Rented"> Car-Rented </option>
             <option value="Toll"> Toll </option>
             <option value="Parking"> Parking </option>
+            <option value="Fuel"> Fuel </option>
             <option value="Powerboat/Launch/steamer"> Powerboat/Launch/Steamer </option>
             <option value="Air"> Air </option>
         </select>
@@ -253,7 +254,7 @@
     </div>
 
     <div class="col-12 mb-2">
-        <label class="form-label">Transport fair:</label>
+        <label class="form-label">Transport fare:</label>
         <input id="tranFair" name="tranFair" type="number" class="form-control form-control-sm" required value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Amount.ToString() : "")">
 
         <input type="file" name="file02" id="fileInput02" accept="image/*" required />
@@ -460,6 +461,7 @@
             <option value="Car-Rented"> Car-Rented </option>
             <option value="Toll"> Toll </option>
             <option value="Parking"> Parking </option>
+            <option value="Fuel"> Fuel </option>
             <option value="Powerboat/Launch/steamer"> Powerboat/Launch/Steamer </option>
         </select>
     </div>
@@ -475,7 +477,7 @@
     </div>
 
     <div class="col-12 mb-2">
-        <label class="form-label">Transport fair:</label>
+        <label class="form-label">Transport fare:</label>
         <input id="tranFairConv" name="tranFairConv" type="number" class="form-control form-control-sm" required value="@(hasVoucherRef? Model.myTourExpVoucherRef[0].Amount.ToString() : "")">
 
         <input type="file" name="file07" id="fileInput07" accept="image/*" required />
