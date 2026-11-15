@@ -11,6 +11,7 @@ using System.Diagnostics.Contracts;
 using System.Diagnostics.Eventing.Reader;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Runtime.InteropServices.JavaScript;
@@ -23,6 +24,7 @@ using WebHAPSAcc01.Models;
 using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 using static Microsoft.EntityFrameworkCore.DbLoggerCategory.Database;
 using static System.Runtime.InteropServices.JavaScript.JSType;
+
 
 namespace WebHAPSAcc01.Controllers
 {
@@ -7362,6 +7364,193 @@ namespace WebHAPSAcc01.Controllers
             return ListOfData;
 
         }
+
+
+
+
+        // ---------------------------------------------------------
+        // SO Modal Form - Get Financial Summary
+        // ---------------------------------------------------------
+
+
+        public class FinancialItemModel
+        {
+            public string Particulars { get; set; }
+            public string Amount { get; set; }
+        }
+
+        public class CustomerFinancialSummaryResponse
+        {
+            public double ControlAccBalance { get; set; }
+            public double TotalOverallAmount { get; set; }
+            public double CustomerLimit { get; set; }
+            public List<FinancialItemModel> Items { get; set; } = new List<FinancialItemModel>();
+        }
+
+      
+        [HttpGet]
+        public JsonResult GetFinancialSummary(string controlAccText)
+        {
+            var response = new CustomerFinancialSummaryResponse();
+            double myControlAccBalance = 0;
+            double totalOverallAmount = 0;
+            double customerLimit = 0;
+
+            var processedRefs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            string connectionString = _configuration.GetConnectionString("MyConnectionSting");
+
+
+            // 1. Fetch Customer Credit Limit (Select ONLY the numeric column)
+            string custLimitQuery = @"SELECT CreditInAmt FROM dbo.TBLACC110050500 WHERE (AHead = @ControlAcc)";
+            using (SqlConnection conn = new SqlConnection(connectionString))
+            {
+                using (SqlCommand cmd = new SqlCommand(custLimitQuery, conn))
+                {
+                    cmd.Parameters.AddWithValue("@ControlAcc", controlAccText ?? string.Empty);
+                    conn.Open();
+                    object result = cmd.ExecuteScalar();
+                    if (result != null && result != DBNull.Value)
+                    {
+                        double.TryParse(result.ToString(), out customerLimit);
+                    }
+                }
+            }
+            response.CustomerLimit = customerLimit;
+
+            // 2. Control Account Balance Query
+            string sqlStatement1 = "SELECT AHead, SUM(Amount) AS Amount " +
+                                   "FROM dbo.TBLACC110050510 " +
+                                   "WHERE (AHead = @ControlAcc) AND (Ref <> N'.Opening') " +
+                                   "GROUP BY AHead";
+
+            using (SqlConnection connection1 = new SqlConnection(connectionString))
+            {
+                using (SqlCommand sqlCmd1 = new SqlCommand(sqlStatement1, connection1))
+                {
+                    sqlCmd1.Parameters.AddWithValue("@ControlAcc", controlAccText ?? string.Empty);
+                    connection1.Open();
+
+                    using (SqlDataAdapter sqlDa1 = new SqlDataAdapter(sqlCmd1))
+                    {
+                        DataTable dt1 = new DataTable();
+                        sqlDa1.Fill(dt1);
+
+                        if (dt1.Rows.Count > 0 && dt1.Rows[0]["Amount"] != DBNull.Value)
+                        {
+                            double.TryParse(dt1.Rows[0]["Amount"].ToString(), out myControlAccBalance);
+                        }
+                    }
+                }
+            }
+
+            totalOverallAmount += myControlAccBalance;
+            response.ControlAccBalance = myControlAccBalance;
+
+            response.Items.Add(new FinancialItemModel
+            {
+                Particulars = "Control Account Balance",
+                Amount = myControlAccBalance.ToString("N2")
+            });
+
+            void ProcessQueryResults(string sqlStatement)
+            {
+                using (SqlConnection conn = new SqlConnection(connectionString))
+                {
+                    using (SqlCommand cmd = new SqlCommand(sqlStatement, conn))
+                    {
+                        cmd.Parameters.AddWithValue("@ControlAC", controlAccText ?? string.Empty);
+                        conn.Open();
+
+                        using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                        {
+                            DataTable dt = new DataTable();
+                            da.Fill(dt);
+
+                            for (int i = 0; i < dt.Rows.Count; i++)
+                            {
+                                if (dt.Rows[i]["Amount"] != DBNull.Value)
+                                {
+                                    string refValue = dt.Rows[i]["Ref"].ToString();
+
+                                    if (!processedRefs.Contains(refValue))
+                                    {
+                                        processedRefs.Add(refValue);
+
+                                        double itemAmount = 0;
+                                        double.TryParse(dt.Rows[i]["Amount"].ToString(), out itemAmount);
+
+                                        totalOverallAmount += itemAmount;
+
+                                        response.Items.Add(new FinancialItemModel
+                                        {
+                                            Particulars = refValue,
+                                            Amount = itemAmount.ToString("N2")
+                                        });
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. Pending SO Balance Query (TBLSTC7000252144)
+            string sqlStatement2 = @"SELECT b.ControlAC, t.Ref, SUM(t.Amount) AS Amount
+                            FROM dbo.TBLSTC7000253755 AS t 
+                            INNER JOIN dbo.TBLSTC7000207990 AS i ON t.ItemCode = i.ItemCode 
+                            INNER JOIN dbo.TBLSTCPRODUCTS AS p ON i.ProductName = p.ProductName 
+                            INNER JOIN dbo.TBLSTCBUYDETLS7 AS b ON t.CustID = b.CustID
+                            WHERE (b.ControlAC = @ControlAC) AND (p.InvType = N'Common') AND (NOT EXISTS
+                                (SELECT 1 AS Expr1
+                                 FROM dbo.TBLSTC7000252144 AS s
+                                 WHERE (ControlAcc = @ControlAC) AND (SORef = t.Ref)))
+                            GROUP BY t.Ref, b.ControlAC";
+
+            ProcessQueryResults(sqlStatement2);
+
+            // 4. Pending SO Balance Query (TBLSTC700UNDTLS)
+            string sqlStatement3 = @"SELECT b.ControlAC, t.Ref, SUM(t.Amount) AS Amount
+                            FROM dbo.TBLSTC7000253755 AS t 
+                            INNER JOIN dbo.TBLSTC7000207990 AS i ON t.ItemCode = i.ItemCode 
+                            INNER JOIN dbo.TBLSTCPRODUCTS AS p ON i.ProductName = p.ProductName 
+                            INNER JOIN dbo.TBLSTCBUYDETLS7 AS b ON t.CustID = b.CustID
+                            WHERE (b.ControlAC = @ControlAC) AND (p.InvType = N'Unique') AND (NOT EXISTS
+                                (SELECT 1 AS Expr1
+                                 FROM dbo.TBLSTC700UNDTLS AS s
+                                 WHERE (ControlAcc = @ControlAC) AND (SORef = t.Ref)))
+                            GROUP BY t.Ref, b.ControlAC";
+
+            ProcessQueryResults(sqlStatement3);
+
+            response.TotalOverallAmount = totalOverallAmount;
+
+            return Json(response); 
+        
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
