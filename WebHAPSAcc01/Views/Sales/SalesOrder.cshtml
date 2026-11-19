@@ -8,15 +8,37 @@
     //string myNarration2 = null;
 
     decimal myGrossDis = 0;
+ 
+
 
     if (@Model.mySOVoucherDetails != null)
     {
         dateNow = @Model.mySOVoucherDetails[0].TDate.ToString("yyyy-MM-dd");
         // myNarration2 = Model.myVoucherDetails[0].Narration2;
-        myGrossDis = Model.mySOVoucherDetails[0].GrossDiscount;
+        myGrossDis = @Model.mySOVoucherDetails[0].GrossDiscount;
+
+       
     }
 
 
+    // For Edit Mode data
+    string getTransportNameForEdit = string.Empty;
+    string getPayModeForEdit = string.Empty;
+    string getPayDateForEdit = DateTime.Now.ToString("yyyy-MM-dd");
+    //string getControACForEdit = string.Empty;
+    //string getCustIDForEdit = string.Empty;
+
+    bool hasVoucherRef = @Model.mySOVoucherDetails != null && @Model.mySOVoucherDetails.Count > 0;
+    if (hasVoucherRef)
+    {
+        getTransportNameForEdit = Model.mySOVoucherDetails[0].VechileNo.Trim() ?? string.Empty;
+        getPayModeForEdit = Model.mySOVoucherDetails[0].PayMode.Trim() ?? string.Empty;
+        getPayDateForEdit = Model.mySOVoucherDetails[0].PayDate.ToString("yyyy-MM-dd");
+        //getCustIDForEdit = Model.mySOVoucherDetails[0].CustID.Trim() ?? string.Empty;
+        //getControACForEdit = Model.mySOVoucherDetails[0].ControlAC.Trim() ?? string.Empty;
+        
+
+    }
 
 }
 
@@ -148,7 +170,7 @@
             <!-- Customer Name -->
             <div class="mb-3" style="break-inside: avoid;">
                 <label class="form-label">Customer Name:</label>
-                <select name="CustName" id="CustName" class="form-select form-select-sm" required>
+                <select name="CustName" id="CustName" class="form-select form-select-sm" required >
                 </select>
             </div>
 
@@ -173,7 +195,7 @@
             <!-- Transport -->
             <div class="mb-3" style="break-inside: avoid;">
                 <label class="form-label">Transport:</label>
-                <select name="Transport" id="Transport" class="form-select form-select-sm">
+                <select name="Transport" id="Transport" class="form-select form-select-sm" required asp-for="@getTransportNameForEdit">
                     <option value="">--Select Transport--</option>
                     @foreach (var item in Model.Transport)
                     {
@@ -435,7 +457,7 @@
         <!-- Your PDC components go here -->
         <div class="col-12">
             <label class="form-label">Payment Mode:</label>
-            <select name="PayMode" id="PayMode" class="form-select form-select-sm">
+            <select name="PayMode" id="PayMode" class="form-select form-select-sm" asp-for="@getPayModeForEdit">
 
                 <option value="">-- Select Payment Mode --</option>
                 <option value="PDC"> PDC </option>
@@ -451,7 +473,7 @@
 
         <div class="col-12">
             <label class="form-label">Payment Date:</label>
-            <input type="Date" name="PayDate" id="PayDate" value="@dateNow" class="form-control form-control-sm" required>
+            <input type="Date" name="PayDate" id="PayDate" value="@getPayDateForEdit" class="form-control form-control-sm" required >
         </div>
 
         <div class="col-12">
@@ -2082,6 +2104,13 @@
     });
 
 
+
+
+</script>
+
+<script>
+    
+   
 
 
 </script>

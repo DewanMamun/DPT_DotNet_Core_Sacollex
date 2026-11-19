@@ -682,6 +682,9 @@ namespace WebHAPSAcc01.Models
         [Column(TypeName = "float")]
         public double PayAmount { get; set; } = 0d;
 
+        public string? BusinessName { get; set; }
+        public string? ControlAC { get; set; }
+
     }
 
 

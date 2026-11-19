@@ -292,15 +292,17 @@ namespace WebHAPSAcc01.Controllers
             using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
             {
                 SqlCommand cmd = new SqlCommand(@"SELECT     dbo.TBLSTC7000253755.ComID, dbo.TBLSTC7000253755.IssNo, dbo.TBLSTC7000253755.IssStages, dbo.TBLSTC7000253755.BrID, dbo.TBLACC110050250.BrName, 
-                                                  dbo.TBLSTC7000253755.VrType, dbo.TBLSTC7000253755.VrSL, dbo.TBLSTC7000253755.TDate, dbo.TBLSTC7000253755.Ref, dbo.TBLSTC7000253755.ItemCode, 
-                                                  dbo.TBLSTC7000253755.ItemName, dbo.TBLSTC7000253755.Qty, dbo.TBLSTC7000253755.Rate, dbo.TBLSTC7000253755.Discount, dbo.TBLSTC7000253755.Amount, 
-                                                  dbo.TBLSTC7000253755.SDPer, dbo.TBLSTC7000253755.SD, dbo.TBLSTC7000253755.VATPer, dbo.TBLSTC7000253755.VAT, dbo.TBLSTC7000253755.GrossDiscount, dbo.TBLSTC7000253755.AIT, 
-                                                  dbo.TBLSTC7000253755.RemarksDO, dbo.TBLSTC7000253755.RemarksApp, dbo.TBLSTC7000253755.StatusDO, dbo.TBLSTC7000253755.ActiveMode, dbo.TBLSTC7000253755.StatusDC, 
-                                                  dbo.TBLSTC7000253755.RefDO, dbo.TBLSTC7000253755.RemarksDC, dbo.TBLSTC7000253755.CustID, dbo.TBLSTC7000253755.UserName, dbo.TBLSTC7000253755.Destination, 
-                                                  dbo.TBLSTC7000253755.VechileNo, dbo.TBLSTC7000253755.ContactNo, dbo.TBLSTC7000253755.SalesType, dbo.TBLSTC7000253755.PayMode, dbo.TBLSTC7000253755.ChNo, 
-                                                  dbo.TBLSTC7000253755.ChDate, dbo.TBLSTC7000253755.BName, dbo.TBLSTC7000253755.SrID
+                                                                      dbo.TBLSTC7000253755.VrType, dbo.TBLSTC7000253755.VrSL, dbo.TBLSTC7000253755.TDate, dbo.TBLSTC7000253755.Ref, dbo.TBLSTC7000253755.ItemCode, 
+                                                                      dbo.TBLSTC7000253755.ItemName, dbo.TBLSTC7000253755.Qty, dbo.TBLSTC7000253755.Rate, dbo.TBLSTC7000253755.Discount, dbo.TBLSTC7000253755.Amount, 
+                                                                      dbo.TBLSTC7000253755.SDPer, dbo.TBLSTC7000253755.SD, dbo.TBLSTC7000253755.VATPer, dbo.TBLSTC7000253755.VAT, dbo.TBLSTC7000253755.GrossDiscount, dbo.TBLSTC7000253755.AIT, 
+                                                                      dbo.TBLSTC7000253755.RemarksDO, dbo.TBLSTC7000253755.RemarksApp, dbo.TBLSTC7000253755.StatusDO, dbo.TBLSTC7000253755.ActiveMode, dbo.TBLSTC7000253755.StatusDC, 
+                                                                      dbo.TBLSTC7000253755.RefDO, dbo.TBLSTC7000253755.RemarksDC, dbo.TBLSTC7000253755.CustID, dbo.TBLSTC7000253755.UserName, dbo.TBLSTC7000253755.Destination, 
+                                                                      dbo.TBLSTC7000253755.VechileNo, dbo.TBLSTC7000253755.ContactNo, dbo.TBLSTC7000253755.SalesType, dbo.TBLSTC7000253755.PayMode, dbo.TBLSTC7000253755.ChNo, 
+                                                                      dbo.TBLSTC7000253755.ChDate, dbo.TBLSTC7000253755.BName, dbo.TBLSTC7000253755.SrID, dbo.TBLSTC7000253755.PayDate, dbo.TBLSTC7000253755.PayAmount, 
+                                                                      dbo.TBLSTCBUYDETLS7.BusinessName, dbo.TBLSTCBUYDETLS7.ControlAC
                                                 FROM         dbo.TBLSTC7000253755 INNER JOIN
-                                                                        dbo.TBLACC110050250 ON dbo.TBLSTC7000253755.BrID = dbo.TBLACC110050250.BrID
+                                                                      dbo.TBLACC110050250 ON dbo.TBLSTC7000253755.BrID = dbo.TBLACC110050250.BrID INNER JOIN
+                                                                      dbo.TBLSTCBUYDETLS7 ON dbo.TBLSTC7000253755.CustID = dbo.TBLSTCBUYDETLS7.CustID
                                                 WHERE     (dbo.TBLSTC7000253755.Ref = @Ref)", con);
 
                 con.Open();
@@ -333,7 +335,13 @@ namespace WebHAPSAcc01.Controllers
                     myDetails.Amount = Convert.ToInt64(rdr["Amount"]);
                     myDetails.GrossDiscount = Convert.ToInt64(rdr["GrossDiscount"]);
 
+                    myDetails.VechileNo = rdr["VechileNo"].ToString();
+                    myDetails.PayMode = rdr["PayMode"].ToString();
+                    myDetails.PayDate = Convert.ToDateTime(rdr["PayDate"]);
                     myDetails.RemarksDC = rdr["RemarksDC"].ToString();
+
+                    myDetails.CustID = rdr["CustID"].ToString();
+                    myDetails.ControlAC = rdr["ControlAC"].ToString();
 
                     VoucherDetails.Add(myDetails);
                 }
@@ -7202,57 +7210,59 @@ namespace WebHAPSAcc01.Controllers
                 if (UserName == "Admin" && Status == "Pending")
                 {
                
-                    query = @"SELECT     TOP (100) PERCENT L.IssNo, L.Ref, U.UserName, L.Amount, L.Stages, L.Status, L.Answer, L.Remarks, L.CreatedAt
-                                                        FROM         dbo.comTourExpensesLog AS L INNER JOIN
-                                                                              dbo.TBLCOM110070300 AS U ON L.SubmitID = U.UserID INNER JOIN
-                                                                                  (SELECT     Ref, MAX(IssNo) AS MaxIssNo
-                                                                                    FROM          dbo.comTourExpensesLog
-                                                                                    GROUP BY Ref) AS MaxLog ON L.Ref = MaxLog.Ref AND L.IssNo = MaxLog.MaxIssNo
-                                                        WHERE     (L.Status = 'Pending')
-                                                        GROUP BY L.IssNo, L.Ref, U.UserName, L.Amount, L.Stages, L.Status, L.Answer, L.Remarks, L.CreatedAt
-                                                        ORDER BY CONVERT(VARCHAR(10), L.CreatedAt, 112), L.Ref, L.IssNo";
+                    query = @"SELECT     TOP (100) PERCENT L.IssNo, L.Ref, CASE WHEN CHARINDEX('-', L.Ref) > 0 THEN LEFT(L.Ref, CHARINDEX('-', L.Ref) - 1) ELSE L.Ref END AS UserName, L.Amount, L.Stages, L.Status, L.Answer, 
+                                                  L.Remarks, L.CreatedAt
+                            FROM         dbo.comTourExpensesLog AS L INNER JOIN
+                                                      (SELECT     Ref, MAX(IssNo) AS MaxIssNo
+                                                        FROM          dbo.comTourExpensesLog
+                                                        GROUP BY Ref) AS MaxLog ON L.Ref = MaxLog.Ref AND L.IssNo = MaxLog.MaxIssNo
+                            WHERE     (L.Status = 'Pending')
+                            GROUP BY L.IssNo, L.Ref, L.Amount, L.Stages, L.Status, L.Answer, L.Remarks, L.CreatedAt
+                            ORDER BY CONVERT(VARCHAR(10), L.CreatedAt, 112), L.Ref, L.IssNo";
                 }
                 
                 if(UserName == "Admin" && Status != "Pending")
                 {
          
-                    query = @"SELECT     TOP (100) PERCENT L.IssNo, L.Ref, U.UserName, L.Amount, L.Stages, L.Status, L.Answer, L.Remarks, L.CreatedAt
-                                                    FROM         dbo.comTourExpensesLog AS L INNER JOIN
-                                                                          dbo.TBLCOM110070300 AS U ON L.SubmitID = U.UserID INNER JOIN
-                                                                              (SELECT     Ref, MAX(IssNo) AS MaxIssNo
-                                                                                FROM          dbo.comTourExpensesLog
-                                                                                GROUP BY Ref) AS MaxLog ON L.Ref = MaxLog.Ref AND L.IssNo = MaxLog.MaxIssNo
-                                                    WHERE     (L.CreatedAt >= CONVERT(DATETIME, @OpDate, 102)) AND (L.CreatedAt < DATEADD(DAY, 1, CONVERT(DATETIME, @ClDate, 102)))
-                                                    GROUP BY L.IssNo, L.Ref, U.UserName, L.Amount, L.Stages, L.Status, L.Answer, L.Remarks, L.CreatedAt
-                                                    ORDER BY CONVERT(VARCHAR(10), L.CreatedAt, 112), L.Ref, L.IssNo";
+                    query = @"SELECT     TOP (100) PERCENT L.IssNo, L.Ref, CASE WHEN CHARINDEX('-', L.Ref) > 0 THEN LEFT(L.Ref, CHARINDEX('-', L.Ref) - 1) ELSE L.Ref END AS UserName, L.Amount, L.Stages, L.Status, L.Answer, 
+                                                  L.Remarks, L.CreatedAt
+                            FROM         dbo.comTourExpensesLog AS L INNER JOIN
+                                                      (SELECT     Ref, MAX(IssNo) AS MaxIssNo
+                                                        FROM          dbo.comTourExpensesLog
+                                                        GROUP BY Ref) AS MaxLog ON L.Ref = MaxLog.Ref AND L.IssNo = MaxLog.MaxIssNo
+                            WHERE     (L.CreatedAt >= CONVERT(DATETIME, @OpDate, 102)) AND (L.CreatedAt < DATEADD(DAY, 1, CONVERT(DATETIME, @ClDate, 102)))
+                            GROUP BY L.IssNo, L.Ref, L.Amount, L.Stages, L.Status, L.Answer, L.Remarks, L.CreatedAt
+                            ORDER BY CONVERT(VARCHAR(10), L.CreatedAt, 112), L.Ref, L.IssNo";
                 }
 
                 if (UserName != "Admin" && Status == "Pending")
                 {
           
-                    query = @"SELECT     TOP (100) PERCENT L.IssNo, L.Ref, U.UserName, L.Amount, L.Stages, L.Status, L.Answer, L.Remarks, L.CreatedAt
-                                                        FROM         dbo.comTourExpensesLog AS L INNER JOIN
-                                                                              dbo.TBLCOM110070300 AS U ON L.SubmitID = U.UserID INNER JOIN
-                                                                                  (SELECT     Ref, MAX(IssNo) AS MaxIssNo
-                                                                                    FROM          dbo.comTourExpensesLog
-                                                                                    GROUP BY Ref) AS MaxLog ON L.Ref = MaxLog.Ref AND L.IssNo = MaxLog.MaxIssNo
-                                                        WHERE     (L.Status = 'Pending') AND (U.UserName = @UserName)
-                                                        GROUP BY L.IssNo, L.Ref, U.UserName, L.Amount, L.Stages, L.Status, L.Answer, L.Remarks, L.CreatedAt
-                                                        ORDER BY CONVERT(VARCHAR(10), L.CreatedAt, 112), L.Ref, L.IssNo";
+                    query = @"SELECT     TOP (100) PERCENT L.IssNo, L.Ref, CASE WHEN CHARINDEX('-', L.Ref) > 0 THEN LEFT(L.Ref, CHARINDEX('-', L.Ref) - 1) ELSE L.Ref END AS UserName, L.Amount, L.Stages, L.Status, L.Answer, 
+                                                  L.Remarks, L.CreatedAt
+                            FROM         dbo.comTourExpensesLog AS L INNER JOIN
+                                                      (SELECT     Ref, MAX(IssNo) AS MaxIssNo
+                                                        FROM          dbo.comTourExpensesLog
+                                                        GROUP BY Ref) AS MaxLog ON L.Ref = MaxLog.Ref AND L.IssNo = MaxLog.MaxIssNo
+                            WHERE     (L.Ref LIKE @UserName + '-%') AND (L.CreatedAt >= CONVERT(DATETIME, @OpDate, 102)) AND (L.CreatedAt < DATEADD(DAY, 1, CONVERT(DATETIME, @ClDate, 102))) OR
+                                                  (L.Ref = @UserName) AND (@UserName NOT LIKE '%-%') AND (L.CreatedAt >= CONVERT(DATETIME, @OpDate, 102)) AND (L.CreatedAt < DATEADD(DAY, 1, CONVERT(DATETIME, @ClDate, 102)))
+                            GROUP BY L.IssNo, L.Ref, L.Amount, L.Stages, L.Status, L.Answer, L.Remarks, L.CreatedAt
+                            ORDER BY CONVERT(VARCHAR(10), L.CreatedAt, 112), L.Ref, L.IssNo";
                 }
 
                 if (UserName != "Admin" && Status != "Pending")
                 {
 
-                    query = @"SELECT     TOP (100) PERCENT L.IssNo, L.Ref, U.UserName, L.Amount, L.Stages, L.Status, L.Answer, L.Remarks, L.CreatedAt
-                                                    FROM         dbo.comTourExpensesLog AS L INNER JOIN
-                                                                          dbo.TBLCOM110070300 AS U ON L.SubmitID = U.UserID INNER JOIN
-                                                                              (SELECT     Ref, MAX(IssNo) AS MaxIssNo
-                                                                                FROM          dbo.comTourExpensesLog
-                                                                                GROUP BY Ref) AS MaxLog ON L.Ref = MaxLog.Ref AND L.IssNo = MaxLog.MaxIssNo
-                                                    WHERE     (L.CreatedAt >= CONVERT(DATETIME, @OpDate, 102)) AND (L.CreatedAt < DATEADD(DAY, 1, CONVERT(DATETIME, @ClDate, 102))) AND (U.UserName = @UserName)
-                                                    GROUP BY L.IssNo, L.Ref, U.UserName, L.Amount, L.Stages, L.Status, L.Answer, L.Remarks, L.CreatedAt
-                                                    ORDER BY CONVERT(VARCHAR(10), L.CreatedAt, 112), L.Ref, L.IssNo";
+                    query = @"SELECT     TOP (100) PERCENT L.IssNo, L.Ref, CASE WHEN CHARINDEX('-', L.Ref) > 0 THEN LEFT(L.Ref, CHARINDEX('-', L.Ref) - 1) ELSE L.Ref END AS UserName, L.Amount, L.Stages, L.Status, L.Answer, 
+                            L.Remarks, L.CreatedAt
+                            FROM         dbo.comTourExpensesLog AS L INNER JOIN
+                                                      (SELECT     Ref, MAX(IssNo) AS MaxIssNo
+                                                        FROM          dbo.comTourExpensesLog
+                                                        GROUP BY Ref) AS MaxLog ON L.Ref = MaxLog.Ref AND L.IssNo = MaxLog.MaxIssNo
+                            WHERE     (L.Ref LIKE @UserName + '-%') AND (L.CreatedAt >= CONVERT(DATETIME, @OpDate, 102)) AND (L.CreatedAt < DATEADD(DAY, 1, CONVERT(DATETIME, @ClDate, 102))) OR
+                                                  (L.Ref = @UserName) AND (@UserName NOT LIKE '%-%') AND (L.CreatedAt >= CONVERT(DATETIME, @OpDate, 102)) AND (L.CreatedAt < DATEADD(DAY, 1, CONVERT(DATETIME, @ClDate, 102)))
+                            GROUP BY L.IssNo, L.Ref, L.Amount, L.Stages, L.Status, L.Answer, L.Remarks, L.CreatedAt
+                            ORDER BY CONVERT(VARCHAR(10), L.CreatedAt, 112), L.Ref, L.IssNo";
                 }
 
                 // Create and execute the SqlCommand
