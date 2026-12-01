@@ -70,7 +70,7 @@ namespace WebSacollex.Pages.CallCenter
         public List<MissedCallDto> MissedCalls { get; set; } = new();
         public List<DivertNumberDto> AgentMobiles { get; set; } = new();
 
-       
+
 
         public async Task OnGetAsync()
         {
@@ -82,6 +82,8 @@ namespace WebSacollex.Pages.CallCenter
 
             myComplainCategories = await LoadComplainCategoriesAsync();
             myBDAdress = await LoadBDAddressAsync();
+            myProductName = await LoadProductNameAsync();
+            myCallLog = await LoadCallLogAsync();
 
             AgentMobiles = (await conn.QueryAsync<DivertNumberDto>(@"
                 SELECT DivertId, HotlineNumber, MobileNumber, AgentName, PriorityOrder, IsActive
@@ -120,7 +122,7 @@ namespace WebSacollex.Pages.CallCenter
                 WHERE l.CallStatus = 'Missed' AND ISNULL(l.CallbackStatus, 'Pending') <> 'CalledBack'
                 ORDER BY l.QueueStartTime DESC")).ToList();
 
-        
+
 
 
 
@@ -906,6 +908,154 @@ namespace WebSacollex.Pages.CallCenter
             }
 
             return addresses;
+        }
+
+
+
+        public List<Product> myProductName { get; set; } = new();
+
+        public class Product
+        {
+            public string ProductName { get; set; } = string.Empty;
+
+        }
+
+        public async Task<List<Product>> LoadProductNameAsync()
+        {
+            var product = new List<Product>();
+
+            const string query = @"SELECT     TOP (100) PERCENT ProductName, InvType
+                                FROM         dbo.TBLSTCPRODUCTS
+                                WHERE     (InvType = N'Unique')
+                                ORDER BY ProductName";
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+
+            await conn.OpenAsync();
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                product.Add(new Product
+                {
+                    ProductName = reader.IsDBNull(0) ? string.Empty : reader.GetString(0)
+
+                });
+            }
+
+            return product;
+        }
+
+
+
+        public List<ItemCodeName> myItemCodeName { get; set; } = new();
+
+        public class ItemCodeName
+        {
+            public string ItemCode { get; set; } = string.Empty;
+            public string ItemName { get; set; } = string.Empty;
+        }
+
+        public async Task<List<ItemCodeName>> LoadItemCodeNameAsync(string productName)
+        {
+            var itemCodeNames = new List<ItemCodeName>();
+
+            const string query = @"
+                                SELECT TOP (100) PERCENT ItemCode, ItemName
+                                FROM dbo.TBLSTC7000207990
+                                WHERE GStatus = N'AH' AND ProductName = @ProductName
+                                ORDER BY ItemCode";
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+
+            // Add parameter BEFORE opening/executing the command
+            cmd.Parameters.Add("@ProductName", SqlDbType.NVarChar, 200).Value = productName ?? string.Empty;
+
+            await conn.OpenAsync();
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                itemCodeNames.Add(new ItemCodeName
+                {
+                    ItemCode = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
+                    ItemName = reader.IsDBNull(1) ? string.Empty : reader.GetString(1)
+                });
+            }
+
+            return itemCodeNames;
+        }
+
+
+        public async Task<JsonResult> OnGetItemsByProductAsync(string productName)
+        {
+            if (string.IsNullOrWhiteSpace(productName))
+            {
+                return new JsonResult(Array.Empty<object>());
+            }
+
+            var items = await LoadItemCodeNameAsync(productName);
+
+            var result = items.Select(x => new
+            {
+                label = $"{x.ItemCode} - {x.ItemName}",
+                value = $"{x.ItemCode} - {x.ItemName}",
+                itemCode = x.ItemCode,
+                itemName = x.ItemName
+            });
+
+            return new JsonResult(result);
+        }
+
+
+        public List<CallQueueLogItem> myCallLog { get; set; } = new();
+
+        public class CallQueueLogItem
+        {
+            public long CallLogId { get; set; }
+            public string CallerNumber { get; set; } = string.Empty;
+            public string CustomerName { get; set; } = string.Empty;
+            public string AreaZone { get; set; } = string.Empty;
+            public string Address { get; set; } = string.Empty;
+            public DateTime? QueueStartTime { get; set; }
+            public DateTime? EndTime { get; set; }
+            public string AgentMobile { get; set; } = string.Empty;
+        }
+
+        public async Task<List<CallQueueLogItem>> LoadCallLogAsync()
+        {
+            var callLogs = new List<CallQueueLogItem>();
+
+            const string query = @"
+                            SELECT     dbo.CC_CallLogs.CallLogId, dbo.CC_CallLogs.CallerNumber, dbo.CC_Customers.CustomerName, dbo.CC_Customers.AreaZone, dbo.CC_Customers.Address, dbo.CC_CallLogs.QueueStartTime, 
+                        dbo.CC_CallLogs.EndTime, dbo.CC_CallLogs.AgentMobile
+                        FROM         dbo.CC_CallLogs INNER JOIN
+                        dbo.CC_Customers ON dbo.CC_CallLogs.CallerNumber = dbo.CC_Customers.PrimaryPhone";
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+
+            await conn.OpenAsync();
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                callLogs.Add(new CallQueueLogItem
+                {
+                    CallLogId = reader.IsDBNull(0) ? 0L : reader.GetInt64(0),
+                    CallerNumber = reader.IsDBNull(1) ? string.Empty : reader.GetString(1),
+                    CustomerName = reader.IsDBNull(2) ? string.Empty : reader.GetString(2),
+                    AreaZone = reader.IsDBNull(3) ? string.Empty : reader.GetString(3),
+                    Address = reader.IsDBNull(4) ? string.Empty : reader.GetString(4),
+                    QueueStartTime = reader.IsDBNull(5) ? (DateTime?)null : reader.GetDateTime(5),
+                    EndTime = reader.IsDBNull(6) ? (DateTime?)null : reader.GetDateTime(6),
+                    AgentMobile = reader.IsDBNull(7) ? string.Empty : reader.GetString(7)
+                });
+            }
+
+            return callLogs;
         }
 
 

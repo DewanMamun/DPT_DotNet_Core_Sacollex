@@ -25,65 +25,164 @@
     }
 </style>
 
+<style>
+    #logListModal .modal-dialog {
+        max-width: 865px;
+    }
+
+    /* Top header matching reference image */
+    #logListModal .modal-header {
+        background-color: #00a8f3;
+        color: #ffffff;
+        border-bottom-color: #0095d9;
+    }
+
+    /* Top cyan/ice-blue filter bar matching reference */
+    #logListModal .log-filter-bar {
+        background-color: #d8effc;
+        border: 1px solid #bce0f5;
+    }
+
+    /* Underlined action links */
+    #logListModal .action-link {
+        color: #0d6efd;
+        text-decoration: underline;
+        font-size: 0.875rem;
+        cursor: pointer;
+        background: none;
+        border: none;
+        padding: 0;
+    }
+
+        #logListModal .action-link:hover:not(:disabled) {
+            color: #0a58ca;
+        }
+
+        #logListModal .action-link:disabled {
+            color: #9aa5b1;
+            text-decoration: none;
+            cursor: not-allowed;
+        }
+
+    /* Scrollable grid area with sticky header */
+    #logListModal .log-table-scroll {
+        max-height: 410px;
+        overflow-y: auto;
+        overflow-x: auto;
+    }
+
+        #logListModal .log-table-scroll thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background-color: #ffffff;
+            box-shadow: inset 0 -1px 0 #dee2e6;
+        }
+</style>
+
 <!-- MODAL: CALL & ACTIVITY LOGS -->
 <div class="modal fade" id="logListModal" tabindex="-1" aria-labelledby="logListModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header py-2">
-                <h6 class="modal-title fw-bold" id="logListModalLabel">Call &amp; Activity Logs</h6>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <h6 class="modal-title fw-bold text-white" id="logListModalLabel">Call &amp; Activity Logs</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form method="post" id="frmLogFilter">
+
+            <form method="post" id="frmLogFilter" class="d-flex flex-column overflow-hidden">
                 @Html.AntiForgeryToken()
-                <div class="modal-body">
-                    <div class="row g-2 mb-3">
-                        <div class="col-md-5">
-                            <label class="form-label small fw-bold mb-1">Filter by Phone / Keyword</label>
-                            <input type="text" id="txtLogFilterPhone" class="form-control form-control-sm" placeholder="e.g. 01919194257">
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label small fw-bold mb-1">Call Status</label>
-                            <select id="ddlLogFilterStatus" class="form-select form-select-sm">
-                                <option value="">All Statuses</option>
-                                <option value="Completed">Completed</option>
-                                <option value="Missed">Missed</option>
-                                <option value="Ended">Ended</option>
-                            </select>
-                        </div>
-                        <div class="col-md-3 d-flex align-items-end">
-                            <button type="button" id="btnApplyLogFilter" class="btn btn-sm btn-primary w-100 fw-semibold">
-                                Apply Filter
-                            </button>
+
+                <div class="modal-body py-2 px-3">
+                    <!-- Top Filter Bar -->
+                    <div class="log-filter-bar rounded-1 px-3 py-2 mb-2">
+                        <div class="row g-2 align-items-center">
+                            <div class="col-md-4">
+                                <div class="d-flex align-items-center gap-2">
+                                    <label for="ddlLogDateRange" class="form-label small mb-0 text-nowrap">Date:</label>
+                                    <select id="ddlLogDateRange" class="form-select form-select-sm">
+                                        <option value="Custom" selected>Custom</option>
+                                        <option value="Today">Today</option>
+                                        <option value="CurrentMonth">Current Month</option>
+                                        <option value="PreviousMonth">Previous Month</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="col-md-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <label for="txtLogFromDate" class="form-label small mb-0 text-nowrap">From:</label>
+                                    <input type="date" id="txtLogFromDate" class="form-control form-control-sm">
+                                </div>
+                            </div>
+
+                            <div class="col-md-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <label for="txtLogToDate" class="form-label small mb-0 text-nowrap">To:</label>
+                                    <input type="date" id="txtLogToDate" class="form-control form-control-sm">
+                                </div>
+                            </div>
+
+                            <div class="col-md-2 text-end">
+                                <button type="button" id="btnApplyLogFilter" class="btn btn-sm btn-success px-3 fw-semibold">
+                                    Find
+                                </button>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="table-responsive">
-                        <table class="table table-sm table-bordered table-hover align-middle small mb-0">
-                            <thead class="table-light">
+                    <!-- Search Box -->
+                    <div class="mb-2">
+                        <input type="text" id="txtLogSearch" class="form-control form-control-sm" placeholder="Search">
+                    </div>
+
+                    <!-- Action Links Bar -->
+                    <div class="d-flex align-items-center gap-4 px-2 mb-2">
+                        @* <button type="button" id="btnLogEdit" class="action-link" disabled>Edit</button>
+                        <button type="button" id="btnLogDelete" class="action-link" disabled>Delete</button>
+                        <button type="button" id="btnLogPreview" class="action-link" disabled>Preview</button> *@
+                        @* <button type="button" id="btnExportLogExcel" class="action-link">Excel</button> *@
+                        <button type="button" class="action-link" id="btnExport" onclick="return confirmExport('tblModalLogGrid')">Excel</button>
+                    </div>
+
+                    <!-- Scrollable Table -->
+                    <div class="table-responsive log-table-scroll border">
+                        <table id="tblModalLogGrid" class="table table-sm table-bordered table-hover align-middle small mb-0">
+                            <thead>
                                 <tr>
-                                    <th>Log ID</th>
-                                    <th>Caller</th>
-                                    <th>Agent</th>
-                                    <th>Status</th>
-                                    <th>Duration</th>
+                                    <th class="text-center text-nowrap" style="width: 55px;">Select</th>
+                                    <th class="text-nowrap">Caller Number</th>
+                                    <th class="text-nowrap">Customer Name</th>
+                                    <th class="text-nowrap">Area/Zone</th>
+                                    <th class="text-nowrap">Start Time</th>
+                                    <th class="text-nowrap">End Time</th>
+                                    <th class="text-nowrap">Agent Mobile</th>
                                 </tr>
                             </thead>
                             <tbody id="tblModalLogBody">
-                                <tr>
-                                    <td colspan="5" class="text-center text-muted">Click Apply Filter to load logs.</td>
-                                </tr>
+                                @foreach (var item in Model.myCallLog)
+                                {
+                                    <tr data-id="@item.CallLogId">
+                                        <td class="text-center">
+                                            <input type="radio" name="rdoSelectedLog" class="form-check-input log-row-radio" value="@item.CallLogId">
+                                        </td>
+                                        <td class="text-nowrap">@item.CallerNumber</td>
+                                        <td>@item.CustomerName</td>
+                                        <td class="text-nowrap">@item.AreaZone</td>
+                                        <td class="text-nowrap">@item.QueueStartTime</td>
+                                        <td class="text-nowrap">@item.EndTime</td>
+                                        <td class="text-nowrap">@item.AgentMobile</td>
+                                    </tr>
+                                }
                             </tbody>
                         </table>
                     </div>
                 </div>
-                <div class="modal-footer py-2">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
-                </div>
+
+
             </form>
         </div>
     </div>
 </div>
-
 
 <!-- MAIN CONSOLE BODY -->
 <div class="container-fluid py-2">
@@ -206,7 +305,7 @@
                                                 </div>
 
                                                 <div class="row g-2">
-                                                   
+
 
                                                     @foreach (var item in Model.myComplainCategories)
                                                     {
@@ -365,7 +464,7 @@
                                             <label class="form-label small fw-bold mb-0">Caller Phone (11-digit) *</label>
                                             <input type="text" id="txtRegPhone" class="form-control form-control-sm bg-light" readonly>
                                         </div>
-                                      @*   <div class="col-md-6">
+                                        @*   <div class="col-md-6">
                                             <label class="form-label small fw-bold mb-0">Area / Zone *</label>
                                             <select id="ddlRegZone" class="form-select form-select-sm" required>
                                                 <option value="">Select Zone...</option>
@@ -379,9 +478,9 @@
                                         </div> *@
 
                                         <div class="col-md-6">
-                                            <label for="txtRegZone" class="form-label small fw-bold mb-0">Area / Zone *</label>
+                                            <label for="ddlRegZone" class="form-label small fw-bold mb-0">Area / Zone *</label>
                                             <!-- Visible autocomplete input -->
-                                            <input type="text" id="txtRegZone" class="form-control form-control-sm" placeholder="Type Upozila or District..." required />
+                                            <input type="text" id="ddlRegZone" class="form-control form-control-sm" placeholder="Type Upozila or District..." required />
                                             <!-- Optional: Hidden field to store just the Upozila value on selection -->
                                             <input type="hidden" id="hdnRegZone" name="Upozila" />
                                         </div>
@@ -394,11 +493,26 @@
                                             <label class="form-label small fw-bold mb-0">Full Address *</label>
                                             <textarea id="txtRegAddress" class="form-control form-control-sm" rows="2" placeholder="House, Road, Block..." required></textarea>
                                         </div>
-                                        <div class="col-md-7">
-                                            <label class="form-label small fw-bold mb-0">IPS / Battery Model</label>
-                                            <input type="text" id="txtRegModel" class="form-control form-control-sm" placeholder="e.g. 1200VA Pure Sine Wave IPS">
+
+                                        <div class="col-12">
+                                            <label for="ddlProductName" class="form-label small fw-bold mb-0">Product Name *</label>
+                                            <select id="ddlProductName" class="form-select form-select-sm" required>
+                                                <option value="">Select Product Name...</option>
+                                                @foreach (var item in Model.myProductName)
+                                                {
+                                                    <option value="@item.ProductName">@item.ProductName</option>
+                                                }
+                                            </select>
                                         </div>
-                                        <div class="col-md-5">
+
+                                        <div class="col-12">
+                                            <label for="txtRegModel" class="form-label small fw-bold mb-0">IPS / Battery Model</label>
+                                            <input type="text" id="txtRegModel" class="form-control form-control-sm" placeholder="e.g. 1200VA Pure Sine Wave IPS" autocomplete="off">
+                                            <!-- Optional: store ItemCode on selection -->
+                                            <input type="hidden" id="hdnItemCode" name="ItemCode" />
+                                        </div>
+
+                                        <div class="col-12">
                                             <label class="form-label small fw-bold mb-0">Serial No (Optional)</label>
                                             <input type="text" id="txtRegSerial" class="form-control form-control-sm" placeholder="SN-XXXX">
                                         </div>
@@ -897,7 +1011,7 @@
             areaZone: document.getElementById('ddlRegZone').value,
             customerName: document.getElementById('txtRegName').value,
             address: document.getElementById('txtRegAddress').value,
-            productModel: document.getElementById('txtRegModel').value,
+            productModel: document.getElementById('hdnItemCode').value,
             serialNumber: document.getElementById('txtRegSerial').value
         };
 
@@ -970,7 +1084,7 @@
         const ticketNo = ($("#hdnTicketNo").val() || "").trim();
         const description = ($("#txtDescription").val() || "").trim();
         //const issueCategory = ($("#ddlIssueCategory").val() || "").trim();
-        
+
         const selectedCategories = getSelectedComplainCategories();
         const issueCategory = selectedCategories.join(", ");
 
@@ -999,6 +1113,8 @@
 
 
         stopCallTimer();
+        endCall()
+
 
         // Matches your TourExpensesLog properties precisely
         const paraMeter = [{
@@ -1040,6 +1156,36 @@
 
     }
 
+
+    async function endCall() {
+        const antiForgeryToken = $('input[name="__RequestVerificationToken"]').val() || '';
+        const callLogId =
+            typeof activeCallLogId !== 'undefined' && activeCallLogId
+                ? activeCallLogId
+                : (parseInt(($("#hdnCallLogId").val() || "0").trim(), 10) || 0);
+
+        const callerNumber =
+            typeof activeCallerPhone !== 'undefined'
+                ? activeCallerPhone
+                : (($("#txtCallerLookup").val() || "").trim());
+
+        const agentMobile = (ddlAgentMobile?.value || '').trim();
+        const duration = typeof callSeconds !== 'undefined' ? callSeconds : 0;
+
+        return await fetchJsonSafe(buildHandlerUrl('EndCall'), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'RequestVerificationToken': antiForgeryToken
+            },
+            body: JSON.stringify({
+                callLogId: callLogId,
+                callerNumber: callerNumber,
+                agentMobile: agentMobile,
+                durationSeconds: duration
+            })
+        });
+    }
 
     const AGENT_MOBILE_STORAGE_KEY = "selectedAgentMobile";
 
@@ -1129,31 +1275,278 @@
 
         @if (Model.myBDAdress != null)
         {
-                foreach (var item in Model.myBDAdress)
-                {
-                        // Html.Raw + Json.Serialize safely escapes quotes or special characters
-                        <text>
-                        availableTags.push({
-                            label: @Html.Raw(Json.Serialize($"{item.Upozila} - {item.District}")),
-                            value: @Html.Raw(Json.Serialize($"{item.Upozila} - {item.District}")),
-                            upozila: @Html.Raw(Json.Serialize(item.Upozila))
-                        });
-                        </text>
-                }
+                    foreach (var item in Model.myBDAdress)
+                    {
+                                // Html.Raw + Json.Serialize safely escapes quotes or special characters
+                                <text>
+                                availableTags.push({
+                                    label: @Html.Raw(Json.Serialize($"{item.Upozila} - {item.District}")),
+                                    value: @Html.Raw(Json.Serialize($"{item.Upozila} - {item.District}")),
+                                    upozila: @Html.Raw(Json.Serialize(item.Upozila))
+                                });
+                                </text>
+                    }
         }
 
-        $("#txtRegZone").autocomplete({
+        $("#ddlRegZone").autocomplete({
             source: availableTags,
             minLength: 1, // Start searching after 1 character
             select: function (event, ui) {
                 // Sets the visible text to "Upozila - District"
-                $("#txtRegZone").val(ui.item.label);
+                $("#ddlRegZone").val(ui.item.label);
                 // Sets the hidden input value to just "Upozila"
                 $("#hdnRegZone").val(ui.item.upozila);
                 return false;
             }
         });
     });
+
+
+</script>
+<script>
+    $(function () {
+        var availableTags = [];
+        var autocompleteInitialized = false;
+
+        function initOrUpdateAutocomplete(tags) {
+            if (!autocompleteInitialized) {
+                $("#txtRegModel").autocomplete({
+                    source: tags,
+                    minLength: 0, // Shows matches immediately when typing or focusing
+                    select: function (event, ui) {
+                        $("#txtRegModel").val(ui.item.label);
+                        $("#hdnItemCode").val(ui.item.itemCode);
+                        return false;
+                    }
+                });
+                autocompleteInitialized = true;
+            } else {
+                $("#txtRegModel").autocomplete("option", "source", tags);
+            }
+        }
+
+        $("#ddlProductName").on("change", function () {
+            var selectedProduct = $(this).val();
+
+            // Reset current model input and tags
+            availableTags = [];
+            $("#txtRegModel").val("");
+            $("#hdnItemCode").val("");
+            initOrUpdateAutocomplete(availableTags);
+
+            if (!selectedProduct) {
+                return;
+            }
+
+            $.ajax({
+                url: "?handler=ItemsByProduct", // Update URL if using MVC/Controller action
+                type: "GET",
+                data: { productName: selectedProduct },
+                success: function (data) {
+                    if (Array.isArray(data)) {
+                        $.each(data, function (i, item) {
+                            availableTags.push({
+                                label: item.label,
+                                value: item.value,
+                                itemCode: item.itemCode,
+                                itemName: item.itemName
+                            });
+                        });
+                    }
+                    initOrUpdateAutocomplete(availableTags);
+                },
+                error: function (xhr, status, error) {
+                    console.error("Failed to load ItemCode / ItemName:", error);
+                }
+            });
+        });
+    });
+</script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const modalEl = document.getElementById("logListModal");
+        const ddlDateRange = document.getElementById("ddlLogDateRange");
+        const txtFromDate = document.getElementById("txtLogFromDate");
+        const txtToDate = document.getElementById("txtLogToDate");
+
+        // Formats local date as YYYY-MM-DD for <input type="date">
+        const formatLocalDate = (date) => {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, "0");
+            const day = String(date.getDate()).padStart(2, "0");
+            return `${year}-${month}-${day}`;
+        };
+
+        const resetToCurrentDate = () => {
+            const todayStr = formatLocalDate(new Date());
+            ddlDateRange.value = "Custom";
+            txtFromDate.value = todayStr;
+            txtToDate.value = todayStr;
+        };
+
+        // Set current date on initial page load and every time the modal opens
+        resetToCurrentDate();
+        modalEl.addEventListener("show.bs.modal", resetToCurrentDate);
+
+        ddlDateRange.addEventListener("change", function () {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth();
+
+            if (this.value === "Today") {
+                // Current Month: 1st of current month through today
+                const firstDayCurrentMonth = new Date(year, month, 1);
+                txtFromDate.value = formatLocalDate(firstDayCurrentMonth);
+                txtToDate.value = formatLocalDate(now);
+            } else if (this.value === "Yesterday") {
+                // Previous Month: 1st through last day of previous month
+                const firstDayPrevMonth = new Date(year, month - 1, 1);
+                const lastDayPrevMonth = new Date(year, month, 0);
+                txtFromDate.value = formatLocalDate(firstDayPrevMonth);
+                txtToDate.value = formatLocalDate(lastDayPrevMonth);
+            }
+        });
+
+        // Switch back to "Custom" if the user manually edits From or To dates
+        [txtFromDate, txtToDate].forEach((input) => {
+            input.addEventListener("change", () => {
+                ddlDateRange.value = "Custom";
+            });
+        });
+    });
+</script>
+
+<script>
+
+
+    function confirmExport(tableId) {
+        if (confirm("Do you want to export?")) {
+            exportToExcel(tableId);
+        }
+        return false; // prevent postback if inside Razor form
+    }
+
+    function exportToExcel(tableId) {
+        // your existing export code here
+        var table = document.getElementById(tableId);
+        var html = table.outerHTML;
+        var url = 'data:application/vnd.ms-excel,' + escape(html);
+
+        var link = document.createElement("a");
+        link.href = url;
+        link.download = "export.xls";
+        link.click();
+    }
+
+    (function () {
+    const searchInput = document.getElementById('txtLogSearch');
+    const tbody = document.getElementById('tblModalLogBody');
+    const btnEdit = document.getElementById('btnLogEdit');
+    const btnDelete = document.getElementById('btnLogDelete');
+    const btnPreview = document.getElementById('btnLogPreview');
+    const btnExcel = document.getElementById('btnExportLogExcel');
+
+    function getSelectedRow() {
+        const checked = tbody?.querySelector('.log-row-radio:checked');
+        return checked ? checked.closest('tr') : null;
+    }
+
+    function updateActionButtons() {
+        const hasSelection = !!getSelectedRow();
+        if (btnEdit) btnEdit.disabled = !hasSelection;
+        if (btnDelete) btnDelete.disabled = !hasSelection;
+        if (btnPreview) btnPreview.disabled = !hasSelection;
+    }
+
+    // Instant client-side search across visible columns
+    searchInput?.addEventListener('input', function () {
+        const term = this.value.trim().toLowerCase();
+        const rows = tbody?.querySelectorAll('tr') || [];
+
+        rows.forEach((row) => {
+            const text = row.textContent.toLowerCase();
+            const matches = !term || text.includes(term);
+            row.style.display = matches ? '' : 'none';
+
+            // Clear radio if hidden row was selected
+            if (!matches) {
+                const radio = row.querySelector('.log-row-radio');
+                if (radio && radio.checked) {
+                    radio.checked = false;
+                    updateActionButtons();
+                }
+            }
+        });
+    });
+
+    // Enable row actions when a radio button is selected (or clicking anywhere on the row)
+    tbody?.addEventListener('change', function (e) {
+        if (e.target.classList.contains('log-row-radio')) {
+            updateActionButtons();
+        }
+    });
+
+    tbody?.addEventListener('click', function (e) {
+        const row = e.target.closest('tr');
+        if (!row || e.target.classList.contains('log-row-radio')) return;
+        const radio = row.querySelector('.log-row-radio');
+        if (radio) {
+            radio.checked = true;
+            updateActionButtons();
+        }
+    });
+
+    // Wire these to your existing handlers
+    btnEdit?.addEventListener('click', function () {
+        const row = getSelectedRow();
+        if (!row) return;
+        console.log('Edit CallLogId:', row.dataset.id);
+    });
+
+    btnDelete?.addEventListener('click', function () {
+        const row = getSelectedRow();
+        if (!row) return;
+        console.log('Delete CallLogId:', row.dataset.id);
+    });
+
+    btnPreview?.addEventListener('click', function () {
+        const row = getSelectedRow();
+        if (!row) return;
+        console.log('Preview CallLogId:', row.dataset.id);
+    });
+
+    // Export visible rows to Excel (excluding the Select radio column)
+    btnExcel?.addEventListener('click', function () {
+        const table = document.getElementById('tblModalLogGrid');
+        const visibleRows = Array.from(tbody?.querySelectorAll('tr') || []).filter(
+            (r) => r.style.display !== 'none'
+        );
+
+        if (!table || visibleRows.length === 0) {
+            alert('No log data available to export.');
+            return;
+        }
+
+        // Build clean array of rows skipping column index 0 ("Select")
+        const headers = Array.from(table.querySelectorAll('thead th'))
+            .slice(1)
+            .map((th) => th.textContent.trim());
+
+        const dataRows = visibleRows.map((tr) =>
+            Array.from(tr.children)
+                .slice(1)
+                .map((td) => td.textContent.trim())
+        );
+
+        const worksheet = XLSX.utils.aoa_to_sheet([headers, ...dataRows]);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'CallActivityLogs');
+
+        const today = new Date().toISOString().slice(0, 10);
+        XLSX.writeFile(workbook, `Call_Activity_Logs_${today}.xlsx`);
+    });
+})();
 
 
 </script>
