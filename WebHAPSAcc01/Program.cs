@@ -19,6 +19,8 @@ builder.Services.AddSession();
 
 
 builder.Services.AddRazorPages();
+builder.Services.AddControllers();
+builder.Services.AddSignalR();
 
 
 // Add seession
@@ -62,6 +64,8 @@ app.UseSession();  // ✅ Add this before MapControllerRoute
 app.UseAuthorization();
 
 app.MapRazorPages();
+app.MapControllers();
+app.MapHub<WebSacollex.Hubs.CallCenterHub>("/callCenterHub");
 
 app.MapControllerRoute(
     name: "default",

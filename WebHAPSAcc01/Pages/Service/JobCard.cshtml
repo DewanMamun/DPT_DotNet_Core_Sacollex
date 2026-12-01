@@ -1,0 +1,815 @@
+﻿@page
+@model WebSacollex.Pages.Service.JobCardModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "IPS & Battery Service Job Card";
+}
+
+<style>
+    .jobcard-topbar {
+        background: linear-gradient(135deg, #111827 0%, #172033 100%);
+        color: #ffffff;
+        border-radius: 10px;
+        padding: 14px 20px;
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+    }
+
+    .jobcard-topbar-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 10px;
+        background-color: rgba(25, 198, 243, 0.14);
+        border: 1px solid rgba(25, 198, 243, 0.25);
+        color: #19c6f3;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .jobcard-ref-badge {
+        background-color: #19c6f3;
+        color: #091326;
+        font-weight: 700;
+        font-size: 0.9rem;
+        padding: 4px 16px;
+        border-radius: 6px;
+        letter-spacing: 0.3px;
+        display: inline-block;
+    }
+</style>
+
+<div class="container-fluid py-3">
+    <form method="post" id="jobCardForm" autocomplete="off">
+        @* <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div> *@
+
+        <!-- Top Action Bar (Dark Navy Theme matching reference) -->
+        <div class="jobcard-topbar d-flex flex-wrap justify-content-between align-items-center mb-3 sticky-top" style="z-index: 1020;">
+            <div class="d-flex align-items-center gap-3">
+                <div class="jobcard-topbar-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M.102 2.223A3.004 3.004 0 0 0 3.78 5.897l6.341 6.252A3.003 3.003 0 0 0 13 16a3 3 0 1 0-.851-5.878L5.897 3.781A3.004 3.004 0 0 0 2.223.1l2.141 2.142L4 4l-1.757.364zm13.37 9.019.528.026.287.445.445.287.026.529L15 13l-.242.471-.026.529-.445.287-.287.445-.529.026L13 15l-.471-.242-.529-.026-.287-.445-.445-.287-.026-.529L11 13l.242-.471.026-.529.445-.287.287-.445.529-.026L13 11z" />
+                    </svg>
+                </div>
+                <div>
+                    <h4 class="mb-0 fw-bold text-white">Service Job Card</h4>
+                    <small style="color: #94a3b8;">After-Sales Product Receiving &amp; Technician Assignment</small>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-3 mt-2 mt-md-0">
+                
+                <div class="vr bg-secondary d-none d-md-block" style="height: 36px;"></div>
+
+                <div class="d-flex flex-wrap gap-2">
+                   @*  <a asp-page="/Service/BillingDelivery" asp-route-jobNo="" class="btn btn-sm btn-outline-info">
+                        Billing &amp; Delivery &rarr;
+                    </a>
+                    <button type="reset" class="btn btn-sm btn-outline-light">Reset</button> *@
+                    <button type="submit" asp-page-handler="SaveDraft" class="btn btn-sm btn-outline-warning">Save Draft</button>
+                    <button type="submit" class="btn btn-sm fw-semibold" style="background-color: #19c6f3; color: #091326;">
+                        Save Job Card
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TOP BARCODE / SERIAL SCANNER CARD -->
+        <div class="card mb-3 shadow-sm border-0 bg-light">
+            <div class="card-body py-3">
+                <div class="row align-items-end g-3">
+                    <div class="col-md-7">
+                        <label asp-for="Input.Barcode" class="form-label fw-semibold mb-1">
+                            Product ID / Serial Number <span class="text-danger">*</span>
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white text-dark" title="Barcode Scanner">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M1.5 1a.5.5 0 0 0-.5.5v3a.5.5 0 0 1-1 0v-3A1.5 1.5 0 0 1 1.5 0h3a.5.5 0 0 1 0 1zM11 .5a.5.5 0 0 1 .5-.5h3A1.5 1.5 0 0 1 16 1.5v3a.5.5 0 0 1-1 0v-3a.5.5 0 0 0-.5-.5h-3a.5.5 0 0 1-.5-.5M.5 11a.5.5 0 0 1 .5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 1 0 1h-3A1.5 1.5 0 0 1 0 14.5v-3a.5.5 0 0 1 .5-.5m15 0a.5.5 0 0 1 .5.5v3a1.5 1.5 0 0 1-1.5 1.5h-3a.5.5 0 0 1 0-1h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 1 .5-.5M3 4.5a.5.5 0 0 1 1 0v7a.5.5 0 0 1-1 0zm2 0a.5.5 0 0 1 1 0v7a.5.5 0 0 1-1 0zm2 0a.5.5 0 0 1 1 0v7a.5.5 0 0 1-1 0zm2 0a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3 0a.5.5 0 0 1 1 0v7a.5.5 0 0 1-1 0z" />
+                                </svg>
+                            </span>
+                            <input asp-for="Input.Barcode" id="txtBarcodeSearch" class="form-control" placeholder="Scan barcode or enter Serial ID..." />
+                            <button type="button" id="btnBarcodeSearch" class="btn btn-primary px-4">
+                                &#128269; Search
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-5 text-muted small">
+                        Scan the product barcode or enter Serial ID to auto-populate Model, Brand, Warranty &amp; Sales Dates.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 1: Job Card & Customer Details -->
+        <div class="card mb-3 shadow-sm">
+            <div class="card-header fw-semibold bg-white">1. Job Card &amp; Customer Details</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <!-- Job No with Fetch button on right -->
+                    <div class="col-md-3">
+                        <label asp-for="Input.JobNo" class="form-label">Job No / Ref *</label>
+                        <div class="input-group">
+                            <input asp-for="Input.JobNo" id="txtJobNo" class="form-control" placeholder="e.g. JOB-2026/11-002" />
+                            <button type="button" id="btnFetchJob" class="btn btn-outline-primary" title="Load Existing Job Card">Fetch</button>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Input.JobDate" class="form-label">Job Date *</label>
+                        <input asp-for="Input.JobDate" type="date" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Input.ReceivedDateTime" class="form-label">Received Date &amp; Time *</label>
+                        <input asp-for="Input.ReceivedDateTime" type="datetime-local" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Input.ServiceCenterName" class="form-label">Service Center Name *</label>
+                        <input asp-for="Input.ServiceCenterName" class="form-control" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label asp-for="Input.CustomerType" class="form-label">Customer Type</label>
+                        <select asp-for="Input.CustomerType" class="form-select">
+                            <option value="">-- Select --</option>
+                            <option>Retail / Individual</option>
+                            <option>Dealer</option>
+                            <option>Corporate</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Input.CustomerName" class="form-label">Customer Name *</label>
+                        <input asp-for="Input.CustomerName" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Input.CustomerMobile" class="form-label">Customer Mobile</label>
+                        <input asp-for="Input.CustomerMobile" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Input.CustomerMobileAlt" class="form-label">Customer Mobile (Alt)</label>
+                        <input asp-for="Input.CustomerMobileAlt" class="form-control" />
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="Input.Address" class="form-label">Address</label>
+                        <input asp-for="Input.Address" class="form-control" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label asp-for="Input.DealerCode" class="form-label">Dealer Code</label>
+                        <input asp-for="Input.DealerCode" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Input.DealerName" class="form-label">Dealer Name</label>
+                        <input asp-for="Input.DealerName" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Input.DealerContactNumber" class="form-label">Dealer Contact Number</label>
+                        <input asp-for="Input.DealerContactNumber" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Input.DealerAddress" class="form-label">Dealer Address</label>
+                        <input asp-for="Input.DealerAddress" class="form-control" />
+                    </div>
+
+                    <!-- 22 Visible Complain Types with Checkboxes -->
+                    <div class="col-12">
+                        <div class="border rounded p-3 bg-light">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label fw-semibold mb-0">
+                                    Complain Type <span class="badge bg-primary ms-1" id="complainCountBadge">0 Selected</span>
+                                </label>
+                                <button type="button" id="btnClearComplains" class="btn btn-sm btn-link text-decoration-none p-0">
+                                    Clear All
+                                </button>
+                            </div>
+
+                            <div class="row g-2">
+                                @{
+                                    var complainTypes = new (int Id, string Name)[]
+                                    {
+                                                                (1,  "No Backup / Low Backup"),
+                                                                (2,  "Not Charging"),
+                                                                (3,  "Slow Charging"),
+                                                                (4,  "Overcharging / Boiling"),
+                                                                (5,  "Dead Battery / Zero Voltage"),
+                                                                (6,  "Cell Short / Dead Cell"),
+                                                                (7,  "Low Acid Gravity"),
+                                                                (8,  "Acid Leakage / Container Crack"),
+                                                                (9,  "Terminal Melted / Damaged"),
+                                                                (10, "Battery Swelling / Bulging"),
+                                                                (11, "BMS Fault / Cut-off Issue"),
+                                                                (12, "No Output / IPS Dead"),
+                                                                (13, "Overload Trip / Alarm"),
+                                                                (14, "Low Battery Alarm / Cut-off"),
+                                                                (15, "Inverter / MOSFET Burnt"),
+                                                                (16, "PCB / Microcontroller Fault"),
+                                                                (17, "Transformer Fault / Humming"),
+                                                                (18, "Display / LED Not Working"),
+                                                                (19, "Cooling Fan Not Working"),
+                                                                (20, "Main Line / Bypass Mode Issue"),
+                                                                (21, "Physical / Transit Damage"),
+                                                                (22, "Others")
+                                    };
+                                }
+
+                                @foreach (var item in complainTypes)
+                                {
+                                    var isChecked = Model.SelectedComplainTypeIds != null && Model.SelectedComplainTypeIds.Contains(item.Id);
+                                    <div class="col-xl-3 col-lg-4 col-md-4 col-sm-6">
+                                        <div class="form-check bg-white border rounded px-2 py-1 m-0 h-100 d-flex align-items-center">
+                                            <input class="form-check-input complain-chk ms-1 me-2 mt-0"
+                                                   type="checkbox"
+                                                   name="SelectedComplainTypeIds"
+                                                   value="@item.Id"
+                                                   id="chkComplain_@item.Id"
+                                                   @(isChecked ? "checked" : "") />
+                                            <label class="form-check-label small mb-0 w-100" for="chkComplain_@item.Id" style="cursor: pointer;">
+                                                @item.Name
+                                            </label>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 2: Product Model & Warranty Info -->
+        <div class="card mb-3 shadow-sm">
+            <div class="card-header fw-semibold bg-white">2. Product Model &amp; Warranty Info</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label asp-for="Input.Brand" class="form-label">Brand</label>
+                        <input asp-for="Input.Brand" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Input.Segment" class="form-label">Segment</label>
+                        <input asp-for="Input.Segment" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Input.Model" class="form-label">Model *</label>
+                        <input asp-for="Input.Model" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Input.ProfileType" class="form-label">Additional Field Profile *</label>
+                        <select asp-for="Input.ProfileType" id="profileTypeSelect" class="form-select">
+                            <option value="EV">EV Battery</option>
+                            <option value="ER">ER Battery</option>
+                            <option value="IPS">IPS Battery</option>
+                            <option value="SOLAR">Solar Battery</option>
+                            <option value="LIION">Li-ion Battery</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label asp-for="Input.WarrantyStatus" class="form-label">Warranty Status</label>
+                        <select asp-for="Input.WarrantyStatus" class="form-select">
+                            <option value="">-- Select --</option>
+                            <option>In Warranty</option>
+                            <option>Out of Warranty</option>
+                            <option>Warranty Void</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Input.DisplayProduct" class="form-label">Display Product</label>
+                        <input asp-for="Input.DisplayProduct" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Input.ProductionDate" class="form-label">Production Date</label>
+                        <input asp-for="Input.ProductionDate" type="date" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Input.FactoryWarehouseDeliveryDate" class="form-label">Factory/Warehouse Delivery Date</label>
+                        <input asp-for="Input.FactoryWarehouseDeliveryDate" type="date" class="form-control" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label asp-for="Input.SalesDate" class="form-label">Sales Date</label>
+                        <input asp-for="Input.SalesDate" type="date" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Input.WarrantyCardSalesDate" class="form-label">Warranty Card Sales Date</label>
+                        <input asp-for="Input.WarrantyCardSalesDate" type="date" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Input.CustomerProblem" class="form-label">Customer Problem</label>
+                        <textarea asp-for="Input.CustomerProblem" rows="1" class="form-control"></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 3: Model-Specific Additional Readings -->
+        <div class="card mb-3 shadow-sm border-primary">
+            <div class="card-header fw-semibold bg-primary text-white d-flex justify-content-between align-items-center">
+                <span>3. Model-Specific Additional Readings</span>
+                <span class="badge bg-light text-primary" id="activeProfileBadge">EV Battery</span>
+            </div>
+            <div class="card-body">
+
+                <!-- 3A: EV & ER Battery Panel -->
+                <div id="panel-EVER" class="profile-panel">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-2">
+                            <label class="form-label">Vehicle Type</label>
+                            <input asp-for="EvEr.VehicleType" class="form-control" />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Charger Condition</label>
+                            <select asp-for="EvEr.ChargerCondition" class="form-select">
+                                <option value="">--</option>
+                                <option>Good</option>
+                                <option>Bad</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Vehicle Condition</label>
+                            <select asp-for="EvEr.VehicleCondition" class="form-select">
+                                <option value="">--</option>
+                                <option>Good</option>
+                                <option>Bad</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Road Condition</label>
+                            <input asp-for="EvEr.RoadCondition" class="form-control" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Mileage</label>
+                            <input asp-for="EvEr.Mileage" type="number" step="0.01" class="form-control" />
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <!-- Table 1: After Charge (Initial) -->
+                        <div class="col-lg-6">
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-sm align-middle text-center mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th style="width: 175px;">After Charge (Initial)</th>
+                                            <th>Cell-1</th>
+                                            <th>Cell-2</th>
+                                            <th>Cell-3</th>
+                                            <th>Cell-4</th>
+                                            <th>Cell-5</th>
+                                            <th>Cell-6</th>
+                                            <th>OCV</th>
+                                            <th>LV</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td class="fw-medium">Acid Gravity</td>
+                                            <td><input asp-for="EvEr.InitCharge_SG_Cell1" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.InitCharge_SG_Cell2" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.InitCharge_SG_Cell3" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.InitCharge_SG_Cell4" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.InitCharge_SG_Cell5" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.InitCharge_SG_Cell6" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.InitCharge_SG_OCV" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.InitCharge_SG_LV" type="checkbox" class="form-check-input" /></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="fw-medium">Voltage</td>
+                                            <td><input asp-for="EvEr.InitCharge_V_Cell1" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.InitCharge_V_Cell2" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.InitCharge_V_Cell3" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.InitCharge_V_Cell4" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.InitCharge_V_Cell5" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.InitCharge_V_Cell6" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.InitCharge_V_OCV" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.InitCharge_V_LV" type="checkbox" class="form-check-input" /></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Table 2: After Discharge -->
+                        <div class="col-lg-6">
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-sm align-middle text-center mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th style="width: 175px;">After Discharge</th>
+                                            <th>Cell-1</th>
+                                            <th>Cell-2</th>
+                                            <th>Cell-3</th>
+                                            <th>Cell-4</th>
+                                            <th>Cell-5</th>
+                                            <th>Cell-6</th>
+                                            <th>OCV</th>
+                                            <th>LV</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td class="fw-medium">Acid Gravity</td>
+                                            <td><input asp-for="EvEr.Discharge_SG_Cell1" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.Discharge_SG_Cell2" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.Discharge_SG_Cell3" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.Discharge_SG_Cell4" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.Discharge_SG_Cell5" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.Discharge_SG_Cell6" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.Discharge_SG_OCV" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.Discharge_SG_LV" type="checkbox" class="form-check-input" /></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="fw-medium">Voltage</td>
+                                            <td><input asp-for="EvEr.Discharge_V_Cell1" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.Discharge_V_Cell2" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.Discharge_V_Cell3" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.Discharge_V_Cell4" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.Discharge_V_Cell5" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.Discharge_V_Cell6" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.Discharge_V_OCV" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="EvEr.Discharge_V_LV" type="checkbox" class="form-check-input" /></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3B: IPS & Solar Battery Panel -->
+                <div id="panel-IPSSOLAR" class="profile-panel d-none">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Usage Product</label>
+                            <input asp-for="IpsSolar.UsageProduct" class="form-control" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Watt</label>
+                            <input asp-for="IpsSolar.Backup_Watt" type="number" step="0.01" class="form-control" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Discharge Amp</label>
+                            <input asp-for="IpsSolar.Backup_DischargeAmp" type="number" step="0.01" class="form-control" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Backup Time (Mins)</label>
+                            <input asp-for="IpsSolar.Backup_TimeMinutes" type="number" step="0.01" class="form-control" />
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <!-- Table 1: Receiving Report -->
+                        <div class="col-lg-6">
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-sm align-middle text-center mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th style="width: 175px;">Receiving Report</th>
+                                            <th>Cell-1</th>
+                                            <th>Cell-2</th>
+                                            <th>Cell-3</th>
+                                            <th>Cell-4</th>
+                                            <th>Cell-5</th>
+                                            <th>Cell-6</th>
+                                            <th>OCV</th>
+                                            <th>LV</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td class="fw-medium">Acid Gravity</td>
+                                            <td><input asp-for="IpsSolar.Recv_SG_Cell1" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Recv_SG_Cell2" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Recv_SG_Cell3" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Recv_SG_Cell4" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Recv_SG_Cell5" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Recv_SG_Cell6" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Recv_SG_OCV" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Recv_SG_LV" type="checkbox" class="form-check-input" /></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="fw-medium">Voltage</td>
+                                            <td><input asp-for="IpsSolar.Recv_V_Cell1" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Recv_V_Cell2" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Recv_V_Cell3" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Recv_V_Cell4" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Recv_V_Cell5" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Recv_V_Cell6" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Recv_V_OCV" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Recv_V_LV" type="checkbox" class="form-check-input" /></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Table 2: After Charge -->
+                        <div class="col-lg-6">
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-sm align-middle text-center mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th style="width: 175px;">After Charge</th>
+                                            <th>Cell-1</th>
+                                            <th>Cell-2</th>
+                                            <th>Cell-3</th>
+                                            <th>Cell-4</th>
+                                            <th>Cell-5</th>
+                                            <th>Cell-6</th>
+                                            <th>OCV</th>
+                                            <th>LV</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td class="fw-medium">Acid Gravity</td>
+                                            <td><input asp-for="IpsSolar.Charge_SG_Cell1" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Charge_SG_Cell2" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Charge_SG_Cell3" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Charge_SG_Cell4" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Charge_SG_Cell5" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Charge_SG_Cell6" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Charge_SG_OCV" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Charge_SG_LV" type="checkbox" class="form-check-input" /></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="fw-medium">Voltage</td>
+                                            <td><input asp-for="IpsSolar.Charge_V_Cell1" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Charge_V_Cell2" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Charge_V_Cell3" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Charge_V_Cell4" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Charge_V_Cell5" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Charge_V_Cell6" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Charge_V_OCV" type="checkbox" class="form-check-input" /></td>
+                                            <td><input asp-for="IpsSolar.Charge_V_LV" type="checkbox" class="form-check-input" /></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3C: Li-ion Battery Panel -->
+                <div id="panel-LIION" class="profile-panel d-none">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Vehicle Type</label>
+                            <input asp-for="LiIon.VehicleType" class="form-control" />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Charger Condition</label>
+                            <select asp-for="LiIon.ChargerCondition" class="form-select">
+                                <option value="">--</option>
+                                <option>Good</option>
+                                <option>Bad</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Vehicle Condition</label>
+                            <select asp-for="LiIon.VehicleCondition" class="form-select">
+                                <option value="">--</option>
+                                <option>Good</option>
+                                <option>Bad</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Road Condition</label>
+                            <select asp-for="LiIon.RoadCondition" class="form-select">
+                                <option value="">--</option>
+                                <option>Good</option>
+                                <option>Bad</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">BMS Condition</label>
+                            <select asp-for="LiIon.BMSCondition" class="form-select">
+                                <option value="">--</option>
+                                <option>Good</option>
+                                <option>Bad</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Passenger Load</label>
+                            <input asp-for="LiIon.PassengerLoad" type="number" class="form-control" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Mileage</label>
+                            <input asp-for="LiIon.Mileage" type="number" step="0.01" class="form-control" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 4: Technician Diagnosis, Labour Hours & Spare Parts -->
+        <div class="card mb-4 shadow-sm">
+            <div class="card-header fw-semibold bg-white">4. Technician Diagnosis, Labour Hours &amp; Spare Parts</div>
+            <div class="card-body">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3">
+                        <label asp-for="Input.ServiceEngineerAssignDate" class="form-label">Service Engineer Assign Date</label>
+                        <input asp-for="Input.ServiceEngineerAssignDate" type="datetime-local" class="form-control" />
+                    </div>
+                    <div class="col-md-2">
+                        <label asp-for="Input.TechnicianID" class="form-label">Technician ID</label>
+                        <input asp-for="Input.TechnicianID" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Input.TechnicianName" class="form-label">Technician Name</label>
+                        <input asp-for="Input.TechnicianName" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Input.FaultyType" class="form-label">Faulty Type</label>
+                        <input asp-for="Input.FaultyType" class="form-control" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Input.ReplacementBatteryBarcode" class="form-label">Replacement Battery Barcode</label>
+                        <input asp-for="Input.ReplacementBatteryBarcode" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Input.JobStatus" class="form-label">Job Status</label>
+                        <select asp-for="Input.JobStatus" class="form-select">
+                            <option>Open</option>
+                            <option>In Progress</option>
+                            <option>Completed</option>
+                            <option>Delivered</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Input.TechnicianFoundProblem" class="form-label">Technician Found Problem</label>
+                        <textarea asp-for="Input.TechnicianFoundProblem" rows="2" class="form-control"></textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Input.TechnicianSolution" class="form-label">Technician Solution</label>
+                        <textarea asp-for="Input.TechnicianSolution" rows="2" class="form-control"></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Input.TechnicianRemarks" class="form-label">Technician Remarks</label>
+                        <input asp-for="Input.TechnicianRemarks" class="form-control" />
+                    </div>
+                </div>
+
+                <!-- Labour Hours Worked (Placed ABOVE Used Spare Parts, Single Row Only) -->
+                <div class="mb-2">
+                    <span class="fw-semibold">Labour Hours Worked</span>
+                </div>
+                <table class="table table-bordered table-sm mb-4" id="labourTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 20%;">Technician ID</th>
+                            <th style="width: 28%;">Technician Name</th>
+                            <th style="width: 37%;">Work / Task Description</th>
+                            <th style="width: 15%;">Hours Worked</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><input asp-for="LabourLog.TechnicianID" class="form-control form-control-sm" /></td>
+                            <td><input asp-for="LabourLog.TechnicianName" class="form-control form-control-sm" /></td>
+                            <td><input asp-for="LabourLog.TaskDescription" class="form-control form-control-sm" /></td>
+                            <td><input asp-for="LabourLog.HoursWorked" type="number" step="0.25" value="0.00" class="form-control form-control-sm" /></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- Used Spare Parts Grid (Multiple Rows) -->
+                <div class="mb-2">
+                    <span class="fw-semibold">Used Spare Parts</span>
+                </div>
+                <table class="table table-bordered table-sm align-middle" id="partsTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 22%;">Parts Code</th>
+                            <th style="width: 50%;">Used Spare Parts</th>
+                            <th style="width: 14%;">Qty</th>
+                            <th style="width: 14%;" class="text-center">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><input name="SpareParts[0].PartsCode" class="form-control form-control-sm" /></td>
+                            <td><input name="SpareParts[0].UsedSpareParts" class="form-control form-control-sm" /></td>
+                            <td><input name="SpareParts[0].Quantity" type="number" step="0.01" value="1" class="form-control form-control-sm" /></td>
+                            <td class="text-center">
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <button type="button" class="btn btn-outline-primary btn-add-row" title="Add Row">+</button>
+                                    <button type="button" class="btn btn-outline-danger btn-remove-row" title="Remove Row">&minus;</button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const profileSelect = document.getElementById('profileTypeSelect');
+            const badge = document.getElementById('activeProfileBadge');
+            const panelEvEr = document.getElementById('panel-EVER');
+            const panelIpsSolar = document.getElementById('panel-IPSSOLAR');
+            const panelLiIon = document.getElementById('panel-LIION');
+            const txtJobNo = document.getElementById('txtJobNo');
+            const lblJobRefBadge = document.getElementById('lblJobRefBadge');
+
+            // Sync top-right Job Card Reference pill live as Job No is typed
+            if (txtJobNo && lblJobRefBadge) {
+                txtJobNo.addEventListener('input', function () {
+                    lblJobRefBadge.textContent = this.value.trim() || 'NEW JOB';
+                });
+            }
+
+            function toggleProfilePanel() {
+                const val = profileSelect.value;
+                badge.textContent = profileSelect.options[profileSelect.selectedIndex].text;
+
+                panelEvEr.classList.add('d-none');
+                panelIpsSolar.classList.add('d-none');
+                panelLiIon.classList.add('d-none');
+
+                if (val === 'EV' || val === 'ER') {
+                    panelEvEr.classList.remove('d-none');
+                } else if (val === 'IPS' || val === 'SOLAR') {
+                    panelIpsSolar.classList.remove('d-none');
+                } else if (val === 'LIION') {
+                    panelLiIon.classList.remove('d-none');
+                }
+            }
+
+            profileSelect.addEventListener('change', toggleProfilePanel);
+            toggleProfilePanel();
+
+           // Dynamic Spare Parts rows (Add & Remove buttons on every row)
+            const partsBody = document.querySelector('#partsTable tbody');
+
+            function reindexPartsRows() {
+                Array.from(partsBody.rows).forEach((row, idx) => {
+                    row.querySelectorAll('input').forEach(inp => {
+                        inp.name = inp.name.replace(/SpareParts\[\d+\]/, `SpareParts[${idx}]`);
+                    });
+                });
+            }
+
+            partsBody.addEventListener('click', function (e) {
+                if (e.target.classList.contains('btn-add-row')) {
+                    const currentRow = e.target.closest('tr');
+                    const newRow = document.createElement('tr');
+                    newRow.innerHTML = `
+                        <td><input name="SpareParts[0].PartsCode" class="form-control form-control-sm" /></td>
+                        <td><input name="SpareParts[0].UsedSpareParts" class="form-control form-control-sm" /></td>
+                        <td><input name="SpareParts[0].Quantity" type="number" step="0.01" value="1" class="form-control form-control-sm" /></td>
+                        <td class="text-center">
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn btn-outline-primary btn-add-row" title="Add Row">+</button>
+                                <button type="button" class="btn btn-outline-danger btn-remove-row" title="Remove Row">&minus;</button>
+                            </div>
+                        </td>
+                    `;
+                    currentRow.insertAdjacentElement('afterend', newRow);
+                    reindexPartsRows();
+                } else if (e.target.classList.contains('btn-remove-row')) {
+                    if (partsBody.rows.length > 1) {
+                        e.target.closest('tr').remove();
+                        reindexPartsRows();
+                    } else {
+                        // Clear inputs if it is the last remaining row
+                        e.target.closest('tr').querySelectorAll('input').forEach(inp => {
+                            inp.value = inp.type === 'number' ? '1' : '';
+                        });
+                    }
+                }
+            });
+
+
+        })();
+
+        // Complain Type checkboxes counter & Clear All
+        const complainCheckboxes = document.querySelectorAll('.complain-chk');
+        const complainCountBadge = document.getElementById('complainCountBadge');
+        const btnClearComplains = document.getElementById('btnClearComplains');
+
+        function updateComplainCount() {
+            const count = document.querySelectorAll('.complain-chk:checked').length;
+            if (complainCountBadge) {
+                complainCountBadge.textContent = `${count} Selected`;
+            }
+        }
+
+        complainCheckboxes.forEach(chk => chk.addEventListener('change', updateComplainCount));
+        if (btnClearComplains) {
+            btnClearComplains.addEventListener('click', function () {
+                complainCheckboxes.forEach(chk => chk.checked = false);
+                updateComplainCount();
+            });
+        }
+        updateComplainCount();
+
+    </script>
+}

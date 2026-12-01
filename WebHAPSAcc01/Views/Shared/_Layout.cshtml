@@ -1,6 +1,9 @@
 ﻿@using WebHAPSAcc01
 
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
 
+@await RenderSectionAsync("Scripts", required: false)
 
 @using Microsoft.AspNetCore.Http
 @inject IHttpContextAccessor HttpContextAccessor
@@ -48,7 +51,7 @@
 
 
     <link href="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/style.min.css" rel="stylesheet" />
-    <link href="/navbar/css/styles.css" rel="stylesheet" />
+    @* <link href="/navbar/css/styles.css" rel="stylesheet" /> *@
     <script src="https://use.fontawesome.com/releases/v6.3.0/js/all.js" crossorigin="anonymous"></script>
 
 
