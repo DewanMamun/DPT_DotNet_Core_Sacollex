@@ -5,6 +5,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using System.Data;
 using WebHAPSAcc01.Models;
+using static WebSacollex.Pages.Home.ApprovalTemplateModel;
 
 namespace WebSacollex.Pages.Service
 {
@@ -199,7 +200,10 @@ namespace WebSacollex.Pages.Service
 
         public class PendingJob
         {
+            public int AssetId { get; set; } = 0;
             public string JobNo { get; set; } = string.Empty;
+            public string PrimaryPhone { get; set; } = string.Empty;
+            public string CustomerName { get; set; } = string.Empty;
             public string ProductName { get; set; } = string.Empty;
             public string SerialNumber { get; set; } = string.Empty;
             public string Status { get; set; } = string.Empty;
@@ -210,9 +214,11 @@ namespace WebSacollex.Pages.Service
             var pendingJobs = new List<PendingJob>();
 
             const string query = @"
-                            SELECT     TOP (100) PERCENT dbo.CC_Complaints.TicketNo, dbo.CC_CustomerProducts.ProductName, dbo.CC_CustomerProducts.SerialNumber, dbo.CC_Complaints.Status
+                            SELECT     TOP (100) PERCENT dbo.CC_CustomerProducts.AssetId, dbo.CC_Complaints.TicketNo, dbo.CC_Customers.PrimaryPhone, dbo.CC_Customers.CustomerName, 
+                                                  dbo.CC_CustomerProducts.ProductName, dbo.CC_CustomerProducts.SerialNumber, dbo.CC_Complaints.Status
                             FROM         dbo.CC_Complaints INNER JOIN
-                                                  dbo.CC_CustomerProducts ON dbo.CC_Complaints.AssetId = dbo.CC_CustomerProducts.AssetId
+                                                  dbo.CC_CustomerProducts ON dbo.CC_Complaints.AssetId = dbo.CC_CustomerProducts.AssetId INNER JOIN
+                                                  dbo.CC_Customers ON dbo.CC_Complaints.CustomerId = dbo.CC_Customers.CustomerId
                             WHERE     (dbo.CC_Complaints.Status = 'Open')
                             ORDER BY dbo.CC_Complaints.TicketNo";
 
@@ -226,10 +232,13 @@ namespace WebSacollex.Pages.Service
             {
                 pendingJobs.Add(new PendingJob
                 {
-                    JobNo = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
-                    ProductName = reader.IsDBNull(1) ? string.Empty : reader.GetString(1),
-                    SerialNumber = reader.IsDBNull(2) ? string.Empty : reader.GetString(2),
-                    Status = reader.IsDBNull(3) ? string.Empty : reader.GetString(3)
+                    AssetId = reader.GetInt32(0),
+                    JobNo = reader.IsDBNull(1) ? string.Empty : reader.GetString(1),
+                    PrimaryPhone = reader.IsDBNull(2) ? string.Empty : reader.GetString(2),
+                    CustomerName = reader.IsDBNull(3) ? string.Empty : reader.GetString(3),
+                    ProductName = reader.IsDBNull(4) ? string.Empty : reader.GetString(4),
+                    SerialNumber = reader.IsDBNull(5) ? string.Empty : reader.GetString(5),
+                    Status = reader.IsDBNull(6) ? string.Empty : reader.GetString(6)
                 });
             }
 
@@ -425,6 +434,74 @@ namespace WebSacollex.Pages.Service
 
             return barcodeDetailsList;
         }
+
+
+        public class UpdateSerialNumberRequest
+        {
+            public int? AssetId { get; set; }
+            public string SerialNumber { get; set; } = string.Empty;
+        }
+
+        public async Task<IActionResult> OnPostUpdateSerialNumberAsync([FromBody] List<UpdateSerialNumberRequest> model)
+        {
+            if (model == null || !model.Any())
+                return BadRequest(new { success = false, message = "No items received." });
+
+            try
+            {
+                await using var conn = (SqlConnection)CreateConnection();
+                await conn.OpenAsync();
+
+                await using var transaction = (SqlTransaction)await conn.BeginTransactionAsync();
+
+                // Match by row Id (and CustomerId when provided) so SerialNumber can actually change
+                const string query = @"
+                                UPDATE CC_CustomerProducts
+                                SET SerialNumber = @SerialNumber
+                                WHERE AssetId = @Id;";
+
+                int updatedCount = 0;
+
+                foreach (var item in model)
+                {
+                    if (!item.AssetId.HasValue || string.IsNullOrWhiteSpace(item.SerialNumber))
+                        continue;
+
+                    await using var cmd = new SqlCommand(query, conn, transaction);
+                    cmd.Parameters.Add("@Id", System.Data.SqlDbType.Int).Value = item.AssetId.Value;
+                    cmd.Parameters.Add("@SerialNumber", System.Data.SqlDbType.NVarChar, 100).Value = item.SerialNumber.Trim();
+
+                    updatedCount += await cmd.ExecuteNonQueryAsync();
+                }
+
+                await transaction.CommitAsync();
+
+                if (updatedCount == 0)
+                    return NotFound(new { success = false, message = "No matching record found to update." });
+
+                return new JsonResult(new
+                {
+                    success = true,
+                    updatedCount,
+                    message = "Saved/Updated successfully!"
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { success = false, message = $"Internal server error: {ex.Message}" });
+            }
+        }
+
+
+
+
+
+
+
+
+
+
+
 
 
 

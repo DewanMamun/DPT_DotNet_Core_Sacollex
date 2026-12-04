@@ -8,6 +8,8 @@
 
 }
 
+@Html.AntiForgeryToken()
+
 <style>
     .jobcard-topbar {
         background: linear-gradient(135deg, #111827 0%, #172033 100%);
@@ -73,6 +75,13 @@
         border-radius: 6px;
         letter-spacing: 0.3px;
         display: inline-block;
+    }
+
+    /* Custom width for Pending Jobs Modal */
+    #pendingJobsModal .modal-dialog {
+        max-width: 810px; /* Change this value (e.g., 960px, 1280px, or 92vw) as needed */
+        width: 95%;
+        margin: 1.25rem auto;
     }
 
     /* Compact font size & scrollable table area for Pending Jobs Modal */
@@ -106,22 +115,34 @@
         padding: 0.35rem 0.85rem;
     }
 </style>
-
 <!-- MODAL FORM Pending List-->
 <div class="modal fade" id="pendingJobsModal" tabindex="-1" aria-labelledby="pendingJobsModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header py-2 px-3">
                 <h5 class="modal-title fw-semibold" id="pendingJobsModalLabel">Pending Jobs</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
+                <!-- Search Option -->
+                <div class="input-group input-group-sm mb-2">
+                    <span class="input-group-text">Search</span>
+                    <input type="text"
+                           id="txtPendingJobSearch"
+                           class="form-control"
+                           placeholder="Search by Job No, Phone, Customer, Product, Serial Number, or Status..."
+                           autocomplete="off">
+                    <button type="button" class="btn btn-outline-secondary" id="btnClearPendingSearch">Clear</button>
+                </div>
+
                 <div class="table-responsive">
-                    <table class="table table-sm table-bordered table-hover align-middle mb-0">
+                    <table class="table table-sm table-bordered table-hover align-middle mb-0" id="tblPendingJobs">
                         <thead class="table-light">
                             <tr>
                                 <th class="text-center">Select</th>
                                 <th>Job No</th>
+                                <th>Phone</th>
+                                <th>Customer Name</th>
                                 <th>Product Name</th>
                                 <th>Serial Number</th>
                                 <th>Status</th>
@@ -132,7 +153,10 @@
                             {
                                 @foreach (var job in Model.PendingJobList)
                                 {
-                                    <tr data-job-no="@job.JobNo"
+                                    <tr data-job-id="@job.AssetId"
+                                        data-job-no="@job.JobNo"
+                                        data-primary-phone="@job.PrimaryPhone"
+                                        data-customer-name="@job.CustomerName"
                                         data-product-name="@job.ProductName"
                                         data-serial-number="@job.SerialNumber"
                                         data-status="@job.Status"
@@ -144,8 +168,37 @@
                                                    value="@job.JobNo">
                                         </td>
                                         <td class="text-nowrap">@job.JobNo</td>
+                                        <td class="text-nowrap">@job.PrimaryPhone</td>
+                                        <td>@job.CustomerName</td>
                                         <td>@job.ProductName</td>
-                                        <td class="text-nowrap">@job.SerialNumber</td>
+                                        <!-- Serial Number with Edit -> Update flow -->
+                                        <td class="text-nowrap">
+                                            <div class="d-flex align-items-center gap-1 serial-cell-wrapper" style="min-width: 210px;">
+                                                <!-- View Mode -->
+                                                <span class="serial-display text-break">@job.SerialNumber</span>
+                                                <button type="button"
+                                                        class="btn btn-outline-secondary btn-sm py-0 px-2 ms-auto btn-edit-serial"
+                                                        title="Edit Serial Number">
+                                                    Edit
+                                                </button>
+
+                                                <!-- Edit Mode (hidden until Edit is clicked) -->
+                                                <input type="text"
+                                                       class="form-control form-control-sm serial-edit-input d-none"
+                                                       value="@job.SerialNumber"
+                                                       aria-label="Edit Serial Number">
+                                                <button type="button"
+                                                        class="btn btn-success btn-sm py-0 px-2 btn-update-serial d-none"
+                                                        title="Update Serial Number">
+                                                    Update
+                                                </button>
+                                                <button type="button"
+                                                        class="btn btn-outline-secondary btn-sm py-0 px-2 btn-cancel-serial d-none"
+                                                        title="Cancel">
+                                                    Cancel
+                                                </button>
+                                            </div>
+                                        </td>
                                         <td class="text-nowrap">@job.Status</td>
                                     </tr>
                                 }
@@ -153,16 +206,20 @@
                             else
                             {
                                 <tr>
-                                    <td colspan="5" class="text-center text-muted py-3">No open pending jobs found.</td>
+                                    <td colspan="7" class="text-center text-muted py-3">No open pending jobs found.</td>
                                 </tr>
                             }
                         </tbody>
                     </table>
                 </div>
+                <div id="pendingJobNoMatchRow" class="text-center text-muted py-3 d-none">
+                    No matching pending jobs found.
+                </div>
             </div>
             <div class="modal-footer py-2 px-3">
+                <span class="me-auto small text-muted" id="serialUpdateFeedback"></span>
                 <button type="button" class="btn btn-primary" id="btnConfirmSelectJob">Use Selected</button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                @* <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button> *@
             </div>
         </div>
     </div>
@@ -1158,6 +1215,469 @@
                     }
                 });
             }
+
+
+            // =====================================================================
+            // 5.  // Search, Edit and update barcode by the user
+            // =====================================================================
+
+            // A.Search Job Item in Pending Jobs Modal
+            function SearchJobItem() {
+                var input = document.getElementById("txtPendingJobSearch");
+                var tbody = document.getElementById("tblModalPendingJobBody");
+                var noMatchRow = document.getElementById("pendingJobNoMatchRow");
+
+                if (!input || !tbody) {
+                    console.log("SearchJobItem: missing input or tbody");
+                    return;
+                }
+
+                var filter = input.value.trim().toLowerCase();
+                var rows = tbody.getElementsByTagName("tr");
+                var matchCount = 0;
+
+                for (var i = 0; i < rows.length; i++) {
+                    var row = rows[i];
+
+                    // Skip empty / no-match placeholder rows that use colspan
+                    if (row.id === "pendingJobNoMatchRow" || row.querySelector("td[colspan]")) {
+                        continue;
+                    }
+
+                    // Include visible edit input text if user is typing a serial number
+                    var editInput = row.querySelector(".serial-edit-input");
+                    var extraText = (editInput && !editInput.classList.contains("d-none")) ? editInput.value : "";
+
+                    var rowText = (row.innerText + " " + extraText).toLowerCase();
+                    var isMatch = (filter === "" || rowText.indexOf(filter) !== -1);
+
+                    row.style.display = isMatch ? "" : "none";
+                    if (isMatch) {
+                        matchCount++;
+                    }
+                }
+
+                if (noMatchRow) {
+                    noMatchRow.style.display = (matchCount === 0 && filter !== "") ? "" : "none";
+                }
+            }
+
+            function ClearSearchJobItem() {
+                var input = document.getElementById("txtPendingJobSearch");
+                if (!input) return;
+                input.value = "";
+                SearchJobItem();
+                input.focus();
+            }
+
+            $(document).ready(function () {
+                $(document).on("keyup input change", "#txtPendingJobSearch", function () {
+                    SearchJobItem();
+                });
+
+                $(document).on("click", "#btnClearPendingSearch", function () {
+                    ClearSearchJobItem();
+                });
+
+                $("#pendingJobsModal").on("shown.bs.modal", function () {
+                    SearchJobItem();
+                    $("#txtPendingJobSearch").trigger("focus");
+                });
+            });
+
+            // B. Open update button to execute update
+            function EditSerialNumber(editBtn) {
+                var row = editBtn ? editBtn.closest("tr") : null;
+                if (!row) return;
+
+                // Also select the radio button for this job row
+                var radio = row.querySelector(".job-row-radio");
+                if (radio) {
+                    radio.checked = true;
+                }
+
+                var displaySpan = row.querySelector(".serial-display");
+                var editInput = row.querySelector(".serial-edit-input");
+                var updateBtn = row.querySelector(".btn-update-serial");
+                var cancelBtn = row.querySelector(".btn-cancel-serial");
+
+                // Hide view mode
+                if (displaySpan) displaySpan.classList.add("d-none");
+                editBtn.classList.add("d-none");
+
+                // Show edit mode
+                if (editInput) {
+                    editInput.classList.remove("d-none");
+                    editInput.value = displaySpan ? displaySpan.textContent.trim() : editInput.value;
+                    editInput.focus();
+                    editInput.select();
+                }
+                if (updateBtn) updateBtn.classList.remove("d-none");
+                if (cancelBtn) cancelBtn.classList.remove("d-none");
+            }
+
+            function CancelEditSerialNumber(cancelBtn) {
+                var row = cancelBtn ? cancelBtn.closest("tr") : null;
+                if (!row) return;
+
+                var displaySpan = row.querySelector(".serial-display");
+                var editBtn = row.querySelector(".btn-edit-serial");
+                var editInput = row.querySelector(".serial-edit-input");
+                var updateBtn = row.querySelector(".btn-update-serial");
+
+                // Hide edit mode
+                if (editInput) editInput.classList.add("d-none");
+                if (updateBtn) updateBtn.classList.add("d-none");
+                cancelBtn.classList.add("d-none");
+
+                // Restore view mode
+                if (displaySpan) displaySpan.classList.remove("d-none");
+                if (editBtn) editBtn.classList.remove("d-none");
+            }
+
+            $(document).ready(function () {
+                $(document).on("click", "#tblModalPendingJobBody .btn-edit-serial", function (e) {
+                    e.stopPropagation();
+                    EditSerialNumber(this);
+                });
+
+                $(document).on("click", "#tblModalPendingJobBody .btn-cancel-serial", function (e) {
+                    e.stopPropagation();
+                    CancelEditSerialNumber(this);
+                });
+            });
+
+            // C. Update serial number in the database
+
+            function UpdateSerialNumber2DB(row, assetId, serialNumber) {
+                
+                var paraMeter = [{
+                    AssetId: assetId,
+                    SerialNumber: serialNumber
+                }];
+
+                //console.log("Updating Serial Number:", paraMeter);
+
+               var antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
+
+                $.ajax({
+                    url: window.location.pathname + "?handler=UpdateSerialNumber",
+                    type: "POST",
+                    contentType: "application/json; charset=utf-8",
+                    headers: {
+                        "RequestVerificationToken": antiForgeryToken
+                    },
+                    data: JSON.stringify(paraMeter),
+                    success: function (data) {
+                        if (data && data.success === false) {
+                            alert(data.message || "Failed to update serial number.");
+                            return;
+                        }
+
+                        // Update the row display and data attribute without losing modal state
+                        if (row) {
+                            var displaySpan = row.querySelector(".serial-display");
+                            var editInput = row.querySelector(".serial-edit-input");
+                            var updateBtn = row.querySelector(".btn-update-serial");
+                            var cancelBtn = row.querySelector(".btn-cancel-serial");
+                            var editBtn = row.querySelector(".btn-edit-serial");
+
+                            row.dataset.serialNumber = serialNumber;
+                            if (displaySpan) {
+                                displaySpan.textContent = serialNumber;
+                                displaySpan.classList.remove("d-none");
+                            }
+                            if (editBtn) editBtn.classList.remove("d-none");
+                            if (editInput) editInput.classList.add("d-none");
+                            if (updateBtn) updateBtn.classList.add("d-none");
+                            if (cancelBtn) cancelBtn.classList.add("d-none");
+                        }
+
+                        var feedbackEl = document.getElementById("serialUpdateFeedback");
+                        if (feedbackEl) {
+                            feedbackEl.className = "me-auto small text-success";
+                            feedbackEl.textContent = (data && data.message) || "Serial number updated successfully!";
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error("Error " + error, xhr.responseText);
+                        var msg = xhr.responseText || error || "An error occurred while updating.";
+                        try {
+                            var parsed = JSON.parse(xhr.responseText);
+                            if (parsed && parsed.message) msg = parsed.message;
+                        } catch (e) { }
+
+                        var feedbackEl = document.getElementById("serialUpdateFeedback");
+                        if (feedbackEl) {
+                            feedbackEl.className = "me-auto small text-danger";
+                            feedbackEl.textContent = msg;
+                        } else {
+                            alert("An error occurred: " + msg);
+                        }
+                    }
+                });
+            }
+
+            function UpdateSerialNumber(updateBtn) {
+                var row = updateBtn ? updateBtn.closest("tr") : null;
+                if (!row) return;
+
+                var editInput = row.querySelector(".serial-edit-input");
+                if (!editInput) return;
+
+                var newSerial = editInput.value.trim();
+                if (!newSerial) {
+                    alert("Serial Number cannot be empty.");
+                    editInput.focus();
+                    return;
+                }
+
+                var rawAssetId = row.dataset.jobId;
+                var assetId = rawAssetId ? parseInt(rawAssetId, 10) : 0;
+                if (!assetId) {
+                    alert("Invalid Asset ID for this row.");
+                    return;
+                }
+
+                UpdateSerialNumber2DB(row, assetId, newSerial);
+            }
+
+            $(document).ready(function () {
+                $(document).on("click", "#tblModalPendingJobBody .btn-update-serial", function (e) {
+                    e.stopPropagation();
+                    UpdateSerialNumber(this);
+                });
+
+                $(document).on("keydown", "#tblModalPendingJobBody .serial-edit-input", function (e) {
+                    if (e.key === "Enter") {
+                        e.preventDefault();
+                        var row = this.closest("tr");
+                        var updateBtn = row ? row.querySelector(".btn-update-serial") : null;
+                        if (updateBtn) {
+                            UpdateSerialNumber(updateBtn);
+                        }
+                    } else if (e.key === "Escape") {
+                        e.preventDefault();
+                        var row = this.closest("tr");
+                        var cancelBtn = row ? row.querySelector(".btn-cancel-serial") : null;
+                        if (cancelBtn && typeof CancelEditSerialNumber === "function") {
+                            CancelEditSerialNumber(cancelBtn);
+                        }
+                    }
+                });
+            });
+
+
+
+            // =====================================================================
+            // 6.  // Load Barcode and it's information direct from MODAL FORM
+            // =====================================================================
+
+                    (() => {
+            function setProductSource(isFound) {
+                const box = document.getElementById("productSourceBox");
+                const textEl = document.getElementById("productSourceText");
+                const badgeEl = document.getElementById("productSourceBadge");
+                const hiddenInput = document.getElementById("hdnProductSource");
+
+                if (!box || !textEl || !badgeEl) return;
+
+                // Reset previous color classes
+                box.classList.remove(
+                    "bg-white", "text-muted",
+                    "bg-success-subtle", "border-success", "text-success",
+                    "bg-warning-subtle", "border-warning", "text-dark"
+                );
+                badgeEl.classList.remove("bg-secondary", "bg-success", "bg-warning", "text-dark");
+
+                if (isFound === true) {
+                    // Found in DB -> In-House (Own Product)
+                    box.classList.add("bg-success-subtle", "border-success", "text-success");
+                    textEl.textContent = "In-House Product";
+                    badgeEl.classList.add("bg-success");
+                    badgeEl.textContent = "OWN";
+                    if (hiddenInput) hiddenInput.value = "In-House";
+                } else if (isFound === false) {
+                    // Not found in DB -> Outside Product
+                    box.classList.add("bg-warning-subtle", "border-warning", "text-dark");
+                    textEl.textContent = "Outside Product";
+                    badgeEl.classList.add("bg-warning", "text-dark");
+                    badgeEl.textContent = "OUTSIDE";
+                    if (hiddenInput) hiddenInput.value = "Outside";
+                } else {
+                    // Reset to default state
+                    box.classList.add("bg-white", "text-muted");
+                    textEl.textContent = "-- Not Searched --";
+                    badgeEl.classList.add("bg-secondary");
+                    badgeEl.textContent = "Pending";
+                    if (hiddenInput) hiddenInput.value = "";
+                }
+            }
+
+            async function SearchBarcodeBySerial(serialOverride) {
+                const barcodeInput = document.getElementById("txtBarcodeSearch");
+                const searchBtn = document.getElementById("btnBarcodeSearch");
+
+                if (typeof serialOverride === "string" && barcodeInput) {
+                    barcodeInput.value = serialOverride;
+                }
+
+                const productID = (barcodeInput?.value || "").trim();
+
+                if (!productID) {
+                    alert("Please scan or enter a Product ID / Serial Number first.");
+                    return;
+                }
+
+                const originalBtnHtml = searchBtn ? searchBtn.innerHTML : "";
+                if (searchBtn) {
+                    searchBtn.disabled = true;
+                    searchBtn.textContent = "Searching...";
+                }
+
+                const applyLoadedStyle = (el) => {
+                    if (!el) return;
+                    el.style.setProperty("color", "#0f172a", "important");
+                    el.style.setProperty("-webkit-text-fill-color", "#0f172a", "important");
+                    el.style.setProperty("font-weight", "600", "important");
+                    if (el.disabled) {
+                        el.style.setProperty("background-color", "#e9ecef", "important");
+                        el.style.setProperty("opacity", "1", "important");
+                    }
+                };
+
+                const setFieldValue = (id, val) => {
+                    const el = document.getElementById(id);
+                    if (el) {
+                        el.value = val ?? "";
+                        applyLoadedStyle(el);
+                    }
+                };
+
+                try {
+                    // Matches OnGetBarcodeInfoAsync(string productID)
+                    const response = await fetch(`?handler=BarcodeInfo&productID=${encodeURIComponent(productID)}`, {
+                        headers: { "Accept": "application/json" }
+                    });
+
+                    // 404 NotFound from C# means barcode is not in DB -> Outside Product
+                    if (response.status === 404) {
+                        setProductSource(false);
+
+                        // Clear fields so user can manually enter Outside product details
+                        setFieldValue("txtDealerCode", "");
+                        setFieldValue("txtDealerName", "");
+                        setFieldValue("txtDealerContactNumber", "");
+                        setFieldValue("txtDealerAddress", "");
+                        setFieldValue("txtBrand", "");
+                        setFieldValue("txtSegment", "");
+                        setFieldValue("txtModel", "");
+                        setFieldValue("txtSalesDate", "");
+                        return;
+                    }
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+
+                    const result = await response.json();
+
+                    // Found in database -> In-House Product
+                    setProductSource(true);
+
+                    // Format TDate ("2026-03-15T00:00:00") to "YYYY-MM-DD" for <input type="date">
+                    const rawDate = result.tDate ?? result.TDate ?? "";
+                    const formattedDate = (rawDate && !rawDate.startsWith("0001-01-01"))
+                        ? rawDate.split("T")[0]
+                        : "";
+
+                    // Populate all textboxes from BarcodeDetails JSON
+                    setFieldValue("txtDealerCode", result.dealerCode ?? result.DealerCode);
+                    setFieldValue("txtDealerName", result.dealerName ?? result.DealerName);
+                    setFieldValue("txtDealerContactNumber", result.dealerContact ?? result.DealerContact);
+                    setFieldValue("txtDealerAddress", result.dealerAddress ?? result.DealerAddress);
+                    setFieldValue("txtBrand", result.brand ?? result.Brand);
+                    setFieldValue("txtSegment", result.productName ?? result.ProductName);
+                    setFieldValue("txtModel", result.itemName ?? result.ItemName);
+                    setFieldValue("txtSalesDate", formattedDate);
+
+                } catch (err) {
+                    console.error("Barcode lookup error:", err);
+                    alert("Error searching Product ID. Please try again.");
+                } finally {
+                    if (searchBtn) {
+                        searchBtn.disabled = false;
+                        searchBtn.innerHTML = originalBtnHtml;
+                    }
+                }
+            }
+
+            // Confirm Selected Job Button -> Populate Serial, Close Modal, and Trigger Search Immediately
+            function ConfirmSelectedPendingJob() {
+                const checkedRadio = document.querySelector("#tblModalPendingJobBody .job-row-radio:checked");
+                if (!checkedRadio) {
+                    const feedbackEl = document.getElementById("serialUpdateFeedback");
+                    if (feedbackEl) {
+                        feedbackEl.className = "me-auto small text-warning";
+                        feedbackEl.textContent = "Please select a Job No first.";
+                    } else {
+                        alert("Please select a Job No first.");
+                    }
+                    return;
+                }
+
+                const row = checkedRadio.closest("tr");
+                if (!row) return;
+
+                const editInput = row.querySelector(".serial-edit-input");
+                const isEditing = editInput && !editInput.classList.contains("d-none");
+                const serialNumber = (
+                    isEditing
+                        ? editInput.value
+                        : (row.dataset.serialNumber || row.querySelector(".serial-display")?.textContent || "")
+                ).trim();
+
+                const barcodeInput = document.getElementById("txtBarcodeSearch");
+                if (barcodeInput) {
+                    barcodeInput.value = serialNumber;
+                }
+
+                const modalEl = document.getElementById("pendingJobsModal");
+                if (modalEl && window.bootstrap?.Modal) {
+                    const modalInstance = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+                    modalInstance.hide();
+                }
+
+                // Execute the barcode/serial search immediately
+                SearchBarcodeBySerial(serialNumber);
+            }
+
+            // Expose SearchBarcodeBySerial if an existing #btnBarcodeSearch listener or external script calls it
+            window.SearchBarcodeBySerial = SearchBarcodeBySerial;
+
+            $(document).ready(function () {
+                        document.addEventListener("click", function (e) {
+                    const btn = e.target.closest("#btnConfirmSelectJob");
+                    if (!btn) return;
+
+                    e.preventDefault();
+                    e.stopPropagation();
+                    ConfirmSelectedPendingJob();
+        });
+            });
+
+
+        })();
+
+
+
+
+
+
+
+
+
+
 
 
 
