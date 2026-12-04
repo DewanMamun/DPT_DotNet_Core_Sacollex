@@ -3,6 +3,9 @@
 @{
     Layout = "_Layout";
     ViewData["Title"] = "IPS & Battery Service Job Card";
+
+    string dateNow = DateTime.Now.ToString("yyyy-MM-dd");
+
 }
 
 <style>
@@ -38,6 +41,132 @@
         display: inline-block;
     }
 </style>
+
+<style>
+    .jobcard-topbar {
+        background: linear-gradient(135deg, #111827 0%, #172033 100%);
+        color: #ffffff;
+        border-radius: 10px;
+        padding: 14px 20px;
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+    }
+
+    .jobcard-topbar-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 10px;
+        background-color: rgba(25, 198, 243, 0.14);
+        border: 1px solid rgba(25, 198, 243, 0.25);
+        color: #19c6f3;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .jobcard-ref-badge {
+        background-color: #19c6f3;
+        color: #091326;
+        font-weight: 700;
+        font-size: 0.9rem;
+        padding: 4px 16px;
+        border-radius: 6px;
+        letter-spacing: 0.3px;
+        display: inline-block;
+    }
+
+    /* Compact font size & scrollable table area for Pending Jobs Modal */
+    #pendingJobsModal .modal-title {
+        font-size: 1rem;
+    }
+
+    #pendingJobsModal .modal-body {
+        max-height: 55vh; /* Forces scrollbar once list exceeds 55% of screen height */
+        overflow-y: auto;
+        padding: 0.75rem;
+    }
+
+    #pendingJobsModal .table {
+        font-size: 0.8125rem; /* ~13px compact font size */
+    }
+
+        #pendingJobsModal .table thead th {
+            position: sticky;
+            top: -0.75rem; /* Keeps header pinned at the top while scrolling */
+            z-index: 2;
+            background-color: #f8f9fa;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            box-shadow: inset 0 -1px 0 #dee2e6;
+        }
+
+    #pendingJobsModal .modal-footer .btn {
+        font-size: 0.85rem;
+        padding: 0.35rem 0.85rem;
+    }
+</style>
+
+<!-- MODAL FORM Pending List-->
+<div class="modal fade" id="pendingJobsModal" tabindex="-1" aria-labelledby="pendingJobsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header py-2 px-3">
+                <h5 class="modal-title fw-semibold" id="pendingJobsModalLabel">Pending Jobs</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-center">Select</th>
+                                <th>Job No</th>
+                                <th>Product Name</th>
+                                <th>Serial Number</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tblModalPendingJobBody">
+                            @if (Model.PendingJobList != null && Model.PendingJobList.Any())
+                            {
+                                @foreach (var job in Model.PendingJobList)
+                                {
+                                    <tr data-job-no="@job.JobNo"
+                                        data-product-name="@job.ProductName"
+                                        data-serial-number="@job.SerialNumber"
+                                        data-status="@job.Status"
+                                        style="cursor: pointer;">
+                                        <td class="text-center">
+                                            <input type="radio"
+                                                   name="rdoSelectedJob"
+                                                   class="form-check-input job-row-radio"
+                                                   value="@job.JobNo">
+                                        </td>
+                                        <td class="text-nowrap">@job.JobNo</td>
+                                        <td>@job.ProductName</td>
+                                        <td class="text-nowrap">@job.SerialNumber</td>
+                                        <td class="text-nowrap">@job.Status</td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-3">No open pending jobs found.</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer py-2 px-3">
+                <button type="button" class="btn btn-primary" id="btnConfirmSelectJob">Use Selected</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <div class="container-fluid py-3">
     <form method="post" id="jobCardForm" autocomplete="off">
@@ -78,14 +207,14 @@
         <div class="card mb-3 shadow-sm border-0 bg-light">
             <div class="card-body py-3">
                 <div class="row align-items-end g-3">
-                    <div class="col-md-7">
+                    <div class="col-md-6">
                         <label asp-for="Input.Barcode" class="form-label fw-semibold mb-1">
                             Product ID / Serial Number <span class="text-danger">*</span>
                         </label>
                         <div class="input-group">
                             <span class="input-group-text bg-white text-dark" title="Barcode Scanner">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
-                                    <path d="M1.5 1a.5.5 0 0 0-.5.5v3a.5.5 0 0 1-1 0v-3A1.5 1.5 0 0 1 1.5 0h3a.5.5 0 0 1 0 1zM11 .5a.5.5 0 0 1 .5-.5h3A1.5 1.5 0 0 1 16 1.5v3a.5.5 0 0 1-1 0v-3a.5.5 0 0 0-.5-.5h-3a.5.5 0 0 1-.5-.5M.5 11a.5.5 0 0 1 .5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 1 0 1h-3A1.5 1.5 0 0 1 0 14.5v-3a.5.5 0 0 1 .5-.5m15 0a.5.5 0 0 1 .5.5v3a1.5 1.5 0 0 1-1.5 1.5h-3a.5.5 0 0 1 0-1h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 1 .5-.5M3 4.5a.5.5 0 0 1 1 0v7a.5.5 0 0 1-1 0zm2 0a.5.5 0 0 1 1 0v7a.5.5 0 0 1-1 0zm2 0a.5.5 0 0 1 1 0v7a.5.5 0 0 1-1 0zm2 0a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3 0a.5.5 0 0 1 1 0v7a.5.5 0 0 1-1 0z" />
+                                    <path d="M1.5 1a.5.5 0 0 0-.5.5v3a.5.5 0 0 1-1 0v-3A1.5 1.5 0 0 1 1.5 0h3a.5.5 0 0 1 0 1zM11 .5a.5.5 0 0 1 .5-.5h3A1.5 1.5 0 0 1 16 1.5v3a.5.5 0 0 1-1 0v-3a.5.5 0 0 0-.5-.5h-3a.5.5 0 0 1-.5-.5M.5 11a.5.5 0 0 1 .5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 1 0 1h-3A1.5 1.5 0 0 1 0 14.5v-3a.5.5 0 0 1 .5-.5m15 0a.5.5 0 0 1 .5.5v3a.5.5 0 0 1-1.5 1.5h-3a.5.5 0 0 1 0-1h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 1 .5-.5M3 4.5a.5.5 0 0 1 1 0v7a.5.5 0 0 1-1 0zm2 0a.5.5 0 0 1 1 0v7a.5.5 0 0 1-1 0zm2 0a.5.5 0 0 1 1 0v7a.5.5 0 0 1-1 0zm2 0a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3 0a.5.5 0 0 1 1 0v7a.5.5 0 0 1-1 0z" />
                                 </svg>
                             </span>
                             <input asp-for="Input.Barcode" id="txtBarcodeSearch" class="form-control" placeholder="Scan barcode or enter Serial ID..." />
@@ -94,7 +223,19 @@
                             </button>
                         </div>
                     </div>
-                    <div class="col-md-5 text-muted small">
+
+                    <!-- Product Source Status Box (In-House vs Outside) -->
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold mb-1">Product Source</label>
+                        <div id="productSourceBox" class="form-control d-flex align-items-center justify-content-between bg-white text-muted fw-semibold">
+                            <span id="productSourceText">-- Not Searched --</span>
+                            <span id="productSourceBadge" class="badge bg-secondary">Pending</span>
+                        </div>
+                        <!-- Optional: Hidden field if you want to submit "In-House" or "Outside" in OnPost -->
+                        <input type="hidden" id="hdnProductSource" name="Input.ProductSource" value="" />
+                    </div>
+
+                    <div class="col-md-3 text-muted small">
                         Scan the product barcode or enter Serial ID to auto-populate Model, Brand, Warranty &amp; Sales Dates.
                     </div>
                 </div>
@@ -103,32 +244,50 @@
 
         <!-- SECTION 1: Job Card & Customer Details -->
         <div class="card mb-3 shadow-sm">
-            <div class="card-header fw-semibold bg-white">1. Job Card &amp; Customer Details</div>
+            <div class="card-header fw-semibold bg-white">1. Job Card, Customer &amp; Dealer Details</div>
             <div class="card-body">
                 <div class="row g-3">
                     <!-- Job No with Fetch button on right -->
                     <div class="col-md-3">
                         <label asp-for="Input.JobNo" class="form-label">Job No / Ref *</label>
                         <div class="input-group">
-                            <input asp-for="Input.JobNo" id="txtJobNo" class="form-control" placeholder="e.g. JOB-2026/11-002" />
-                            <button type="button" id="btnFetchJob" class="btn btn-outline-primary" title="Load Existing Job Card">Fetch</button>
+                            <input disabled asp-for="Input.JobNo" id="txtJobNo" value="@Model.JobRefNumber" class="form-control" placeholder="e.g. JOB-2026/11-002" />
+                            @* <button type="button" id="btnFetchJob" class="btn btn-outline-primary" title="Load Existing Job Card">Fetch</button> *@
+                            <button type="button"
+                                    id="btnFetchJob"
+                                    class="btn btn-outline-primary"
+                                    title="Load Existing Job Card"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#pendingJobsModal">
+                                Fetch
+                            </button>
                         </div>
                     </div>
                     <div class="col-md-3">
                         <label asp-for="Input.JobDate" class="form-label">Job Date *</label>
-                        <input asp-for="Input.JobDate" type="date" class="form-control" />
+                        <input asp-for="Input.JobDate" type="date" class="form-control" value="@dateNow" />
                     </div>
                     <div class="col-md-3">
                         <label asp-for="Input.ReceivedDateTime" class="form-label">Received Date &amp; Time *</label>
                         <input asp-for="Input.ReceivedDateTime" type="datetime-local" class="form-control" />
                     </div>
-                    <div class="col-md-3">
+                   @*  <div class="col-md-3">
                         <label asp-for="Input.ServiceCenterName" class="form-label">Service Center Name *</label>
                         <input asp-for="Input.ServiceCenterName" class="form-control" />
+                    </div> *@
+                    <div class="col-md-3">
+                        <label asp-for="Input.ServiceCenterName" class="form-label">Service Center Name *</label>
+                        <select id="ddlBranch" class="form-control" required asp-for="mySOVoucherDetails[0].BrID">
+                            <option value="">-- Select Branch --</option>
+                            @foreach (var item in Model.Branches)
+                            {
+                                <option value="@item.BrID"> @item.BrName </option>
+                            }
+                        </select>
                     </div>
 
                     <div class="col-md-3">
-                        <label asp-for="Input.CustomerType" class="form-label">Customer Type</label>
+                        <label asp-for="Input.CustomerType" class="form-label">Customer Type *</label>
                         <select asp-for="Input.CustomerType" class="form-select">
                             <option value="">-- Select --</option>
                             <option>Retail / Individual</option>
@@ -138,37 +297,37 @@
                     </div>
                     <div class="col-md-3">
                         <label asp-for="Input.CustomerName" class="form-label">Customer Name *</label>
-                        <input asp-for="Input.CustomerName" class="form-control" />
+                        <input id="Input_CustomerName" asp-for="Input.CustomerName" class="form-control" />
                     </div>
                     <div class="col-md-3">
-                        <label asp-for="Input.CustomerMobile" class="form-label">Customer Mobile</label>
-                        <input asp-for="Input.CustomerMobile" class="form-control" />
+                        <label asp-for="Input.CustomerMobile" class="form-label">Customer Mobile *</label>
+                        <input id="Input_CustomerMobile" asp-for="Input.CustomerMobile" class="form-control" />
                     </div>
                     <div class="col-md-3">
                         <label asp-for="Input.CustomerMobileAlt" class="form-label">Customer Mobile (Alt)</label>
-                        <input asp-for="Input.CustomerMobileAlt" class="form-control" />
+                        <input id="Input_CustomerMobileAlt" asp-for="Input.CustomerMobileAlt" class="form-control" />
                     </div>
 
                     <div class="col-12">
                         <label asp-for="Input.Address" class="form-label">Address</label>
-                        <input asp-for="Input.Address" class="form-control" />
+                        <input id="Input_Address" asp-for="Input.Address" class="form-control" />
                     </div>
 
                     <div class="col-md-3">
                         <label asp-for="Input.DealerCode" class="form-label">Dealer Code</label>
-                        <input asp-for="Input.DealerCode" class="form-control" />
+                        <input id="txtDealerCode" disabled asp-for="Input.DealerCode" class="form-control" />
                     </div>
                     <div class="col-md-3">
                         <label asp-for="Input.DealerName" class="form-label">Dealer Name</label>
-                        <input asp-for="Input.DealerName" class="form-control" />
+                        <input id="txtDealerName" disabled asp-for="Input.DealerName" class="form-control" />
                     </div>
                     <div class="col-md-3">
                         <label asp-for="Input.DealerContactNumber" class="form-label">Dealer Contact Number</label>
-                        <input asp-for="Input.DealerContactNumber" class="form-control" />
+                        <input id="txtDealerContactNumber" disabled asp-for="Input.DealerContactNumber" class="form-control" />
                     </div>
                     <div class="col-md-3">
                         <label asp-for="Input.DealerAddress" class="form-label">Dealer Address</label>
-                        <input asp-for="Input.DealerAddress" class="form-control" />
+                        <input id="txtDealerAddress" disabled asp-for="Input.DealerAddress" class="form-control" />
                     </div>
 
                     <!-- 22 Visible Complain Types with Checkboxes -->
@@ -184,51 +343,22 @@
                             </div>
 
                             <div class="row g-2">
-                                @{
-                                    var complainTypes = new (int Id, string Name)[]
-                                    {
-                                                                (1,  "No Backup / Low Backup"),
-                                                                (2,  "Not Charging"),
-                                                                (3,  "Slow Charging"),
-                                                                (4,  "Overcharging / Boiling"),
-                                                                (5,  "Dead Battery / Zero Voltage"),
-                                                                (6,  "Cell Short / Dead Cell"),
-                                                                (7,  "Low Acid Gravity"),
-                                                                (8,  "Acid Leakage / Container Crack"),
-                                                                (9,  "Terminal Melted / Damaged"),
-                                                                (10, "Battery Swelling / Bulging"),
-                                                                (11, "BMS Fault / Cut-off Issue"),
-                                                                (12, "No Output / IPS Dead"),
-                                                                (13, "Overload Trip / Alarm"),
-                                                                (14, "Low Battery Alarm / Cut-off"),
-                                                                (15, "Inverter / MOSFET Burnt"),
-                                                                (16, "PCB / Microcontroller Fault"),
-                                                                (17, "Transformer Fault / Humming"),
-                                                                (18, "Display / LED Not Working"),
-                                                                (19, "Cooling Fan Not Working"),
-                                                                (20, "Main Line / Bypass Mode Issue"),
-                                                                (21, "Physical / Transit Damage"),
-                                                                (22, "Others")
-                                    };
-                                }
-
-                                @foreach (var item in complainTypes)
+                                @foreach (var item in Model.myComplainCategories)
                                 {
-                                    var isChecked = Model.SelectedComplainTypeIds != null && Model.SelectedComplainTypeIds.Contains(item.Id);
                                     <div class="col-xl-3 col-lg-4 col-md-4 col-sm-6">
                                         <div class="form-check bg-white border rounded px-2 py-1 m-0 h-100 d-flex align-items-center">
                                             <input class="form-check-input complain-chk ms-1 me-2 mt-0"
                                                    type="checkbox"
-                                                   name="SelectedComplainTypeIds"
-                                                   value="@item.Id"
-                                                   id="chkComplain_@item.Id"
-                                                   @(isChecked ? "checked" : "") />
-                                            <label class="form-check-label small mb-0 w-100" for="chkComplain_@item.Id" style="cursor: pointer;">
-                                                @item.Name
+                                                   value="@item.ComplainTypeName"
+                                                   data-id="@item.ComplainTypeID"
+                                                   id="chkComplain_@item.ComplainTypeID" />
+                                            <label class="form-check-label small mb-0 w-100" for="chkComplain_@item.ComplainTypeID" style="cursor: pointer;">
+                                                @item.ComplainTypeName
                                             </label>
                                         </div>
                                     </div>
                                 }
+
                             </div>
                         </div>
                     </div>
@@ -243,15 +373,15 @@
                 <div class="row g-3">
                     <div class="col-md-3">
                         <label asp-for="Input.Brand" class="form-label">Brand</label>
-                        <input asp-for="Input.Brand" class="form-control" />
+                        <input id="txtBrand" asp-for="Input.Brand" class="form-control" />
                     </div>
                     <div class="col-md-3">
                         <label asp-for="Input.Segment" class="form-label">Segment</label>
-                        <input asp-for="Input.Segment" class="form-control" />
+                        <input id="txtSegment" asp-for="Input.Segment" class="form-control" />
                     </div>
                     <div class="col-md-3">
                         <label asp-for="Input.Model" class="form-label">Model *</label>
-                        <input asp-for="Input.Model" class="form-control" />
+                        <input id="txtModel" asp-for="Input.Model" class="form-control" />
                     </div>
                     <div class="col-md-3">
                         <label asp-for="Input.ProfileType" class="form-label">Additional Field Profile *</label>
@@ -288,11 +418,11 @@
 
                     <div class="col-md-3">
                         <label asp-for="Input.SalesDate" class="form-label">Sales Date</label>
-                        <input asp-for="Input.SalesDate" type="date" class="form-control" />
+                        <input id="txtSalesDate" asp-for="Input.SalesDate" type="date" class="form-control" />
                     </div>
                     <div class="col-md-3">
                         <label asp-for="Input.WarrantyCardSalesDate" class="form-label">Warranty Card Sales Date</label>
-                        <input asp-for="Input.WarrantyCardSalesDate" type="date" class="form-control" />
+                        <input id="txtWarrantyCardSalesDate" asp-for="Input.WarrantyCardSalesDate" type="date" class="form-control" />
                     </div>
                     <div class="col-md-6">
                         <label asp-for="Input.CustomerProblem" class="form-label">Customer Problem</label>
@@ -314,8 +444,14 @@
                 <div id="panel-EVER" class="profile-panel">
                     <div class="row g-3 mb-3">
                         <div class="col-md-2">
+                           @*  <label class="form-label">Vehicle Type</label>
+                            <input asp-for="EvEr.VehicleType" class="form-control" /> *@
                             <label class="form-label">Vehicle Type</label>
-                            <input asp-for="EvEr.VehicleType" class="form-control" />
+                            <select asp-for="EvEr.VehicleType" class="form-select">
+                                <option value="">--</option>
+                                <option>Type-A</option>
+                                <option>Type-B</option>
+                            </select>
                         </div>
                         <div class="col-md-2">
                             <label class="form-label">Charger Condition</label>
@@ -611,11 +747,7 @@
                         <label asp-for="Input.ServiceEngineerAssignDate" class="form-label">Service Engineer Assign Date</label>
                         <input asp-for="Input.ServiceEngineerAssignDate" type="datetime-local" class="form-control" />
                     </div>
-                    <div class="col-md-2">
-                        <label asp-for="Input.TechnicianID" class="form-label">Technician ID</label>
-                        <input asp-for="Input.TechnicianID" class="form-control" />
-                    </div>
-                    <div class="col-md-4">
+                    <div class="col-md-6">
                         <label asp-for="Input.TechnicianName" class="form-label">Technician Name</label>
                         <input asp-for="Input.TechnicianName" class="form-control" />
                     </div>
@@ -652,28 +784,13 @@
                     </div>
                 </div>
 
-                <!-- Labour Hours Worked (Placed ABOVE Used Spare Parts, Single Row Only) -->
-                <div class="mb-2">
-                    <span class="fw-semibold">Labour Hours Worked</span>
+                <!-- Hours Worked (Single Field) -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3">
+                        <label asp-for="LabourLog.HoursWorked" class="form-label fw-semibold">Hours Worked</label>
+                        <input asp-for="LabourLog.HoursWorked" type="number" step="0.25" value="0.00" class="form-control" />
+                    </div>
                 </div>
-                <table class="table table-bordered table-sm mb-4" id="labourTable">
-                    <thead class="table-light">
-                        <tr>
-                            <th style="width: 20%;">Technician ID</th>
-                            <th style="width: 28%;">Technician Name</th>
-                            <th style="width: 37%;">Work / Task Description</th>
-                            <th style="width: 15%;">Hours Worked</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><input asp-for="LabourLog.TechnicianID" class="form-control form-control-sm" /></td>
-                            <td><input asp-for="LabourLog.TechnicianName" class="form-control form-control-sm" /></td>
-                            <td><input asp-for="LabourLog.TaskDescription" class="form-control form-control-sm" /></td>
-                            <td><input asp-for="LabourLog.HoursWorked" type="number" step="0.25" value="0.00" class="form-control form-control-sm" /></td>
-                        </tr>
-                    </tbody>
-                </table>
 
                 <!-- Used Spare Parts Grid (Multiple Rows) -->
                 <div class="mb-2">
@@ -682,17 +799,17 @@
                 <table class="table table-bordered table-sm align-middle" id="partsTable">
                     <thead class="table-light">
                         <tr>
-                            <th style="width: 22%;">Parts Code</th>
-                            <th style="width: 50%;">Used Spare Parts</th>
+                            <th style="width: 42%;">Used Spare Parts</th>
                             <th style="width: 14%;">Qty</th>
+                            <th style="width: 30%;">Remarks</th>
                             <th style="width: 14%;" class="text-center">Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr>
-                            <td><input name="SpareParts[0].PartsCode" class="form-control form-control-sm" /></td>
                             <td><input name="SpareParts[0].UsedSpareParts" class="form-control form-control-sm" /></td>
                             <td><input name="SpareParts[0].Quantity" type="number" step="0.01" value="1" class="form-control form-control-sm" /></td>
+                            <td><input name="SpareParts[0].Remarks" class="form-control form-control-sm" /></td>
                             <td class="text-center">
                                 <div class="btn-group btn-group-sm" role="group">
                                     <button type="button" class="btn btn-outline-primary btn-add-row" title="Add Row">+</button>
@@ -705,111 +822,353 @@
 
             </div>
         </div>
+
+
     </form>
 </div>
 
 @section Scripts {
     <script>
-        (function () {
-            const profileSelect = document.getElementById('profileTypeSelect');
-            const badge = document.getElementById('activeProfileBadge');
-            const panelEvEr = document.getElementById('panel-EVER');
-            const panelIpsSolar = document.getElementById('panel-IPSSOLAR');
-            const panelLiIon = document.getElementById('panel-LIION');
-            const txtJobNo = document.getElementById('txtJobNo');
-            const lblJobRefBadge = document.getElementById('lblJobRefBadge');
+        document.addEventListener("DOMContentLoaded", function () {
+            // =========================================================
+            // 1. PROFILE TYPE PANEL SWITCHER
+            // =========================================================
+            const profileSelect = document.getElementById("profileTypeSelect");
+            const profileBadge = document.getElementById("activeProfileBadge");
+            const allPanels = document.querySelectorAll(".profile-panel");
 
-            // Sync top-right Job Card Reference pill live as Job No is typed
-            if (txtJobNo && lblJobRefBadge) {
-                txtJobNo.addEventListener('input', function () {
-                    lblJobRefBadge.textContent = this.value.trim() || 'NEW JOB';
-                });
-            }
+            const panelMapping = {
+                "EV": "panel-EVER",
+                "ER": "panel-EVER",
+                "IPS": "panel-IPSSOLAR",
+                "SOLAR": "panel-IPSSOLAR",
+                "LIION": "panel-LIION"
+            };
 
-            function toggleProfilePanel() {
-                const val = profileSelect.value;
-                badge.textContent = profileSelect.options[profileSelect.selectedIndex].text;
+            function updateProfileView() {
+                if (!profileSelect) return;
+                const selectedValue = profileSelect.value;
+                const selectedText = profileSelect.options[profileSelect.selectedIndex].text;
 
-                panelEvEr.classList.add('d-none');
-                panelIpsSolar.classList.add('d-none');
-                panelLiIon.classList.add('d-none');
+                if (profileBadge) {
+                    profileBadge.textContent = selectedText;
+                }
 
-                if (val === 'EV' || val === 'ER') {
-                    panelEvEr.classList.remove('d-none');
-                } else if (val === 'IPS' || val === 'SOLAR') {
-                    panelIpsSolar.classList.remove('d-none');
-                } else if (val === 'LIION') {
-                    panelLiIon.classList.remove('d-none');
+                allPanels.forEach(panel => panel.classList.add("d-none"));
+
+                const targetPanelId = panelMapping[selectedValue];
+                const targetPanel = document.getElementById(targetPanelId);
+                if (targetPanel) {
+                    targetPanel.classList.remove("d-none");
                 }
             }
 
-            profileSelect.addEventListener('change', toggleProfilePanel);
-            toggleProfilePanel();
-
-           // Dynamic Spare Parts rows (Add & Remove buttons on every row)
-            const partsBody = document.querySelector('#partsTable tbody');
-
-            function reindexPartsRows() {
-                Array.from(partsBody.rows).forEach((row, idx) => {
-                    row.querySelectorAll('input').forEach(inp => {
-                        inp.name = inp.name.replace(/SpareParts\[\d+\]/, `SpareParts[${idx}]`);
-                    });
-                });
+            if (profileSelect) {
+                profileSelect.addEventListener("change", updateProfileView);
+                updateProfileView();
             }
 
-            partsBody.addEventListener('click', function (e) {
-                if (e.target.classList.contains('btn-add-row')) {
-                    const currentRow = e.target.closest('tr');
-                    const newRow = document.createElement('tr');
-                    newRow.innerHTML = `
-                        <td><input name="SpareParts[0].PartsCode" class="form-control form-control-sm" /></td>
-                        <td><input name="SpareParts[0].UsedSpareParts" class="form-control form-control-sm" /></td>
-                        <td><input name="SpareParts[0].Quantity" type="number" step="0.01" value="1" class="form-control form-control-sm" /></td>
-                        <td class="text-center">
-                            <div class="btn-group btn-group-sm" role="group">
-                                <button type="button" class="btn btn-outline-primary btn-add-row" title="Add Row">+</button>
-                                <button type="button" class="btn btn-outline-danger btn-remove-row" title="Remove Row">&minus;</button>
-                            </div>
-                        </td>
-                    `;
-                    currentRow.insertAdjacentElement('afterend', newRow);
-                    reindexPartsRows();
-                } else if (e.target.classList.contains('btn-remove-row')) {
-                    if (partsBody.rows.length > 1) {
-                        e.target.closest('tr').remove();
-                        reindexPartsRows();
-                    } else {
-                        // Clear inputs if it is the last remaining row
-                        e.target.closest('tr').querySelectorAll('input').forEach(inp => {
-                            inp.value = inp.type === 'number' ? '1' : '';
-                        });
+            // =========================================================
+            // 2. COMPLAIN TYPE CHECKBOXES COUNTER & CLEAR ALL
+            // =========================================================
+            const complainCheckboxes = document.querySelectorAll('.complain-chk');
+            const complainCountBadge = document.getElementById('complainCountBadge');
+            const btnClearComplains = document.getElementById('btnClearComplains');
+
+            function updateComplainCount() {
+                const count = document.querySelectorAll('.complain-chk:checked').length;
+                if (complainCountBadge) {
+                    complainCountBadge.textContent = `${count} Selected`;
+                }
+            }
+
+            complainCheckboxes.forEach(chk => chk.addEventListener('change', updateComplainCount));
+            if (btnClearComplains) {
+                btnClearComplains.addEventListener('click', function () {
+                    complainCheckboxes.forEach(chk => chk.checked = false);
+                    updateComplainCount();
+                });
+            }
+            updateComplainCount();
+
+            // =========================================================
+            // 3. PENDING JOB MODAL SELECTION & CUSTOMER INFO FETCH
+            // =========================================================
+            const btnConfirmSelectJob = document.getElementById("btnConfirmSelectJob");
+            if (btnConfirmSelectJob) {
+                btnConfirmSelectJob.addEventListener("click", async function () {
+                    const checked = document.querySelector('input[name="rdoSelectedJob"]:checked');
+                    if (!checked) {
+                        alert("Please select a pending job first.");
+                        return;
                     }
-                }
-            });
 
+                    const jobNo = checked.value;
+                    const confirmBtn = this;
+                    const originalText = confirmBtn.textContent;
 
-        })();
+                    confirmBtn.disabled = true;
+                    confirmBtn.textContent = "Loading...";
 
-        // Complain Type checkboxes counter & Clear All
-        const complainCheckboxes = document.querySelectorAll('.complain-chk');
-        const complainCountBadge = document.getElementById('complainCountBadge');
-        const btnClearComplains = document.getElementById('btnClearComplains');
+                    const applyLoadedFontStyle = (el, isDisabled) => {
+                        if (!el) return;
+                        el.style.setProperty("color", "#0f172a", "important");
+                        el.style.setProperty("-webkit-text-fill-color", "#0f172a", "important");
+                        el.style.setProperty("font-weight", "600", "important");
+                        if (isDisabled) {
+                            el.style.setProperty("background-color", "#e9ecef", "important");
+                            el.style.setProperty("opacity", "1", "important");
+                        } else {
+                            el.style.removeProperty("background-color");
+                            el.style.removeProperty("opacity");
+                        }
+                    };
 
-        function updateComplainCount() {
-            const count = document.querySelectorAll('.complain-chk:checked').length;
-            if (complainCountBadge) {
-                complainCountBadge.textContent = `${count} Selected`;
+                    try {
+                        const url = `?handler=CustomerInfo&jobNo=${encodeURIComponent(jobNo)}`;
+                        const response = await fetch(url, {
+                            headers: { "Accept": "application/json" }
+                        });
+
+                        if (!response.ok) {
+                            throw new Error(`Request failed with status ${response.status}`);
+                        }
+
+                        const data = await response.json();
+
+                        // Always-disabled fields after load (txtBarcodeSearch moved here)
+                        const lockedValues = {
+                            "txtJob": data.jobNo ?? data.JobNo ?? jobNo,
+                            "txtJobNo": data.jobNo ?? data.JobNo ?? jobNo,
+                            "Input_JobNo": data.jobNo ?? data.JobNo ?? jobNo,
+                            "Input_CustomerMobile": data.primaryPhone ?? data.PrimaryPhone ?? "",
+                            "txtBrand": data.productName ?? data.ProductName ?? "",
+                            "txtBarcodeSearch": data.serialNumber ?? data.SerialNumber ?? ""
+                        };
+
+                        Object.entries(lockedValues).forEach(([id, val]) => {
+                            document.querySelectorAll(`[id="${id}"]`).forEach(el => {
+                                el.value = val;
+                                el.disabled = true;
+                                el.setAttribute("disabled", "disabled");
+                                applyLoadedFontStyle(el, true);
+                            });
+                        });
+
+                        // Editable customer fields (txtBarcodeSearch removed from here)
+                        const editableUpdates = {
+                            "Input_CustomerName": data.customerName ?? data.CustomerName ?? "",
+                            "Input_CustomerMobileAlt": data.alternatePhone ?? data.AlternatePhone ?? "",
+                            "Input_Address": data.address ?? data.Address ?? ""
+                        };
+
+                        Object.entries(editableUpdates).forEach(([id, val]) => {
+                            const el = document.getElementById(id);
+                            if (el) {
+                                el.value = val;
+                                el.disabled = false;
+                                el.removeAttribute("disabled");
+                                el.readOnly = false;
+                                applyLoadedFontStyle(el, false);
+                            }
+                        });
+
+                        // Check Complain Type checkboxes from IssueCategory (scoped to .complain-chk)
+                        const rawIssues = data.issueCategory ?? data.IssueCategory ?? "";
+                        const selectedIssues = rawIssues
+                            .split(",")
+                            .map(item => item.trim().toLowerCase())
+                            .filter(item => item.length > 0);
+
+                        complainCheckboxes.forEach(cb => {
+                            const valMatch = (cb.value || "").trim().toLowerCase();
+                            const labelEl = cb.id ? document.querySelector(`label[for="${cb.id}"]`) : cb.closest("label, .form-check, div");
+                            const textMatch = labelEl ? labelEl.textContent.trim().toLowerCase() : "";
+
+                            const shouldCheck = selectedIssues.includes(valMatch) || selectedIssues.includes(textMatch);
+
+                            if (cb.checked !== shouldCheck) {
+                                cb.checked = shouldCheck;
+                                cb.dispatchEvent(new Event("change", { bubbles: true }));
+                            }
+                        });
+
+                        const modalEl = document.getElementById("pendingJobsModal");
+                        const modalInstance = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+
+                        const cleanupModalState = () => {
+                            document.querySelectorAll(".modal-backdrop").forEach(b => b.remove());
+                            document.body.classList.remove("modal-open");
+                            document.body.style.removeProperty("overflow");
+                            document.body.style.removeProperty("padding-right");
+                            document.documentElement.style.removeProperty("overflow");
+                        };
+
+                        modalEl.addEventListener("hidden.bs.modal", function onHidden() {
+                            modalEl.removeEventListener("hidden.bs.modal", onHidden);
+                            cleanupModalState();
+                        });
+
+                        modalInstance.hide();
+
+                        setTimeout(() => {
+                            if (!modalEl.classList.contains("show")) {
+                                cleanupModalState();
+                            }
+                        }, 350);
+                    } catch (err) {
+                        console.error("Error loading customer info:", err);
+                        alert("Failed to load customer information. Please try again.");
+                    } finally {
+                        confirmBtn.disabled = false;
+                        confirmBtn.textContent = originalText;
+                    }
+                });
             }
-        }
 
-        complainCheckboxes.forEach(chk => chk.addEventListener('change', updateComplainCount));
-        if (btnClearComplains) {
-            btnClearComplains.addEventListener('click', function () {
-                complainCheckboxes.forEach(chk => chk.checked = false);
-                updateComplainCount();
-            });
-        }
-        updateComplainCount();
+
+            // =====================================================================
+            // 4.  // Helper function to update the In-House / Outside status box
+            // =====================================================================
+        
+            function setProductSource(isFound) {
+                const box = document.getElementById("productSourceBox");
+                const textEl = document.getElementById("productSourceText");
+                const badgeEl = document.getElementById("productSourceBadge");
+                const hiddenInput = document.getElementById("hdnProductSource");
+
+                if (!box || !textEl || !badgeEl) return;
+
+                // Reset previous color classes
+                box.classList.remove("bg-white", "text-muted", "bg-success-subtle", "border-success", "text-success", "bg-warning-subtle", "border-warning", "text-dark");
+                badgeEl.classList.remove("bg-secondary", "bg-success", "bg-warning", "text-dark");
+
+                if (isFound === true) {
+                    // Found in DB -> In-House (Own Product)
+                    box.classList.add("bg-success-subtle", "border-success", "text-success");
+                    textEl.textContent = "In-House Product";
+                    badgeEl.classList.add("bg-success");
+                    badgeEl.textContent = "OWN";
+                    if (hiddenInput) hiddenInput.value = "In-House";
+                } else if (isFound === false) {
+                    // Not found in DB -> Outside Product
+                    box.classList.add("bg-warning-subtle", "border-warning", "text-dark");
+                    textEl.textContent = "Outside Product";
+                    badgeEl.classList.add("bg-warning", "text-dark");
+                    badgeEl.textContent = "OUTSIDE";
+                    if (hiddenInput) hiddenInput.value = "Outside";
+                } else {
+                    // Reset to default state
+                    box.classList.add("bg-white", "text-muted");
+                    textEl.textContent = "-- Not Searched --";
+                    badgeEl.classList.add("bg-secondary");
+                    badgeEl.textContent = "Pending";
+                    if (hiddenInput) hiddenInput.value = "";
+                }
+            }
+
+            // Barcode Search Button Click Event
+            const btnBarcodeSearch = document.getElementById("btnBarcodeSearch");
+            if (btnBarcodeSearch) {
+                btnBarcodeSearch.addEventListener("click", async function () {
+                    const barcodeInput = document.getElementById("txtBarcodeSearch");
+                    const productID = (barcodeInput?.value || "").trim();
+
+                    if (!productID) {
+                        alert("Please scan or enter a Product ID / Serial Number first.");
+                        return;
+                    }
+
+                    const originalBtnHtml = this.innerHTML;
+                    this.disabled = true;
+                    this.textContent = "Searching...";
+
+                    const applyLoadedStyle = (el) => {
+                        if (!el) return;
+                        el.style.setProperty("color", "#0f172a", "important");
+                        el.style.setProperty("-webkit-text-fill-color", "#0f172a", "important");
+                        el.style.setProperty("font-weight", "600", "important");
+                        if (el.disabled) {
+                            el.style.setProperty("background-color", "#e9ecef", "important");
+                            el.style.setProperty("opacity", "1", "important");
+                        }
+                    };
+
+                    const setFieldValue = (id, val) => {
+                        const el = document.getElementById(id);
+                        if (el) {
+                            el.value = val ?? "";
+                            applyLoadedStyle(el);
+                        }
+                    };
+
+                    try {
+                        // Matches OnGetBarcodeInfoAsync(string productID)
+                        const response = await fetch(`?handler=BarcodeInfo&productID=${encodeURIComponent(productID)}`, {
+                            headers: { "Accept": "application/json" }
+                        });
+
+                        // 404 NotFound from C# means barcode is not in DB -> Outside Product
+                        if (response.status === 404) {
+                            setProductSource(false);
+
+                            // Clear fields so user can manually enter Outside product details
+                            setFieldValue("txtDealerCode", "");
+                            setFieldValue("txtDealerName", "");
+                            setFieldValue("txtDealerContactNumber", "");
+                            setFieldValue("txtDealerAddress", "");
+                            setFieldValue("txtBrand", "");
+                            setFieldValue("txtSegment", "");
+                            setFieldValue("txtModel", "");
+                            setFieldValue("txtSalesDate", "");
+                            return;
+                        }
+
+                        if (!response.ok) {
+                            throw new Error(`HTTP ${response.status}`);
+                        }
+
+                        const result = await response.json();
+
+                        // Found in database -> In-House Product
+                        setProductSource(true);
+
+                        // Format TDate ("2026-03-15T00:00:00") to "YYYY-MM-DD" for <input type="date">
+                        const rawDate = result.tDate ?? result.TDate ?? "";
+                        const formattedDate = (rawDate && !rawDate.startsWith("0001-01-01"))
+                            ? rawDate.split("T")[0]
+                            : "";
+
+                        // Populate all textboxes from BarcodeDetails JSON
+                        setFieldValue("txtDealerCode", result.dealerCode ?? result.DealerCode);
+                        setFieldValue("txtDealerName", result.dealerName ?? result.DealerName);
+                        setFieldValue("txtDealerContactNumber", result.dealerContact ?? result.DealerContact);
+                        setFieldValue("txtDealerAddress", result.dealerAddress ?? result.DealerAddress);
+                        setFieldValue("txtBrand", result.brand ?? result.Brand);
+                        setFieldValue("txtSegment", result.productName ?? result.ProductName); // Mapped to ProductName (adjust if Segment is separate)
+                        setFieldValue("txtModel", result.itemName ?? result.ItemName);          // Mapped to ItemName (adjust if Model is separate)
+                        setFieldValue("txtSalesDate", formattedDate);
+
+                    } catch (err) {
+                        console.error("Barcode lookup error:", err);
+                        alert("Error searching Product ID. Please try again.");
+                    } finally {
+                        this.disabled = false;
+                        this.innerHTML = originalBtnHtml;
+                    }
+                });
+            }
+
+
+
+
+
+
+
+
+
+
+        });
 
     </script>
 }

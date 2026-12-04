@@ -24,17 +24,16 @@
         user-select: none;
     }
 </style>
-
 <style>
     #logListModal .modal-dialog {
         max-width: 865px;
     }
 
-    /* Top header matching reference image */
+    /* Top header in white with black text */
     #logListModal .modal-header {
-        background-color: #00a8f3;
-        color: #ffffff;
-        border-bottom-color: #0095d9;
+        background-color: #ffffff;
+        color: #000000;
+        border-bottom-color: #dee2e6;
     }
 
     /* Top cyan/ice-blue filter bar matching reference */
@@ -85,8 +84,8 @@
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header py-2">
-                <h6 class="modal-title fw-bold text-white" id="logListModalLabel">Call &amp; Activity Logs</h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <h6 class="modal-title fw-bold text-dark" id="logListModalLabel">Call &amp; Activity Logs</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
             <form method="post" id="frmLogFilter" class="d-flex flex-column overflow-hidden">
@@ -183,7 +182,6 @@
         </div>
     </div>
 </div>
-
 <!-- MAIN CONSOLE BODY -->
 <div class="container-fluid py-2">
 
