@@ -495,6 +495,63 @@ namespace WebSacollex.Pages.Service
 
 
 
+        public class ProductionDateModel
+        {
+            public DateTime ProductionDate { get; set; } = DateTime.MinValue;
+          
+        }
+
+        public async Task<IActionResult> OnGetProductionDateInfoAsync(string productID)
+        {
+            if (string.IsNullOrWhiteSpace(productID))
+                return BadRequest(new { message = "ProductID is required." });
+
+            try
+            {
+                var list = await LoadProductionDateInfoAsync(productID);
+                var productionDateInfo = list.FirstOrDefault();
+
+                if (productionDateInfo == null)
+                    return NotFound(new { message = "Production date info not found." });
+                return new JsonResult(productionDateInfo);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = ex.Message, detail = ex.InnerException?.Message });
+            }
+        }
+
+        public async Task<List<ProductionDateModel>> LoadProductionDateInfoAsync(string productID)
+        {
+            var productionDateList = new List<ProductionDateModel>();
+
+            const string query = @"
+                                SELECT     TOP (1) PERCENT TDate
+                                FROM         dbo.TBLSTC700UNIQUE
+                                WHERE     (ProductID = @ProductID)
+                                ORDER BY TDate";
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+            cmd.Parameters.AddWithValue("@ProductID", productID);
+
+            await conn.OpenAsync();
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                productionDateList.Add(new ProductionDateModel
+                {
+                    ProductionDate = reader.IsDBNull(0) ? DateTime.MinValue : Convert.ToDateTime(reader[0])
+                });
+            }
+                  
+
+            return productionDateList;
+        }
+
+
+
 
 
 

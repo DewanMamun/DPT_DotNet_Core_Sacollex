@@ -219,7 +219,6 @@
             <div class="modal-footer py-2 px-3">
                 <span class="me-auto small text-muted" id="serialUpdateFeedback"></span>
                 <button type="button" class="btn btn-primary" id="btnConfirmSelectJob">Use Selected</button>
-                @* <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button> *@
             </div>
         </div>
     </div>
@@ -227,7 +226,6 @@
 
 <div class="container-fluid py-3">
     <form method="post" id="jobCardForm" autocomplete="off">
-        @* <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div> *@
 
         <!-- Top Action Bar (Dark Navy Theme matching reference) -->
         <div class="jobcard-topbar d-flex flex-wrap justify-content-between align-items-center mb-3 sticky-top" style="z-index: 1020;">
@@ -244,14 +242,9 @@
             </div>
 
             <div class="d-flex flex-wrap align-items-center gap-3 mt-2 mt-md-0">
-                
                 <div class="vr bg-secondary d-none d-md-block" style="height: 36px;"></div>
 
                 <div class="d-flex flex-wrap gap-2">
-                   @*  <a asp-page="/Service/BillingDelivery" asp-route-jobNo="" class="btn btn-sm btn-outline-info">
-                        Billing &amp; Delivery &rarr;
-                    </a>
-                    <button type="reset" class="btn btn-sm btn-outline-light">Reset</button> *@
                     <button type="submit" asp-page-handler="SaveDraft" class="btn btn-sm btn-outline-warning">Save Draft</button>
                     <button type="submit" class="btn btn-sm fw-semibold" style="background-color: #19c6f3; color: #091326;">
                         Save Job Card
@@ -288,7 +281,6 @@
                             <span id="productSourceText">-- Not Searched --</span>
                             <span id="productSourceBadge" class="badge bg-secondary">Pending</span>
                         </div>
-                        <!-- Optional: Hidden field if you want to submit "In-House" or "Outside" in OnPost -->
                         <input type="hidden" id="hdnProductSource" name="Input.ProductSource" value="" />
                     </div>
 
@@ -309,7 +301,6 @@
                         <label asp-for="Input.JobNo" class="form-label">Job No / Ref *</label>
                         <div class="input-group">
                             <input disabled asp-for="Input.JobNo" id="txtJobNo" value="@Model.JobRefNumber" class="form-control" placeholder="e.g. JOB-2026/11-002" />
-                            @* <button type="button" id="btnFetchJob" class="btn btn-outline-primary" title="Load Existing Job Card">Fetch</button> *@
                             <button type="button"
                                     id="btnFetchJob"
                                     class="btn btn-outline-primary"
@@ -328,10 +319,6 @@
                         <label asp-for="Input.ReceivedDateTime" class="form-label">Received Date &amp; Time *</label>
                         <input asp-for="Input.ReceivedDateTime" type="datetime-local" class="form-control" />
                     </div>
-                   @*  <div class="col-md-3">
-                        <label asp-for="Input.ServiceCenterName" class="form-label">Service Center Name *</label>
-                        <input asp-for="Input.ServiceCenterName" class="form-control" />
-                    </div> *@
                     <div class="col-md-3">
                         <label asp-for="Input.ServiceCenterName" class="form-label">Service Center Name *</label>
                         <select id="ddlBranch" class="form-control" required asp-for="mySOVoucherDetails[0].BrID">
@@ -372,19 +359,19 @@
 
                     <div class="col-md-3">
                         <label asp-for="Input.DealerCode" class="form-label">Dealer Code</label>
-                        <input id="txtDealerCode" disabled asp-for="Input.DealerCode" class="form-control" />
+                        <input id="txtDealerCode" asp-for="Input.DealerCode" class="form-control" />
                     </div>
                     <div class="col-md-3">
                         <label asp-for="Input.DealerName" class="form-label">Dealer Name</label>
-                        <input id="txtDealerName" disabled asp-for="Input.DealerName" class="form-control" />
+                        <input id="txtDealerName" asp-for="Input.DealerName" class="form-control" />
                     </div>
                     <div class="col-md-3">
                         <label asp-for="Input.DealerContactNumber" class="form-label">Dealer Contact Number</label>
-                        <input id="txtDealerContactNumber" disabled asp-for="Input.DealerContactNumber" class="form-control" />
+                        <input id="txtDealerContactNumber" asp-for="Input.DealerContactNumber" class="form-control" />
                     </div>
                     <div class="col-md-3">
                         <label asp-for="Input.DealerAddress" class="form-label">Dealer Address</label>
-                        <input id="txtDealerAddress" disabled asp-for="Input.DealerAddress" class="form-control" />
+                        <input id="txtDealerAddress" asp-for="Input.DealerAddress" class="form-control" />
                     </div>
 
                     <!-- 22 Visible Complain Types with Checkboxes -->
@@ -466,11 +453,11 @@
                     </div>
                     <div class="col-md-3">
                         <label asp-for="Input.ProductionDate" class="form-label">Production Date</label>
-                        <input asp-for="Input.ProductionDate" type="date" class="form-control" />
+                        <input id="txtProductionDate" asp-for="Input.ProductionDate" type="date" class="form-control" />
                     </div>
                     <div class="col-md-3">
                         <label asp-for="Input.FactoryWarehouseDeliveryDate" class="form-label">Factory/Warehouse Delivery Date</label>
-                        <input asp-for="Input.FactoryWarehouseDeliveryDate" type="date" class="form-control" />
+                        <input id="txtDeliveryDate" asp-for="Input.FactoryWarehouseDeliveryDate" type="date" class="form-control" />
                     </div>
 
                     <div class="col-md-3">
@@ -501,8 +488,6 @@
                 <div id="panel-EVER" class="profile-panel">
                     <div class="row g-3 mb-3">
                         <div class="col-md-2">
-                           @*  <label class="form-label">Vehicle Type</label>
-                            <input asp-for="EvEr.VehicleType" class="form-control" /> *@
                             <label class="form-label">Vehicle Type</label>
                             <select asp-for="EvEr.VehicleType" class="form-select">
                                 <option value="">--</option>
@@ -880,13 +865,43 @@
             </div>
         </div>
 
-
     </form>
 </div>
 
 @section Scripts {
     <script>
         document.addEventListener("DOMContentLoaded", function () {
+            // =========================================================
+            // SHARED HELPER: SET VALUE & DISABLE ONLY WHEN DATA EXISTS
+            // =========================================================
+            function setFieldValueAndLock(id, val) {
+                const el = document.getElementById(id);
+                if (!el) return;
+
+                const cleanVal = val !== null && val !== undefined ? String(val) : "";
+                const hasData = cleanVal.trim().length > 0;
+
+                el.value = cleanVal;
+                el.readOnly = false;
+                el.disabled = hasData;
+
+                if (hasData) {
+                    el.setAttribute("disabled", "disabled");
+                    el.style.setProperty("color", "#0f172a", "important");
+                    el.style.setProperty("-webkit-text-fill-color", "#0f172a", "important");
+                    el.style.setProperty("font-weight", "600", "important");
+                    el.style.setProperty("background-color", "#e9ecef", "important");
+                    el.style.setProperty("opacity", "1", "important");
+                } else {
+                    el.removeAttribute("disabled");
+                    el.style.removeProperty("background-color");
+                    el.style.removeProperty("opacity");
+                    el.style.removeProperty("color");
+                    el.style.removeProperty("-webkit-text-fill-color");
+                    el.style.removeProperty("font-weight");
+                }
+            }
+
             // =========================================================
             // 1. PROFILE TYPE PANEL SWITCHER
             // =========================================================
@@ -949,145 +964,8 @@
             updateComplainCount();
 
             // =========================================================
-            // 3. PENDING JOB MODAL SELECTION & CUSTOMER INFO FETCH
+            // 3. PRODUCT SOURCE & PRODUCTION DATE HELPERS
             // =========================================================
-            const btnConfirmSelectJob = document.getElementById("btnConfirmSelectJob");
-            if (btnConfirmSelectJob) {
-                btnConfirmSelectJob.addEventListener("click", async function () {
-                    const checked = document.querySelector('input[name="rdoSelectedJob"]:checked');
-                    if (!checked) {
-                        alert("Please select a pending job first.");
-                        return;
-                    }
-
-                    const jobNo = checked.value;
-                    const confirmBtn = this;
-                    const originalText = confirmBtn.textContent;
-
-                    confirmBtn.disabled = true;
-                    confirmBtn.textContent = "Loading...";
-
-                    const applyLoadedFontStyle = (el, isDisabled) => {
-                        if (!el) return;
-                        el.style.setProperty("color", "#0f172a", "important");
-                        el.style.setProperty("-webkit-text-fill-color", "#0f172a", "important");
-                        el.style.setProperty("font-weight", "600", "important");
-                        if (isDisabled) {
-                            el.style.setProperty("background-color", "#e9ecef", "important");
-                            el.style.setProperty("opacity", "1", "important");
-                        } else {
-                            el.style.removeProperty("background-color");
-                            el.style.removeProperty("opacity");
-                        }
-                    };
-
-                    try {
-                        const url = `?handler=CustomerInfo&jobNo=${encodeURIComponent(jobNo)}`;
-                        const response = await fetch(url, {
-                            headers: { "Accept": "application/json" }
-                        });
-
-                        if (!response.ok) {
-                            throw new Error(`Request failed with status ${response.status}`);
-                        }
-
-                        const data = await response.json();
-
-                        // Always-disabled fields after load (txtBarcodeSearch moved here)
-                        const lockedValues = {
-                            "txtJob": data.jobNo ?? data.JobNo ?? jobNo,
-                            "txtJobNo": data.jobNo ?? data.JobNo ?? jobNo,
-                            "Input_JobNo": data.jobNo ?? data.JobNo ?? jobNo,
-                            "Input_CustomerMobile": data.primaryPhone ?? data.PrimaryPhone ?? "",
-                            "txtBrand": data.productName ?? data.ProductName ?? "",
-                            "txtBarcodeSearch": data.serialNumber ?? data.SerialNumber ?? ""
-                        };
-
-                        Object.entries(lockedValues).forEach(([id, val]) => {
-                            document.querySelectorAll(`[id="${id}"]`).forEach(el => {
-                                el.value = val;
-                                el.disabled = true;
-                                el.setAttribute("disabled", "disabled");
-                                applyLoadedFontStyle(el, true);
-                            });
-                        });
-
-                        // Editable customer fields (txtBarcodeSearch removed from here)
-                        const editableUpdates = {
-                            "Input_CustomerName": data.customerName ?? data.CustomerName ?? "",
-                            "Input_CustomerMobileAlt": data.alternatePhone ?? data.AlternatePhone ?? "",
-                            "Input_Address": data.address ?? data.Address ?? ""
-                        };
-
-                        Object.entries(editableUpdates).forEach(([id, val]) => {
-                            const el = document.getElementById(id);
-                            if (el) {
-                                el.value = val;
-                                el.disabled = false;
-                                el.removeAttribute("disabled");
-                                el.readOnly = false;
-                                applyLoadedFontStyle(el, false);
-                            }
-                        });
-
-                        // Check Complain Type checkboxes from IssueCategory (scoped to .complain-chk)
-                        const rawIssues = data.issueCategory ?? data.IssueCategory ?? "";
-                        const selectedIssues = rawIssues
-                            .split(",")
-                            .map(item => item.trim().toLowerCase())
-                            .filter(item => item.length > 0);
-
-                        complainCheckboxes.forEach(cb => {
-                            const valMatch = (cb.value || "").trim().toLowerCase();
-                            const labelEl = cb.id ? document.querySelector(`label[for="${cb.id}"]`) : cb.closest("label, .form-check, div");
-                            const textMatch = labelEl ? labelEl.textContent.trim().toLowerCase() : "";
-
-                            const shouldCheck = selectedIssues.includes(valMatch) || selectedIssues.includes(textMatch);
-
-                            if (cb.checked !== shouldCheck) {
-                                cb.checked = shouldCheck;
-                                cb.dispatchEvent(new Event("change", { bubbles: true }));
-                            }
-                        });
-
-                        const modalEl = document.getElementById("pendingJobsModal");
-                        const modalInstance = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
-
-                        const cleanupModalState = () => {
-                            document.querySelectorAll(".modal-backdrop").forEach(b => b.remove());
-                            document.body.classList.remove("modal-open");
-                            document.body.style.removeProperty("overflow");
-                            document.body.style.removeProperty("padding-right");
-                            document.documentElement.style.removeProperty("overflow");
-                        };
-
-                        modalEl.addEventListener("hidden.bs.modal", function onHidden() {
-                            modalEl.removeEventListener("hidden.bs.modal", onHidden);
-                            cleanupModalState();
-                        });
-
-                        modalInstance.hide();
-
-                        setTimeout(() => {
-                            if (!modalEl.classList.contains("show")) {
-                                cleanupModalState();
-                            }
-                        }, 350);
-                    } catch (err) {
-                        console.error("Error loading customer info:", err);
-                        alert("Failed to load customer information. Please try again.");
-                    } finally {
-                        confirmBtn.disabled = false;
-                        confirmBtn.textContent = originalText;
-                    }
-                });
-            }
-
-
-            // =====================================================================
-            // 4.  // Helper function to update the In-House / Outside status box
-            // =====================================================================
-        
             function setProductSource(isFound) {
                 const box = document.getElementById("productSourceBox");
                 const textEl = document.getElementById("productSourceText");
@@ -1096,26 +974,26 @@
 
                 if (!box || !textEl || !badgeEl) return;
 
-                // Reset previous color classes
-                box.classList.remove("bg-white", "text-muted", "bg-success-subtle", "border-success", "text-success", "bg-warning-subtle", "border-warning", "text-dark");
+                box.classList.remove(
+                    "bg-white", "text-muted",
+                    "bg-success-subtle", "border-success", "text-success",
+                    "bg-warning-subtle", "border-warning", "text-dark"
+                );
                 badgeEl.classList.remove("bg-secondary", "bg-success", "bg-warning", "text-dark");
 
                 if (isFound === true) {
-                    // Found in DB -> In-House (Own Product)
                     box.classList.add("bg-success-subtle", "border-success", "text-success");
                     textEl.textContent = "In-House Product";
                     badgeEl.classList.add("bg-success");
                     badgeEl.textContent = "OWN";
                     if (hiddenInput) hiddenInput.value = "In-House";
                 } else if (isFound === false) {
-                    // Not found in DB -> Outside Product
                     box.classList.add("bg-warning-subtle", "border-warning", "text-dark");
                     textEl.textContent = "Outside Product";
                     badgeEl.classList.add("bg-warning", "text-dark");
                     badgeEl.textContent = "OUTSIDE";
                     if (hiddenInput) hiddenInput.value = "Outside";
                 } else {
-                    // Reset to default state
                     box.classList.add("bg-white", "text-muted");
                     textEl.textContent = "-- Not Searched --";
                     badgeEl.classList.add("bg-secondary");
@@ -1124,104 +1002,156 @@
                 }
             }
 
-            // Barcode Search Button Click Event
-            const btnBarcodeSearch = document.getElementById("btnBarcodeSearch");
-            if (btnBarcodeSearch) {
-                btnBarcodeSearch.addEventListener("click", async function () {
-                    const barcodeInput = document.getElementById("txtBarcodeSearch");
-                    const productID = (barcodeInput?.value || "").trim();
+            async function loadProductionDateForBarcode(serialOverride) {
+                const inputEl = document.getElementById("txtProductionDate");
+                if (!inputEl) return;
 
-                    if (!productID) {
-                        alert("Please scan or enter a Product ID / Serial Number first.");
+                const barcodeInput = document.getElementById("txtBarcodeSearch");
+                const productID = (
+                    typeof serialOverride === "string"
+                        ? serialOverride
+                        : (barcodeInput?.value || "")
+                ).trim();
+
+                if (!productID) {
+                    setFieldValueAndLock("txtProductionDate", "");
+                    return;
+                }
+
+                try {
+                    const response = await fetch(
+                        `?handler=ProductionDateInfo&productID=${encodeURIComponent(productID)}`,
+                        { headers: { "Accept": "application/json" } }
+                    );
+
+                    if (!response.ok) {
+                        setFieldValueAndLock("txtProductionDate", "");
                         return;
                     }
 
-                    const originalBtnHtml = this.innerHTML;
-                    this.disabled = true;
-                    this.textContent = "Searching...";
+                    const data = await response.json();
+                    const rawVal = data?.productionDate ?? data?.ProductionDate ?? "";
 
-                    const applyLoadedStyle = (el) => {
-                        if (!el) return;
-                        el.style.setProperty("color", "#0f172a", "important");
-                        el.style.setProperty("-webkit-text-fill-color", "#0f172a", "important");
-                        el.style.setProperty("font-weight", "600", "important");
-                        if (el.disabled) {
-                            el.style.setProperty("background-color", "#e9ecef", "important");
-                            el.style.setProperty("opacity", "1", "important");
+                    let formattedDate = "";
+                    if (rawVal) {
+                        const strVal = String(rawVal).trim();
+                        if (!strVal.startsWith("0001-01-01") && !strVal.startsWith("1900-01-01")) {
+                            const isoDatePart = strVal.split("T")[0];
+                            if (/^\d{4}-\d{2}-\d{2}$/.test(isoDatePart)) {
+                                formattedDate = isoDatePart;
+                            } else {
+                                const dt = new Date(strVal);
+                                if (!Number.isNaN(dt.getTime())) {
+                                    const y = dt.getFullYear();
+                                    const m = String(dt.getMonth() + 1).padStart(2, "0");
+                                    const d = String(dt.getDate()).padStart(2, "0");
+                                    formattedDate = `${y}-${m}-${d}`;
+                                }
+                            }
                         }
-                    };
-
-                    const setFieldValue = (id, val) => {
-                        const el = document.getElementById(id);
-                        if (el) {
-                            el.value = val ?? "";
-                            applyLoadedStyle(el);
-                        }
-                    };
-
-                    try {
-                        // Matches OnGetBarcodeInfoAsync(string productID)
-                        const response = await fetch(`?handler=BarcodeInfo&productID=${encodeURIComponent(productID)}`, {
-                            headers: { "Accept": "application/json" }
-                        });
-
-                        // 404 NotFound from C# means barcode is not in DB -> Outside Product
-                        if (response.status === 404) {
-                            setProductSource(false);
-
-                            // Clear fields so user can manually enter Outside product details
-                            setFieldValue("txtDealerCode", "");
-                            setFieldValue("txtDealerName", "");
-                            setFieldValue("txtDealerContactNumber", "");
-                            setFieldValue("txtDealerAddress", "");
-                            setFieldValue("txtBrand", "");
-                            setFieldValue("txtSegment", "");
-                            setFieldValue("txtModel", "");
-                            setFieldValue("txtSalesDate", "");
-                            return;
-                        }
-
-                        if (!response.ok) {
-                            throw new Error(`HTTP ${response.status}`);
-                        }
-
-                        const result = await response.json();
-
-                        // Found in database -> In-House Product
-                        setProductSource(true);
-
-                        // Format TDate ("2026-03-15T00:00:00") to "YYYY-MM-DD" for <input type="date">
-                        const rawDate = result.tDate ?? result.TDate ?? "";
-                        const formattedDate = (rawDate && !rawDate.startsWith("0001-01-01"))
-                            ? rawDate.split("T")[0]
-                            : "";
-
-                        // Populate all textboxes from BarcodeDetails JSON
-                        setFieldValue("txtDealerCode", result.dealerCode ?? result.DealerCode);
-                        setFieldValue("txtDealerName", result.dealerName ?? result.DealerName);
-                        setFieldValue("txtDealerContactNumber", result.dealerContact ?? result.DealerContact);
-                        setFieldValue("txtDealerAddress", result.dealerAddress ?? result.DealerAddress);
-                        setFieldValue("txtBrand", result.brand ?? result.Brand);
-                        setFieldValue("txtSegment", result.productName ?? result.ProductName); // Mapped to ProductName (adjust if Segment is separate)
-                        setFieldValue("txtModel", result.itemName ?? result.ItemName);          // Mapped to ItemName (adjust if Model is separate)
-                        setFieldValue("txtSalesDate", formattedDate);
-
-                    } catch (err) {
-                        console.error("Barcode lookup error:", err);
-                        alert("Error searching Product ID. Please try again.");
-                    } finally {
-                        this.disabled = false;
-                        this.innerHTML = originalBtnHtml;
                     }
+
+                    setFieldValueAndLock("txtProductionDate", formattedDate);
+                } catch (err) {
+                    console.error("Error loading ProductionDateInfo:", err);
+                    setFieldValueAndLock("txtProductionDate", "");
+                }
+            }
+
+            window.loadProductionDateForBarcode = loadProductionDateForBarcode;
+
+            // =========================================================
+            // 4. BARCODE SEARCH BY SERIAL
+            // =========================================================
+            async function SearchBarcodeBySerial(serialOverride) {
+                const barcodeInput = document.getElementById("txtBarcodeSearch");
+                const searchBtn = document.getElementById("btnBarcodeSearch");
+
+                if (typeof serialOverride === "string" && barcodeInput) {
+                    barcodeInput.value = serialOverride;
+                }
+
+                const productID = (barcodeInput?.value || "").trim();
+
+                if (!productID) {
+                    alert("Please scan or enter a Product ID / Serial Number first.");
+                    return;
+                }
+
+                const originalBtnHtml = searchBtn ? searchBtn.innerHTML : "";
+                if (searchBtn) {
+                    searchBtn.disabled = true;
+                    searchBtn.textContent = "Searching...";
+                }
+
+                try {
+                    const response = await fetch(`?handler=BarcodeInfo&productID=${encodeURIComponent(productID)}`, {
+                        headers: { "Accept": "application/json" }
+                    });
+
+                    if (response.status === 404) {
+                        setProductSource(false);
+
+                        setFieldValueAndLock("txtDealerCode", "");
+                        setFieldValueAndLock("txtDealerName", "");
+                        setFieldValueAndLock("txtDealerContactNumber", "");
+                        setFieldValueAndLock("txtDealerAddress", "");
+                        setFieldValueAndLock("txtBrand", "");
+                        setFieldValueAndLock("txtSegment", "");
+                        setFieldValueAndLock("txtModel", "");
+                        setFieldValueAndLock("txtSalesDate", "");
+                        setFieldValueAndLock("txtDeliveryDate", "");
+                        setFieldValueAndLock("txtProductionDate", "");
+                        return;
+                    }
+
+                    await loadProductionDateForBarcode(productID);
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    setProductSource(true);
+
+                    const rawDate = result.tDate ?? result.TDate ?? "";
+                    const formattedDate = (rawDate && !rawDate.startsWith("0001-01-01"))
+                        ? rawDate.split("T")[0]
+                        : "";
+
+                    setFieldValueAndLock("txtDealerCode", result.dealerCode ?? result.DealerCode);
+                    setFieldValueAndLock("txtDealerName", result.dealerName ?? result.DealerName);
+                    setFieldValueAndLock("txtDealerContactNumber", result.dealerContact ?? result.DealerContact);
+                    setFieldValueAndLock("txtDealerAddress", result.dealerAddress ?? result.DealerAddress);
+                    setFieldValueAndLock("txtBrand", result.brand ?? result.Brand);
+                    setFieldValueAndLock("txtSegment", result.productName ?? result.ProductName);
+                    setFieldValueAndLock("txtModel", result.itemName ?? result.ItemName);
+                    setFieldValueAndLock("txtSalesDate", formattedDate);
+                    setFieldValueAndLock("txtDeliveryDate", formattedDate);
+
+                } catch (err) {
+                    console.error("Barcode lookup error:", err);
+                    alert("Error searching Product ID. Please try again.");
+                } finally {
+                    if (searchBtn) {
+                        searchBtn.disabled = false;
+                        searchBtn.innerHTML = originalBtnHtml;
+                    }
+                }
+            }
+
+            window.SearchBarcodeBySerial = SearchBarcodeBySerial;
+
+            const btnBarcodeSearch = document.getElementById("btnBarcodeSearch");
+            if (btnBarcodeSearch) {
+                btnBarcodeSearch.addEventListener("click", function () {
+                    SearchBarcodeBySerial();
                 });
             }
 
-
-            // =====================================================================
-            // 5.  // Search, Edit and update barcode by the user
-            // =====================================================================
-
-            // A.Search Job Item in Pending Jobs Modal
+            // =========================================================
+            // 5. PENDING JOB MODAL SEARCH, SERIAL EDIT/UPDATE & SELECTION
+            // =========================================================
             function SearchJobItem() {
                 var input = document.getElementById("txtPendingJobSearch");
                 var tbody = document.getElementById("tblModalPendingJobBody");
@@ -1239,12 +1169,10 @@
                 for (var i = 0; i < rows.length; i++) {
                     var row = rows[i];
 
-                    // Skip empty / no-match placeholder rows that use colspan
                     if (row.id === "pendingJobNoMatchRow" || row.querySelector("td[colspan]")) {
                         continue;
                     }
 
-                    // Include visible edit input text if user is typing a serial number
                     var editInput = row.querySelector(".serial-edit-input");
                     var extraText = (editInput && !editInput.classList.contains("d-none")) ? editInput.value : "";
 
@@ -1285,12 +1213,10 @@
                 });
             });
 
-            // B. Open update button to execute update
             function EditSerialNumber(editBtn) {
                 var row = editBtn ? editBtn.closest("tr") : null;
                 if (!row) return;
 
-                // Also select the radio button for this job row
                 var radio = row.querySelector(".job-row-radio");
                 if (radio) {
                     radio.checked = true;
@@ -1301,11 +1227,9 @@
                 var updateBtn = row.querySelector(".btn-update-serial");
                 var cancelBtn = row.querySelector(".btn-cancel-serial");
 
-                // Hide view mode
                 if (displaySpan) displaySpan.classList.add("d-none");
                 editBtn.classList.add("d-none");
 
-                // Show edit mode
                 if (editInput) {
                     editInput.classList.remove("d-none");
                     editInput.value = displaySpan ? displaySpan.textContent.trim() : editInput.value;
@@ -1325,12 +1249,10 @@
                 var editInput = row.querySelector(".serial-edit-input");
                 var updateBtn = row.querySelector(".btn-update-serial");
 
-                // Hide edit mode
                 if (editInput) editInput.classList.add("d-none");
                 if (updateBtn) updateBtn.classList.add("d-none");
                 cancelBtn.classList.add("d-none");
 
-                // Restore view mode
                 if (displaySpan) displaySpan.classList.remove("d-none");
                 if (editBtn) editBtn.classList.remove("d-none");
             }
@@ -1347,18 +1269,13 @@
                 });
             });
 
-            // C. Update serial number in the database
-
             function UpdateSerialNumber2DB(row, assetId, serialNumber) {
-                
                 var paraMeter = [{
                     AssetId: assetId,
                     SerialNumber: serialNumber
                 }];
 
-                //console.log("Updating Serial Number:", paraMeter);
-
-               var antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
+                var antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
 
                 $.ajax({
                     url: window.location.pathname + "?handler=UpdateSerialNumber",
@@ -1374,7 +1291,6 @@
                             return;
                         }
 
-                        // Update the row display and data attribute without losing modal state
                         if (row) {
                             var displaySpan = row.querySelector(".serial-display");
                             var editInput = row.querySelector(".serial-edit-input");
@@ -1467,221 +1383,143 @@
                 });
             });
 
-
-
-            // =====================================================================
-            // 6.  // Load Barcode and it's information direct from MODAL FORM
-            // =====================================================================
-
-                    (() => {
-            function setProductSource(isFound) {
-                const box = document.getElementById("productSourceBox");
-                const textEl = document.getElementById("productSourceText");
-                const badgeEl = document.getElementById("productSourceBadge");
-                const hiddenInput = document.getElementById("hdnProductSource");
-
-                if (!box || !textEl || !badgeEl) return;
-
-                // Reset previous color classes
-                box.classList.remove(
-                    "bg-white", "text-muted",
-                    "bg-success-subtle", "border-success", "text-success",
-                    "bg-warning-subtle", "border-warning", "text-dark"
-                );
-                badgeEl.classList.remove("bg-secondary", "bg-success", "bg-warning", "text-dark");
-
-                if (isFound === true) {
-                    // Found in DB -> In-House (Own Product)
-                    box.classList.add("bg-success-subtle", "border-success", "text-success");
-                    textEl.textContent = "In-House Product";
-                    badgeEl.classList.add("bg-success");
-                    badgeEl.textContent = "OWN";
-                    if (hiddenInput) hiddenInput.value = "In-House";
-                } else if (isFound === false) {
-                    // Not found in DB -> Outside Product
-                    box.classList.add("bg-warning-subtle", "border-warning", "text-dark");
-                    textEl.textContent = "Outside Product";
-                    badgeEl.classList.add("bg-warning", "text-dark");
-                    badgeEl.textContent = "OUTSIDE";
-                    if (hiddenInput) hiddenInput.value = "Outside";
-                } else {
-                    // Reset to default state
-                    box.classList.add("bg-white", "text-muted");
-                    textEl.textContent = "-- Not Searched --";
-                    badgeEl.classList.add("bg-secondary");
-                    badgeEl.textContent = "Pending";
-                    if (hiddenInput) hiddenInput.value = "";
-                }
-            }
-
-            async function SearchBarcodeBySerial(serialOverride) {
-                const barcodeInput = document.getElementById("txtBarcodeSearch");
-                const searchBtn = document.getElementById("btnBarcodeSearch");
-
-                if (typeof serialOverride === "string" && barcodeInput) {
-                    barcodeInput.value = serialOverride;
-                }
-
-                const productID = (barcodeInput?.value || "").trim();
-
-                if (!productID) {
-                    alert("Please scan or enter a Product ID / Serial Number first.");
-                    return;
-                }
-
-                const originalBtnHtml = searchBtn ? searchBtn.innerHTML : "";
-                if (searchBtn) {
-                    searchBtn.disabled = true;
-                    searchBtn.textContent = "Searching...";
-                }
-
-                const applyLoadedStyle = (el) => {
-                    if (!el) return;
-                    el.style.setProperty("color", "#0f172a", "important");
-                    el.style.setProperty("-webkit-text-fill-color", "#0f172a", "important");
-                    el.style.setProperty("font-weight", "600", "important");
-                    if (el.disabled) {
-                        el.style.setProperty("background-color", "#e9ecef", "important");
-                        el.style.setProperty("opacity", "1", "important");
-                    }
-                };
-
-                const setFieldValue = (id, val) => {
-                    const el = document.getElementById(id);
-                    if (el) {
-                        el.value = val ?? "";
-                        applyLoadedStyle(el);
-                    }
-                };
-
-                try {
-                    // Matches OnGetBarcodeInfoAsync(string productID)
-                    const response = await fetch(`?handler=BarcodeInfo&productID=${encodeURIComponent(productID)}`, {
-                        headers: { "Accept": "application/json" }
-                    });
-
-                    // 404 NotFound from C# means barcode is not in DB -> Outside Product
-                    if (response.status === 404) {
-                        setProductSource(false);
-
-                        // Clear fields so user can manually enter Outside product details
-                        setFieldValue("txtDealerCode", "");
-                        setFieldValue("txtDealerName", "");
-                        setFieldValue("txtDealerContactNumber", "");
-                        setFieldValue("txtDealerAddress", "");
-                        setFieldValue("txtBrand", "");
-                        setFieldValue("txtSegment", "");
-                        setFieldValue("txtModel", "");
-                        setFieldValue("txtSalesDate", "");
+            // Single consolidated handler for #btnConfirmSelectJob
+            const btnConfirmSelectJob = document.getElementById("btnConfirmSelectJob");
+            if (btnConfirmSelectJob) {
+                btnConfirmSelectJob.addEventListener("click", async function () {
+                    const checked = document.querySelector('input[name="rdoSelectedJob"]:checked');
+                    if (!checked) {
+                        const feedbackEl = document.getElementById("serialUpdateFeedback");
+                        if (feedbackEl) {
+                            feedbackEl.className = "me-auto small text-warning";
+                            feedbackEl.textContent = "Please select a Job No first.";
+                        } else {
+                            alert("Please select a pending job first.");
+                        }
                         return;
                     }
 
-                    if (!response.ok) {
-                        throw new Error(`HTTP ${response.status}`);
+                    const jobNo = checked.value;
+                    const confirmBtn = this;
+                    const originalText = confirmBtn.textContent;
+
+                    confirmBtn.disabled = true;
+                    confirmBtn.textContent = "Loading...";
+
+                    try {
+                        const url = `?handler=CustomerInfo&jobNo=${encodeURIComponent(jobNo)}`;
+                        const response = await fetch(url, {
+                            headers: { "Accept": "application/json" }
+                        });
+
+                        if (!response.ok) {
+                            throw new Error(`Request failed with status ${response.status}`);
+                        }
+
+                        const data = await response.json();
+
+                        const row = checked.closest("tr");
+                        const editInput = row ? row.querySelector(".serial-edit-input") : null;
+                        const isEditing = editInput && !editInput.classList.contains("d-none");
+                        const rowSerial = row
+                            ? (isEditing
+                                ? editInput.value
+                                : (row.dataset.serialNumber || row.querySelector(".serial-display")?.textContent || "")).trim()
+                            : "";
+
+                        const serialToLoad = (data.serialNumber ?? data.SerialNumber ?? rowSerial ?? "").trim();
+
+                        const lockedValues = {
+                            "txtJob": data.jobNo ?? data.JobNo ?? jobNo,
+                            "txtJobNo": data.jobNo ?? data.JobNo ?? jobNo,
+                            "Input_JobNo": data.jobNo ?? data.JobNo ?? jobNo,
+                            "Input_CustomerMobile": data.primaryPhone ?? data.PrimaryPhone ?? "",
+                            "txtBrand": data.productName ?? data.ProductName ?? "",
+                            "txtBarcodeSearch": serialToLoad,
+                            "Input_CustomerName": data.customerName ?? data.CustomerName ?? "",
+                            "Input_CustomerMobileAlt": data.alternatePhone ?? data.AlternatePhone ?? "",
+                            "Input_Address": data.address ?? data.Address ?? ""
+                        };
+
+                        Object.entries(lockedValues).forEach(([id, val]) => {
+                            document.querySelectorAll(`[id="${id}"]`).forEach(el => {
+                                const cleanVal = val !== null && val !== undefined ? String(val) : "";
+                                const hasData = cleanVal.trim().length > 0;
+                                el.value = cleanVal;
+                                el.disabled = hasData;
+                                if (hasData) {
+                                    el.setAttribute("disabled", "disabled");
+                                    el.style.setProperty("color", "#0f172a", "important");
+                                    el.style.setProperty("-webkit-text-fill-color", "#0f172a", "important");
+                                    el.style.setProperty("font-weight", "600", "important");
+                                    el.style.setProperty("background-color", "#e9ecef", "important");
+                                    el.style.setProperty("opacity", "1", "important");
+                                } else {
+                                    el.removeAttribute("disabled");
+                                    el.style.removeProperty("background-color");
+                                    el.style.removeProperty("opacity");
+                                }
+                            });
+                        });
+
+                        const rawIssues = data.issueCategory ?? data.IssueCategory ?? "";
+                        const selectedIssues = rawIssues
+                            .split(",")
+                            .map(item => item.trim().toLowerCase())
+                            .filter(item => item.length > 0);
+
+                        complainCheckboxes.forEach(cb => {
+                            const valMatch = (cb.value || "").trim().toLowerCase();
+                            const labelEl = cb.id ? document.querySelector(`label[for="${cb.id}"]`) : cb.closest("label, .form-check, div");
+                            const textMatch = labelEl ? labelEl.textContent.trim().toLowerCase() : "";
+
+                            const shouldCheck = selectedIssues.includes(valMatch) || selectedIssues.includes(textMatch);
+
+                            if (cb.checked !== shouldCheck) {
+                                cb.checked = shouldCheck;
+                                cb.dispatchEvent(new Event("change", { bubbles: true }));
+                            }
+                        });
+
+                        const modalEl = document.getElementById("pendingJobsModal");
+                        if (modalEl && window.bootstrap?.Modal) {
+                            const modalInstance = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+
+                            const cleanupModalState = () => {
+                                document.querySelectorAll(".modal-backdrop").forEach(b => b.remove());
+                                document.body.classList.remove("modal-open");
+                                document.body.style.removeProperty("overflow");
+                                document.body.style.removeProperty("padding-right");
+                                document.documentElement.style.removeProperty("overflow");
+                            };
+
+                            modalEl.addEventListener("hidden.bs.modal", function onHidden() {
+                                modalEl.removeEventListener("hidden.bs.modal", onHidden);
+                                cleanupModalState();
+                            });
+
+                            modalInstance.hide();
+
+                            setTimeout(() => {
+                                if (!modalEl.classList.contains("show")) {
+                                    cleanupModalState();
+                                }
+                            }, 350);
+                        }
+
+                        if (serialToLoad) {
+                            await SearchBarcodeBySerial(serialToLoad);
+                        }
+                    } catch (err) {
+                        console.error("Error loading customer info:", err);
+                        alert("Failed to load customer information. Please try again.");
+                    } finally {
+                        confirmBtn.disabled = false;
+                        confirmBtn.textContent = originalText;
                     }
-
-                    const result = await response.json();
-
-                    // Found in database -> In-House Product
-                    setProductSource(true);
-
-                    // Format TDate ("2026-03-15T00:00:00") to "YYYY-MM-DD" for <input type="date">
-                    const rawDate = result.tDate ?? result.TDate ?? "";
-                    const formattedDate = (rawDate && !rawDate.startsWith("0001-01-01"))
-                        ? rawDate.split("T")[0]
-                        : "";
-
-                    // Populate all textboxes from BarcodeDetails JSON
-                    setFieldValue("txtDealerCode", result.dealerCode ?? result.DealerCode);
-                    setFieldValue("txtDealerName", result.dealerName ?? result.DealerName);
-                    setFieldValue("txtDealerContactNumber", result.dealerContact ?? result.DealerContact);
-                    setFieldValue("txtDealerAddress", result.dealerAddress ?? result.DealerAddress);
-                    setFieldValue("txtBrand", result.brand ?? result.Brand);
-                    setFieldValue("txtSegment", result.productName ?? result.ProductName);
-                    setFieldValue("txtModel", result.itemName ?? result.ItemName);
-                    setFieldValue("txtSalesDate", formattedDate);
-
-                } catch (err) {
-                    console.error("Barcode lookup error:", err);
-                    alert("Error searching Product ID. Please try again.");
-                } finally {
-                    if (searchBtn) {
-                        searchBtn.disabled = false;
-                        searchBtn.innerHTML = originalBtnHtml;
-                    }
-                }
+                });
             }
 
-            // Confirm Selected Job Button -> Populate Serial, Close Modal, and Trigger Search Immediately
-            function ConfirmSelectedPendingJob() {
-                const checkedRadio = document.querySelector("#tblModalPendingJobBody .job-row-radio:checked");
-                if (!checkedRadio) {
-                    const feedbackEl = document.getElementById("serialUpdateFeedback");
-                    if (feedbackEl) {
-                        feedbackEl.className = "me-auto small text-warning";
-                        feedbackEl.textContent = "Please select a Job No first.";
-                    } else {
-                        alert("Please select a Job No first.");
-                    }
-                    return;
-                }
-
-                const row = checkedRadio.closest("tr");
-                if (!row) return;
-
-                const editInput = row.querySelector(".serial-edit-input");
-                const isEditing = editInput && !editInput.classList.contains("d-none");
-                const serialNumber = (
-                    isEditing
-                        ? editInput.value
-                        : (row.dataset.serialNumber || row.querySelector(".serial-display")?.textContent || "")
-                ).trim();
-
-                const barcodeInput = document.getElementById("txtBarcodeSearch");
-                if (barcodeInput) {
-                    barcodeInput.value = serialNumber;
-                }
-
-                const modalEl = document.getElementById("pendingJobsModal");
-                if (modalEl && window.bootstrap?.Modal) {
-                    const modalInstance = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
-                    modalInstance.hide();
-                }
-
-                // Execute the barcode/serial search immediately
-                SearchBarcodeBySerial(serialNumber);
-            }
-
-            // Expose SearchBarcodeBySerial if an existing #btnBarcodeSearch listener or external script calls it
-            window.SearchBarcodeBySerial = SearchBarcodeBySerial;
-
-            $(document).ready(function () {
-                        document.addEventListener("click", function (e) {
-                    const btn = e.target.closest("#btnConfirmSelectJob");
-                    if (!btn) return;
-
-                    e.preventDefault();
-                    e.stopPropagation();
-                    ConfirmSelectedPendingJob();
-        });
-            });
-
-
-        })();
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -1689,6 +1527,5 @@
 
 
         });
-
     </script>
 }
