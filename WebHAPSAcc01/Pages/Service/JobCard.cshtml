@@ -44,6 +44,7 @@
     }
 </style>
 
+
 <style>
     .jobcard-topbar {
         background: linear-gradient(135deg, #111827 0%, #172033 100%);
@@ -225,7 +226,6 @@
 </div>
 
 <div class="container-fluid py-3">
-    <form method="post" id="jobCardForm" autocomplete="off">
 
         <!-- Top Action Bar (Dark Navy Theme matching reference) -->
         <div class="jobcard-topbar d-flex flex-wrap justify-content-between align-items-center mb-3 sticky-top" style="z-index: 1020;">
@@ -245,10 +245,15 @@
                 <div class="vr bg-secondary d-none d-md-block" style="height: 36px;"></div>
 
                 <div class="d-flex flex-wrap gap-2">
-                    <button type="submit" asp-page-handler="SaveDraft" class="btn btn-sm btn-outline-warning">Save Draft</button>
+                    
+                    <button type="button" class="btn btn-sm btn-outline-warning" onclick="return StoreDraftJobCard2DB();">
+                        Save Draft
+                    </button>
+
                     <button type="submit" class="btn btn-sm fw-semibold" style="background-color: #19c6f3; color: #091326;">
                         Save Job Card
                     </button>
+
                 </div>
             </div>
         </div>
@@ -442,9 +447,11 @@
                         <label asp-for="Input.WarrantyStatus" class="form-label">Warranty Status</label>
                         <select asp-for="Input.WarrantyStatus" class="form-select">
                             <option value="">-- Select --</option>
-                            <option>In Warranty</option>
+                            @* <option>In Warranty</option>
                             <option>Out of Warranty</option>
-                            <option>Warranty Void</option>
+                            <option>Warranty Void</option> *@
+                            <option>Yes</option>
+                            <option>No</option>
                         </select>
                     </div>
                     <div class="col-md-3">
@@ -791,7 +798,8 @@
                     </div>
                     <div class="col-md-6">
                         <label asp-for="Input.TechnicianName" class="form-label">Technician Name</label>
-                        <input asp-for="Input.TechnicianName" class="form-control" />
+                        <input id="txtTechnicianName" asp-for="Input.TechnicianName" class="form-control" placeholder="Type Technician Id or Name..." />
+                        <input type="hidden" id="hdnTechnicianName" name="TechnicianName" />
                     </div>
                     <div class="col-md-3">
                         <label asp-for="Input.FaultyType" class="form-label">Faulty Type</label>
@@ -804,11 +812,11 @@
                     </div>
                     <div class="col-md-6">
                         <label asp-for="Input.JobStatus" class="form-label">Job Status</label>
-                        <select asp-for="Input.JobStatus" class="form-select">
-                            <option>Open</option>
-                            <option>In Progress</option>
-                            <option>Completed</option>
-                            <option>Delivered</option>
+                        <select id="ddlJobStatus" asp-for="Input.JobStatus" class="form-select">
+                           
+                            <option value="In Progress">In Progress</option>
+                            <option value="Close">Close</option>
+                          
                         </select>
                     </div>
 
@@ -838,10 +846,19 @@
                 <div class="mb-2">
                     <span class="fw-semibold">Used Spare Parts</span>
                 </div>
+
+                <!-- One shared datalist for all rows -->
+                <datalist id="sparePartsList">
+                    @foreach (var part in Model.sparePartsList)
+                    {
+                        <option value="@($"{part.ItemCode} - {part.ItemName}")" data-code="@part.ItemCode"></option>
+                    }
+                </datalist>
+
                 <table class="table table-bordered table-sm align-middle" id="partsTable">
                     <thead class="table-light">
                         <tr>
-                            <th style="width: 42%;">Used Spare Parts</th>
+                            <th style="width: 42%;">Spare Parts</th>
                             <th style="width: 14%;">Qty</th>
                             <th style="width: 30%;">Remarks</th>
                             <th style="width: 14%;" class="text-center">Action</th>
@@ -849,14 +866,30 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td><input name="SpareParts[0].UsedSpareParts" class="form-control form-control-sm" /></td>
-                            <td><input name="SpareParts[0].Quantity" type="number" step="0.01" value="1" class="form-control form-control-sm" /></td>
-                            <td><input name="SpareParts[0].Remarks" class="form-control form-control-sm" /></td>
+                            <td>
+                                <input name="SpareParts[0].UsedSpareParts"
+                                       list="sparePartsList"
+                                       class="form-control form-control-sm spare-part-input"
+                                       placeholder="Type code or name..." />
+                                <input type="hidden"
+                                       name="SpareParts[0].ItemCode"
+                                       class="spare-part-code" />
+                            </td>
+                            <td>
+                                <input name="SpareParts[0].Quantity"
+                                       type="number"
+                                       step="0.01"
+                                       min="0.01"
+                                       value="1"
+                                       class="form-control form-control-sm qty-input" />
+                            </td>
+                            <td>
+                                <input name="SpareParts[0].Remarks"
+                                       class="form-control form-control-sm" />
+                            </td>
                             <td class="text-center">
-                                <div class="btn-group btn-group-sm" role="group">
-                                    <button type="button" class="btn btn-outline-primary btn-add-row" title="Add Row">+</button>
-                                    <button type="button" class="btn btn-outline-danger btn-remove-row" title="Remove Row">&minus;</button>
-                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-primary btn-add">+</button>
+                                <button type="button" class="btn btn-sm btn-outline-danger btn-remove">&minus;</button>
                             </td>
                         </tr>
                     </tbody>
@@ -865,7 +898,7 @@
             </div>
         </div>
 
-    </form>
+  
 </div>
 
 @section Scripts {
@@ -1520,6 +1553,158 @@
                 });
             }
 
+            // =========================================================
+            // 6. LOADING TECHNICHIAN ID & NAME
+            // =========================================================
+
+            $(function () {
+                var availableTags = [];
+
+                @if (Model.technicaianList != null)
+                {
+                                foreach (var item in Model.technicaianList)
+                                {
+                                                // Html.Raw + Json.Serialize safely escapes quotes or special characters
+                                                <text>
+                                                availableTags.push({
+                                                    label: @Html.Raw(Json.Serialize($"{item.Id} - {item.TechnicianName}")),
+                                                    value: @Html.Raw(Json.Serialize($"{item.Id} - {item.TechnicianName}")),
+                                                    TechnicianName: @Html.Raw(Json.Serialize($"{item.Id} - {item.TechnicianName}"))
+                                                });
+                                                </text>
+                                }
+                }
+
+                $("#txtTechnicianName").autocomplete({
+                    source: availableTags,
+                    minLength: 1, // Start searching after 1 character
+                    select: function (event, ui) {
+                        // Sets the visible text to "Upozila - District"
+                        $("#txtTechnicianName").val(ui.item.label);
+                        // Sets the hidden input value to just "TechnicianName"
+                        $("#hdnTechnicianName").val(ui.item.TechnicianName);
+                        return false;
+                    }
+                });
+            });
+
+             // =========================================================
+            // 7. LOADING SPARE PARTS CODE & NAME
+            // =========================================================
+
+ 
+    
+            const tbody = document.querySelector("#partsTable tbody");
+
+            function getItemCodeFromInput(input) {
+                const options = document.querySelectorAll("#sparePartsList option");
+
+                for (const opt of options) {
+                    if (opt.value === input.value) {
+                        return (opt.dataset.code || opt.value.split(" - ")[0]).trim();
+                    }
+                }
+
+                if (input.value.includes(" - ")) {
+                    return input.value.split(" - ")[0].trim();
+                }
+
+                return "";
+            }
+
+            function isDuplicateItemCode(currentRow, itemCode) {
+                if (!itemCode) return false;
+
+                const normalizedCode = itemCode.toLowerCase();
+                const rows = tbody.querySelectorAll("tr");
+
+                for (const row of rows) {
+                    if (row === currentRow) continue;
+
+                    const existingCode = (row.querySelector(".spare-part-code")?.value || "").trim().toLowerCase();
+                    if (existingCode && existingCode === normalizedCode) {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            function syncItemCode(input) {
+                const row = input.closest("tr");
+                const codeField = row.querySelector(".spare-part-code");
+                const matchedCode = getItemCodeFromInput(input);
+
+                if (matchedCode && isDuplicateItemCode(row, matchedCode)) {
+                    alert(`Item code "${matchedCode}" is already added in another row.`);
+                    input.value = "";
+                    codeField.value = "";
+                    input.focus();
+                    return;
+                }
+
+                codeField.value = matchedCode;
+            }
+
+            function updateNames() {
+                tbody.querySelectorAll("tr").forEach((row, i) => {
+                    row.querySelector('[name$=".UsedSpareParts"]').name = `SpareParts[${i}].UsedSpareParts`;
+                    row.querySelector('[name$=".ItemCode"]').name = `SpareParts[${i}].ItemCode`;
+                    row.querySelector('[name$=".Quantity"]').name = `SpareParts[${i}].Quantity`;
+                    row.querySelector('[name$=".Remarks"]').name = `SpareParts[${i}].Remarks`;
+                });
+            }
+
+            // Check and sync ItemCode when selecting or typing
+            tbody.addEventListener("change", function (e) {
+                if (e.target.classList.contains("spare-part-input")) {
+                    syncItemCode(e.target);
+                }
+            });
+
+            tbody.addEventListener("input", function (e) {
+                if (e.target.classList.contains("spare-part-input")) {
+                    syncItemCode(e.target);
+                }
+            });
+
+            // Reset Qty to 1 if empty, 0, or negative on lost focus
+            tbody.addEventListener("focusout", function (e) {
+                if (e.target.classList.contains("qty-input")) {
+                    const val = parseFloat(e.target.value);
+                    if (e.target.value.trim() === "" || isNaN(val) || val <= 0) {
+                        e.target.value = "1";
+                    }
+                }
+            });
+
+            // Add / Remove rows
+            tbody.addEventListener("click", function (e) {
+                if (e.target.classList.contains("btn-add")) {
+                    const row = e.target.closest("tr");
+                    const clone = row.cloneNode(true);
+
+                    clone.querySelector('[name$=".UsedSpareParts"]').value = "";
+                    clone.querySelector('[name$=".ItemCode"]').value = "";
+                    clone.querySelector('[name$=".Quantity"]').value = "1";
+                    clone.querySelector('[name$=".Remarks"]').value = "";
+
+                    row.after(clone);
+                    updateNames();
+                }
+
+                if (e.target.classList.contains("btn-remove")) {
+                    const rows = tbody.querySelectorAll("tr");
+                    if (rows.length > 1) {
+                        e.target.closest("tr").remove();
+                        updateNames();
+                    }
+                }
+            });
+
+            
+          
+
 
 
 
@@ -1529,3 +1714,168 @@
         });
     </script>
 }
+
+<script>
+    
+
+    // =========================================================
+    // 8. SAVE JOB CARD TO DATABASE
+    // =========================================================
+
+
+
+    function StoreDraftJobCard2DB() {
+
+              const jobNo = ($("#txtJobNo").val() || "").trim();
+              const receivedDateTime = ($('[name="Input.ReceivedDateTime"]').val() || "").trim();
+              const serviceCenterName = ($("#ddlBranch option:selected").text() || "").trim();
+              const branchId = ($("#ddlBranch").val() || "").trim();
+              const customerType = ($('[name="Input.CustomerType"]').val() || "").trim();
+              const customerName = ($("#Input_CustomerName").val() || "").trim();
+              const address = ($("#Input_Address").val() || "").trim();
+              const customerMobile = ($("#Input_CustomerMobile").val() || "").trim();
+              const customerMobileAlt = ($("#Input_CustomerMobileAlt").val() || "").trim();
+
+              const brand = ($("#txtBrand").val() || "").trim();
+              const segment = ($("#txtSegment").val() || "").trim();
+              const model = ($("#txtModel").val() || "").trim();
+              const barcode = ($("#txtBarcodeSearch").val() || "").trim();
+
+              const dealerCode = ($("#txtDealerCode").val() || "").trim();
+              const dealerName = ($("#txtDealerName").val() || "").trim();
+              const dealerAddress = ($("#txtDealerAddress").val() || "").trim();
+              const dealerContactNumber = ($("#txtDealerContactNumber").val() || "").trim();
+
+              const warrantyStatus = ($('[name="Input.WarrantyStatus"]').val() || "").trim();
+              const displayProduct = ($('[name="Input.DisplayProduct"]').val() || "").trim();
+              const productionDate = ($("#txtProductionDate").val() || "").trim();
+              const factoryWarehouseDeliveryDate = ($("#txtDeliveryDate").val() || "").trim();
+              const salesDate = ($("#txtSalesDate").val() || "").trim();
+              const warrantyCardSalesDate = ($("#txtWarrantyCardSalesDate").val() || "").trim();
+              const customerProblem = ($('[name="Input.CustomerProblem"]').val() || "").trim();
+
+              const serviceEngineerAssignDate = ($('[name="Input.ServiceEngineerAssignDate"]').val() || "").trim();
+              const technicianName = ($("#txtTechnicianName").val() || "").trim();
+              const technicianId = ($("#hdnTechnicianName").val() || "").trim();
+              const technicianFoundProblem = ($('[name="Input.TechnicianFoundProblem"]').val() || "").trim();
+              const technicianSolution = ($('[name="Input.TechnicianSolution"]').val() || "").trim();
+              const replacementBatteryBarcode = ($('[name="Input.ReplacementBatteryBarcode"]').val() || "").trim();
+              const technicianRemarks = ($('[name="Input.TechnicianRemarks"]').val() || "").trim();
+              const faultyType = ($('[name="Input.FaultyType"]').val() || "").trim();
+              const jobStatus = ($("#ddlJobStatus").val() || "").trim();
+              const labourHr = parseFloat($('[name="LabourLog.HoursWorked"]').val()) || 0;
+
+              // Collect checked complain types
+              const selectedComplains = [];
+              $(".complain-chk:checked").each(function () {
+                  const val = ($(this).val() || "").trim();
+                  if (val) selectedComplains.push(val);
+              });
+              const complainType = selectedComplains.join(", ");
+
+              // Basic validation matching your form's required fields
+              if (!branchId) {
+                  alert("Please select a Service Center Name first.");
+                  $("#ddlBranch").focus();
+                  return false;
+              }
+
+              if (!customerName) {
+                  alert("Please enter Customer Name.");
+                  $("#Input_CustomerName").focus();
+                  return false;
+              }
+
+              if (!model) {
+                  alert("Please enter Product Model.");
+                  $("#txtModel").focus();
+                  return false;
+              }
+
+              if (jobStatus && jobStatus.trim().toLowerCase() === "close") {
+                alert("Job status cannot be close for draft job.");
+                $("#txtJobNo").focus();
+                return false;
+              }
+
+              // Helper for optional date/datetime fields (null when blank so C# DateTime? binds cleanly)
+              const toNullableDate = (val) => val ? val : null;
+
+              const paraMeter = [{
+                  JobNo: jobNo,
+                  ReceivedDateTime: receivedDateTime || new Date().toISOString(),
+                  ServiceCenterName: serviceCenterName,
+                  ComplainType: complainType || null,
+                  CustomerType: customerType || null,
+                  CustomerName: customerName,
+                  Address: address || null,
+                  CustomerMobile: customerMobile || null,
+                  CustomerMobileAlt: customerMobileAlt || null,
+                  Brand: brand || null,
+                  Segment: segment || null,
+                  Model: model,
+                  Barcode: barcode || null,
+                  DealerCode: dealerCode || null,
+                  DealerName: dealerName || null,
+                  DealerAddress: dealerAddress || null,
+                  DealerContactNumber: dealerContactNumber || null,
+                  WarrantyStatus: warrantyStatus || null,
+                  DisplayProduct: displayProduct || null,
+                  ProductionDate: toNullableDate(productionDate),
+                  FactoryWarehouseDeliveryDate: toNullableDate(factoryWarehouseDeliveryDate),
+                  SalesDate: toNullableDate(salesDate),
+                  WarrantyCardSalesDate: toNullableDate(warrantyCardSalesDate),
+                  CustomerProblem: customerProblem || null,
+                  ServiceEngineerAssignDate: toNullableDate(serviceEngineerAssignDate),
+                  TechnicianID: technicianId || null,
+                  TechnicianName: technicianName || null,
+                  ProblematicPCBBarcode: null,
+                  TechnicianFoundProblem: technicianFoundProblem || null,
+                  TechnicianSolution: technicianSolution || null,
+                  ReplacementBatteryBarcode: replacementBatteryBarcode || null,
+                  TechnicianRemarks: technicianRemarks || null,
+                  ServiceCharge: 0,
+                  PartsCharge: 0,
+                  TakenAmount: 0,
+                  HAPSBillNumber: null,
+                  FaultyType: faultyType || null,
+                  JobStatus: jobStatus || "In Progress",
+                  ServiceType: "Draft",
+                  JobCompletedDate: null,
+                  DeliveryDateTime: null,
+                  TransportType: null,
+                  CourierIdentificationRecv: null,
+                  CourierIdentificationDelv: null,
+                  ReceiverID: null,
+                  ReceiverName: null,
+                  LabourHr: labourHr,
+                  CreatedDateTime: new Date().toISOString(),
+                  UpdatedDateTime: null
+              }];
+
+              console.log("Draft Job Card Data to Save:", paraMeter);
+
+              const antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
+
+              $.ajax({
+                  url: window.location.pathname + '?handler=SaveJobCard',
+                  type: 'POST',
+                  contentType: 'application/json; charset=utf-8',
+                  headers: {
+                      "RequestVerificationToken": antiForgeryToken
+                  },
+                  data: JSON.stringify(paraMeter),
+                  success: function (data) {
+                      alert(data.message || "Draft job card saved successfully!");
+                      location.reload();
+                  },
+                  error: function (xhr, status, error) {
+                      console.error("Error:", status, error, xhr.responseText);
+                      alert("An error occurred: " + (xhr.responseText || error));
+                  }
+              });
+
+             return false;
+          }
+
+</script>
