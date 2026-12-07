@@ -5,6 +5,8 @@
     ViewData["Title"] = "Billing, Completion & Courier / Delivery";
 }
 
+@Html.AntiForgeryToken()
+
 <style>
     .billing-topbar {
         background: linear-gradient(135deg, #111827 0%, #172033 100%);
@@ -184,19 +186,28 @@
                     <!-- Revenue & Labour Section -->
                     <div class="col-md-6">
                         <label asp-for="SalesAccountId" class="form-label small fw-semibold text-secondary mb-1">
-                            Sales A/C <span class="text-danger">*</span>
+                            Sales Spares A/C @* <span class="text-danger">*</span> *@
                         </label>
                         <select asp-for="SalesAccountId" asp-items="Model.AccountList" id="ddlSalesAccount" class="form-select form-select-sm">
-                            <option value="">-- Select Sales A/C --</option>
+                            @* <option value="">-- Select Sales Spares A/C --</option> *@
+                            @foreach (var item in Model.jobSparesSalesAccList)
+                            {
+                                <option value="@item.AHead">@item.AHead</option>
+                            }
+                            }
                         </select>
                     </div>
 
                     <div class="col-md-6">
                         <label asp-for="SalesLabourAccountId" class="form-label small fw-semibold text-secondary mb-1">
-                            Sales Labour A/C <span class="text-danger">*</span>
+                            Sales Labour A/C
                         </label>
                         <select asp-for="SalesLabourAccountId" asp-items="Model.AccountList" id="ddlSalesLabourAccount" class="form-select form-select-sm">
-                            <option value="">-- Select Sales Labour A/C --</option>
+                            @*  <option value="">-- Select Sales Labour A/C --</option> *@
+                            @foreach (var item in Model.jobWorkshopSalesLabourAccList)
+                            {
+                                <option value="@item.AHead">@item.AHead</option>
+                            }
                         </select>
                     </div>
 
@@ -206,7 +217,11 @@
                             Discount A/C
                         </label>
                         <select asp-for="DiscountAccountId" asp-items="Model.AccountList" id="ddlDiscountAccount" class="form-select form-select-sm">
-                            <option value="">-- Select Discount A/C --</option>
+                            @* <option value="">-- Select Discount A/C --</option> *@
+                            @foreach (var item in Model.jobWorkshopDisAccList)
+                            {
+                                <option value="@item.AHead">@item.AHead</option>
+                            }
                         </select>
                     </div>
 
@@ -215,7 +230,11 @@
                             Warranty Expenses A/C
                         </label>
                         <select asp-for="WarrantyExpensesAccountId" asp-items="Model.AccountList" id="ddlWarrantyExpensesAccount" class="form-select form-select-sm">
-                            <option value="">-- Select Warranty Expenses A/C --</option>
+                            @* <option value="">-- Select Warranty Expenses A/C --</option> *@
+                            @foreach (var item in Model.jobWarrantyExpAccList)
+                            {
+                                <option value="@item.AHead">@item.AHead</option>
+                            }
                         </select>
                     </div>
 
@@ -225,7 +244,11 @@
                             VAT A/C
                         </label>
                         <select asp-for="VatAccountId" asp-items="Model.AccountList" id="ddlVatAccount" class="form-select form-select-sm">
-                            <option value="">-- Select VAT A/C --</option>
+                            @*  <option value="">-- Select VAT A/C --</option> *@
+                            @foreach (var item in Model.jobWorkshopVATAccList)
+                            {
+                                <option value="@item.AHead">@item.AHead</option>
+                            }
                         </select>
                     </div>
 
@@ -234,7 +257,11 @@
                             Card Charges A/C
                         </label>
                         <select asp-for="CardChargesAccountId" asp-items="Model.AccountList" id="ddlCardChargesAccount" class="form-select form-select-sm">
-                            <option value="">-- Select Card Charges A/C --</option>
+                            @* <option value="">-- Select Card Charges A/C --</option> *@
+                            @foreach (var item in Model.jobWorkshopCardChargesAccList)
+                            {
+                                <option value="@item.AHead">@item.AHead</option>
+                            }
                         </select>
                     </div>
 
@@ -245,10 +272,26 @@
 
                     <div class="col-md-6">
                         <label asp-for="CashBankAccountId" class="form-label small fw-semibold text-secondary mb-1">
-                            Cash / Bank A/C <span class="text-danger">*</span>
+                            Cash / Bank A/C
                         </label>
                         <select asp-for="CashBankAccountId" asp-items="Model.CashBankAccountList" id="ddlCashBankAccount" class="form-select form-select-sm">
-                            <option value="">-- Select Cash / Bank A/C --</option>
+                            @* <option value="">-- Select Cash / Bank A/C --</option> *@
+                            @foreach (var item in Model.jobWorkshopCashBankAccList)
+                            {
+                                <option value="@item.AHead">@item.AHead</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="CashBankAccountId" class="form-label small fw-semibold text-secondary mb-1">
+                            VAT Rate
+                        </label>
+                        <select asp-for="CashBankAccountId" asp-items="Model.CashBankAccountList" id="ddlCashBankAccount" class="form-select form-select-sm">
+                            <option value="0">0</option>
+                            <option value="15">15</option>
+                            <option value="10">10</option>
+                            <option value="7.5">7.5</option>
+                            <option value="5">5</option>
                         </select>
                     </div>
                 </div>
@@ -291,7 +334,11 @@
             <div class="d-flex align-items-center gap-3 mt-2 mt-md-0">
                 <div class="vr bg-secondary d-none d-md-block" style="height: 34px;"></div>
                 <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-sm fw-semibold px-3" style="background-color: #19c6f3; color: #091326;">
+                    @* <button type="submit" class="btn btn-sm fw-semibold px-3" style="background-color: #19c6f3; color: #091326;">
+                        Save Billing &amp; Delivery
+                    </button> *@
+
+                    <button type="button" class="btn btn-sm fw-semibold px-3" style="background-color: #19c6f3; color: #091326;" onclick="return UpdateJobCardBill2DB();">
                         Save Billing &amp; Delivery
                     </button>
                 </div>
@@ -333,9 +380,9 @@
                     </div>
                     <div class="col-md-3">
                         <label asp-for="Input.JobStatus" class="form-label small fw-semibold">Job Status</label>
-                        <select asp-for="Input.JobStatus" class="form-select form-select-sm">
-                            <option>Billing</option>
-                            <option>Close</option>
+                        <select id="ddlJobStatus" asp-for="Input.JobStatus" class="form-select form-select-sm">
+                            <option value="Billing">Billing</option>
+                            <option value="Close">Close</option>
                         </select>
                     </div>
                     <div class="col-md-3">
@@ -366,10 +413,10 @@
             <div class="card-body">
                 <!-- Shared Datalist for Spare Parts -->
                 <datalist id="sparePartsList">
-                    @foreach (var part in Model.sparePartsList)
+                    @*   @foreach (var part in Model.sparePartsList)
                     {
                         <option value="@($"{part.ItemCode} - {part.ItemName}")" data-code="@part.ItemCode"></option>
-                    }
+                    } *@
                 </datalist>
 
                 <div class="d-flex justify-content-between align-items-center mb-2">
@@ -381,10 +428,11 @@
                     <table class="table table-bordered table-sm align-middle mb-0" id="partsTable">
                         <thead class="table-light">
                             <tr>
-                                <th style="width: 28%;">Spare Parts</th>
+                                <th style="width: 27%;">Spare Parts</th>
                                 <th style="width: 11%;" class="text-end">Qty</th>
-                                <th style="width: 14%;" class="text-end">Rate</th>
-                                <th style="width: 14%;" class="text-end">Line Total</th>
+                                <th style="width: 13%;" class="text-end">Rate</th>
+                                <th style="width: 13%;" class="text-end">Discount</th>
+                                <th style="width: 13%;" class="text-end">Line Total</th>
                                 <th style="width: 23%;">Remarks</th>
                                 @* <th style="width: 10%;" class="text-center">Action</th> *@
                             </tr>
@@ -417,6 +465,14 @@
                                            class="form-control form-control-sm text-end rate-input calc-spares" />
                                 </td>
                                 <td>
+                                    <input name="SpareParts[0].Discount"
+                                           type="number"
+                                           step="0.01"
+                                           min="0"
+                                           value="0.00"
+                                           class="form-control form-control-sm text-end discount-input calc-spares" />
+                                </td>
+                                <td>
                                     <input type="text"
                                            readonly
                                            tabindex="-1"
@@ -426,9 +482,9 @@
                                 <td>
                                     <input name="SpareParts[0].Remarks"
                                            class="form-control form-control-sm"
-                                           placeholder="Optional note" />
+                                           placeholder="note.." />
                                 </td>
-                               @*  <td class="text-center">
+                                @*  <td class="text-center">
                                     <button type="button" class="btn btn-sm btn-outline-primary btn-add" title="Add Row">+</button>
                                     <button type="button" class="btn btn-sm btn-outline-danger btn-remove" title="Remove Row">&minus;</button>
                                 </td> *@
@@ -436,7 +492,7 @@
                         </tbody>
                         <tfoot class="table-light">
                             <tr>
-                                <td colspan="3" class="text-end fw-semibold">Total Spares Amount:</td>
+                                <td colspan="4" class="text-end fw-semibold">Total Spares Amount:</td>
                                 <td class="text-end fw-bold" id="tblTotalSparesAmount">0.00</td>
                                 <td colspan="2"></td>
                             </tr>
@@ -543,32 +599,32 @@
                 <div class="row g-3">
                     <div class="col-md-4">
                         <label asp-for="Input.TransportType" class="form-label small fw-semibold">Transport Type</label>
-                        <select asp-for="Input.TransportType" class="form-select form-select-sm">
+                        <select id="ddlTransportType" asp-for="Input.TransportType" class="form-select form-select-sm">
                             <option value="">-- Select --</option>
-                            <option>Direct / Walk-in</option>
-                            <option>Courier</option>
-                            <option>Company Van</option>
+                            <option value="Direct / Walk-in">Direct / Walk-in</option>
+                            <option value="Courier">Courier</option>
+                            <option value="Company Van">Company Van</option>
                         </select>
                     </div>
                     <div class="col-md-4">
                         <label asp-for="Input.DeliveryDateTime" class="form-label small fw-semibold">Delivery Date With Time</label>
-                        <input asp-for="Input.DeliveryDateTime" type="datetime-local" class="form-control form-control-sm" />
+                        <input id="txtDeliveryDateTime" asp-for="Input.DeliveryDateTime" type="datetime-local" class="form-control form-control-sm" />
                     </div>
                     <div class="col-md-4">
                         <label asp-for="Input.CourierIdentificationRecv" class="form-label small fw-semibold">Courier Identification (Receiving)</label>
-                        <input asp-for="Input.CourierIdentificationRecv" class="form-control form-control-sm" />
+                        <input id="txtCourierRecv" asp-for="Input.CourierIdentificationRecv" class="form-control form-control-sm" />
                     </div>
                     <div class="col-md-4">
                         <label asp-for="Input.CourierIdentificationDelv" class="form-label small fw-semibold">Courier Identification (Delivery)</label>
-                        <input asp-for="Input.CourierIdentificationDelv" class="form-control form-control-sm" />
+                        <input id="txtCourierDelv" asp-for="Input.CourierIdentificationDelv" class="form-control form-control-sm" />
                     </div>
                     <div class="col-md-4">
                         <label asp-for="Input.ReceiverID" class="form-label small fw-semibold">Receiver ID</label>
-                        <input asp-for="Input.ReceiverID" class="form-control form-control-sm" />
+                        <input id="txtReceiverID" asp-for="Input.ReceiverID" class="form-control form-control-sm" />
                     </div>
                     <div class="col-md-4">
                         <label asp-for="Input.ReceiverName" class="form-label small fw-semibold">Receiver Name</label>
-                        <input asp-for="Input.ReceiverName" class="form-control form-control-sm" />
+                        <input id="txtReceiverName" asp-for="Input.ReceiverName" class="form-control form-control-sm" />
                     </div>
                 </div>
             </div>
@@ -699,6 +755,16 @@
                     const hoursEl = document.getElementById("txtLabourHours");
                     const jobNoEl = document.getElementById("Input_JobNo");
 
+                    const tranTypeEl = document.getElementById("ddlTransportType");
+                    const courierRecvEl = document.getElementById("txtCourierRecv");
+                    const courierDelvEl = document.getElementById("txtCourierDelv");
+                    const receiverIDEl = document.getElementById("txtReceiverID");
+                    const receiverNameEl = document.getElementById("txtReceiverName");
+                    const deliveryDateTimeEl = document.getElementById("txtDeliveryDateTime");
+                    const labourRateEl = document.getElementById("txtLabourRate");
+
+                   
+
                     // Populate each form control safely using nullish coalescing (??) to fall back when null/undefined
                     if (jobnoEl) jobnoEl.value = data.jobNo ?? jobNo;
                     if (mobileEl) mobileEl.value = data.customerMobile ?? "";
@@ -714,6 +780,28 @@
                         hoursEl.value = data.labourHr ?? 0;
                         hoursEl.dispatchEvent(new Event("change", { bubbles: true }));
                     }
+
+                    
+
+                    if (tranTypeEl) {
+                        tranTypeEl.value = (data.transportType ?? "").trim();
+                    }
+
+                    if (courierRecvEl) courierRecvEl.value = data.courierIdentificationRecv ?? "";
+                    if (courierDelvEl) courierDelvEl.value = data.courierIdentificationDelv ?? "";
+                    if (receiverIDEl) receiverIDEl.value = data.receiverID ?? "";
+                    if (receiverNameEl) receiverNameEl.value = data.receiverName ?? "";
+                    if (deliveryDateTimeEl) deliveryDateTimeEl.value = toDateTimeLocal(data.deliveryDateTime);
+                    
+
+
+                    if (labourRateEl) {
+                        labourRateEl.value = data.labourHrRate ?? 0;
+                        labourRateEl.dispatchEvent(new Event("change", { bubbles: true }));
+                    }
+
+
+               
 
                     // Load spare parts table for the selected job
                     await loadJobCardSpareParts(jobNo);
@@ -771,7 +859,8 @@
         tbody.innerHTML = rowsData.map((item, idx) => {
             const qty = Number(item.quantity) || 0;
             const rate = Number(item.unitPrice) || 0;
-            const lineTotal = qty * rate;
+            const discount = Number(item.discount) || 0;
+            const lineTotal = qty * rate - discount;
             grandTotal += lineTotal;
 
             return `
@@ -808,6 +897,14 @@
                                class="form-control form-control-sm text-end rate-input calc-spares" />
                     </td>
                     <td>
+                        <input name="SpareParts[${idx}].Discount"
+                               type="number"
+                               step="0.01"
+                               min="0"
+                               value="${discount.toFixed(2)}"
+                               class="form-control form-control-sm text-end discount-input calc-spares" />
+                    </td>
+                    <td>
                         <input type="text"
                                readonly
                                tabindex="-1"
@@ -818,7 +915,7 @@
                         <input readonly name="SpareParts[${idx}].Remarks"
                                value="${escapeAttr(item.remarks)}"
                                class="form-control form-control-sm"
-                               placeholder="Optional note" />
+                               placeholder="note.." />
                     </td>
                 </tr>`;
         }).join("");
@@ -849,11 +946,16 @@
         tbody.querySelectorAll("tr").forEach((row) => {
             const qtyInput = row.querySelector(".qty-input");
             const rateInput = row.querySelector(".rate-input");
+            const discountInput = row.querySelector(".discount-input");
             const lineTotalInput = row.querySelector(".line-total-display");
 
             const qty = parseFloat(qtyInput?.value) || 0;
             const rate = parseFloat(rateInput?.value) || 0;
-            const lineTotal = qty * rate;
+            // Fallback to textContent if .discount-input is a non-input element (e.g. <td> or <span>)
+            const rawDiscount = discountInput?.value ?? discountInput?.textContent;
+            const discount = parseFloat(rawDiscount) || 0;
+
+            const lineTotal = qty * rate - discount;
 
             if (lineTotalInput) {
                 lineTotalInput.value = lineTotal.toFixed(2);
@@ -867,33 +969,32 @@
         }
     }
 
-    // Delegated listeners so dynamically loaded rows recalculate live as Rate (or Qty) changes
     const partsTbody = document.querySelector("#partsTable tbody");
     if (partsTbody) {
         partsTbody.addEventListener("input", function (e) {
-            if (e.target.matches(".rate-input, .qty-input")) {
+            if (e.target.matches(".rate-input, .qty-input, .discount-input")) {
                 recalculateSparesTotals();
                 calculateBillingSummary();
             }
         });
 
         partsTbody.addEventListener("change", function (e) {
-            if (e.target.matches(".rate-input, .qty-input")) {
-                // Normalize rate formatting on blur/change if desired
-                if (e.target.matches(".rate-input")) {
-                    const parsedRate = parseFloat(e.target.value);
-                    if (!Number.isNaN(parsedRate) && parsedRate >= 0) {
-                        e.target.value = parsedRate.toFixed(2);
+            if (e.target.matches(".rate-input, .qty-input, .discount-input")) {
+                if (e.target.matches(".rate-input, .discount-input")) {
+                    const parsedVal = parseFloat(e.target.value);
+                    if (!Number.isNaN(parsedVal) && parsedVal >= 0) {
+                        e.target.value = parsedVal.toFixed(2);
                     }
                 }
                 recalculateSparesTotals();
+                calculateBillingSummary();
             }
         });
     }
 </script>
 
 <script>
-    
+
     // Calculate Labour Hours * Labour Rate and update #txtTotalLabourAmount
     function calculateLabourTotal() {
         const hoursEl = document.getElementById("txtLabourHours");
@@ -1006,4 +1107,124 @@
         // Run once on load
         calculateBillingSummary();
     });
+</script>
+
+<script>
+
+    function toNullableDateTime(value) {
+        if (!value || !String(value).trim()) return null;
+        const parsed = new Date(value);
+        return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+    }
+
+     function UpdateJobCardBill2DB() {
+        
+        const jobNo = ($("#txtJobNo").val() || "").trim();
+        const transportType = ($("#ddlTransportType").val() || $('[name="Input.TransportType"]').val() || "").trim();
+        const courierIdentificationRecv = ($("#txtCourierRecv").val() || $('[name="Input.CourierIdentificationRecv"]').val() || "").trim();
+        const courierIdentificationDelv = ($("#txtCourierDelv").val() || $('[name="Input.CourierIdentificationDelv"]').val() || "").trim();
+        const receiverId = ($("#txtReceiverID").val() || $('[name="Input.ReceiverID"]').val() || "").trim();
+        const receiverName = ($("#txtReceiverName").val() || $('[name="Input.ReceiverName"]').val() || "").trim();
+        const deliveryDateTime = ($("#txtDeliveryDateTime").val() || $('[name="Input.DeliveryDateTime"]').val() || "").trim();
+
+        const labourHrRate = parseFloat($("#txtLabourRate").val() ?? $('[name="Input.LabourHrRate"]').val()) || 0;
+        const totalLabour = parseFloat($("#txtTotalLabourAmount").val() ?? $("#tblTotalLabourAmount").text() ?? $('[name="Input.TotalLabour"]').val()) || 0;
+        const totalSpares = parseFloat($("#txtPartsCharge").val() ?? $("#tblTotalSparesAmount").text() ?? $('[name="Input.TotalSpares"]').val()) || 0;
+
+        const jobStatus = ($("#ddlJobStatus").val() || "").trim();
+
+        if (!jobNo) {
+            alert("Job Number is missing.");
+            $("#txtJobNo").focus();
+            return false;
+        }
+
+        if (labourHrRate < 0 || totalLabour < 0 || totalSpares < 0) {
+            alert("Rates and totals cannot be negative.");
+            return false;
+        }
+
+        const paraMeter = [{
+            JobNo: jobNo,
+            TransportType: transportType || null,
+            CourierIdentificationRecv: courierIdentificationRecv || null,
+            CourierIdentificationDelv: courierIdentificationDelv || null,
+            ReceiverID: receiverId || null,
+            ReceiverName: receiverName || null,
+            LabourHrRate: labourHrRate,
+            TotalLabour: totalLabour,
+            TotalSpares: totalSpares,
+            DeliveryDateTime: toNullableDateTime(deliveryDateTime),
+            JobStatus: jobStatus || null
+        }];
+
+        const antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
+
+        $.ajax({
+            url: window.location.pathname + "?handler=UpdateJobCardBill",
+            type: "POST",
+            contentType: "application/json; charset=utf-8",
+            headers: {
+                "RequestVerificationToken": antiForgeryToken
+            },
+            data: JSON.stringify(paraMeter)
+        })
+        .then(function () {
+            return UpdateJobCardSpareParts2DB(jobNo);
+        })
+        .done(function () {
+            alert("Job card bill and spare parts updated successfully!");
+            location.reload();
+        })
+        .fail(function (xhr, status, error) {
+            console.error("Error:", error, xhr?.responseText);
+            alert("An error occurred while updating: " + (xhr?.responseText || error));
+        });
+
+        return false;
+    }
+
+
+</script>
+<script>
+
+ function UpdateJobCardSpareParts2DB(jobNo) {
+    const rows = [];
+
+    $("#partsTable tbody tr").each(function () {
+        const $row = $(this);
+        const partsCode = ($row.find(".spare-part-code").val() || "").trim();
+
+        // Skip empty default row when no spare parts exist for the job
+        if (!partsCode) return;
+
+        const unitPrice = parseFloat($row.find(".rate-input").val());
+        const discount = parseFloat($row.find(".discount-input").val());
+
+        rows.push({
+            JobNo: jobNo,
+            PartsCode: partsCode,
+            UnitPrice: Number.isNaN(unitPrice) ? 0 : unitPrice,
+            Discount: Number.isNaN(discount) ? 0 : discount
+        });
+    });
+
+    // Nothing to update if no valid spare parts rows exist
+    if (rows.length === 0) {
+        return $.Deferred().resolve({ skipped: true }).promise();
+    }
+
+    const antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
+
+    return $.ajax({
+        url: window.location.pathname + "?handler=UpdateJobCardSpareParts",
+        type: "POST",
+        contentType: "application/json; charset=utf-8",
+        headers: {
+            "RequestVerificationToken": antiForgeryToken
+        },
+        data: JSON.stringify(rows)
+    });
+}
+
 </script>

@@ -248,11 +248,11 @@
 
             <div class="d-flex flex-wrap gap-2">
 
-                <button type="button" class="btn btn-sm btn-outline-warning" onclick="return StoreDraftJobCard2DB();">
+                <button type="button" id="btnSaveDraft" class="btn btn-sm btn-outline-warning" onclick="return StoreJobCard2DB();">
                     Save Draft
                 </button>
 
-                <button type="submit" class="btn btn-sm fw-semibold" style="background-color: #19c6f3; color: #091326;">
+                <button type="button" id="btnSaveJobCard" class="btn btn-sm fw-semibold" style="background-color: #19c6f3; color: #091326;" onclick="return StoreJobCard2DB();">
                     Save Job Card
                 </button>
 
@@ -339,11 +339,11 @@
 
                 <div class="col-md-3">
                     <label asp-for="Input.CustomerType" class="form-label">Customer Type *</label>
-                    <select asp-for="Input.CustomerType" class="form-select">
+                    <select id="ddlCustomerType" asp-for="Input.CustomerType" class="form-select">
                         <option value="">-- Select --</option>
-                        <option>Retail / Individual</option>
-                        <option>Dealer</option>
-                        <option>Corporate</option>
+                        <option value="Retail / Individual">Retail / Individual</option>
+                        <option value="Dealer">Dealer</option>
+                        <option value="Corporate">Corporate</option>
                     </select>
                 </div>
                 <div class="col-md-3">
@@ -447,13 +447,13 @@
 
                 <div class="col-md-3">
                     <label asp-for="Input.WarrantyStatus" class="form-label">Warranty Status</label>
-                    <select asp-for="Input.WarrantyStatus" class="form-select">
+                    <select id="ddlWarrantyStatus" asp-for="Input.WarrantyStatus" class="form-select">
                         <option value="">-- Select --</option>
                         @* <option>In Warranty</option>
                             <option>Out of Warranty</option>
                             <option>Warranty Void</option> *@
-                        <option>Yes</option>
-                        <option>No</option>
+                        <option value="Yes">Yes</option>
+                        <option value="No">No</option>
                     </select>
                 </div>
                 <div class="col-md-3">
@@ -817,7 +817,7 @@
                     <select id="ddlJobStatus" asp-for="Input.JobStatus" class="form-select">
 
                         <option value="In Progress">In Progress</option>
-                        <option value="Close">Close</option>
+                        <option value="Billing">Billing</option>
 
                     </select>
                 </div>
@@ -840,7 +840,7 @@
             <div class="row g-3 mb-4">
                 <div class="col-md-3">
                     <label asp-for="LabourLog.HoursWorked" class="form-label fw-semibold">Hours Worked</label>
-                    <input asp-for="LabourLog.HoursWorked" type="number" step="0.25" value="0.00" class="form-control" />
+                    <input id="txtLabourHr" asp-for="LabourLog.HoursWorked" type="number" step="0.25" value="0.00" class="form-control" />
                 </div>
             </div>
 
@@ -1564,12 +1564,12 @@
         // =========================================================
         // SAVE DRAFT JOB CARD TO DATABASE
         // =========================================================
-        function StoreDraftJobCard2DB() {
+        function StoreJobCard2DB() {
             const jobNo = ($("#txtJobNo").val() || "").trim();
             const receivedDateTime = ($('[name="Input.ReceivedDateTime"]').val() || "").trim();
             const serviceCenterName = ($("#ddlBranch option:selected").text() || "").trim();
             const branchId = ($("#ddlBranch").val() || "").trim();
-            const customerType = ($('[name="Input.CustomerType"]').val() || "").trim();
+            const customerType = ($("#ddlCustomerType").val() || "").trim();
             const customerName = ($("#Input_CustomerName").val() || "").trim();
             const address = ($("#Input_Address").val() || "").trim();
             const customerMobile = ($("#Input_CustomerMobile").val() || "").trim();
@@ -1585,7 +1585,7 @@
             const dealerAddress = ($("#txtDealerAddress").val() || "").trim();
             const dealerContactNumber = ($("#txtDealerContactNumber").val() || "").trim();
 
-            const warrantyStatus = ($('[name="Input.WarrantyStatus"]').val() || "").trim();
+            const warrantyStatus = ($("#ddlWarrantyStatus").val() || "").trim();
             const displayProduct = ($('[name="Input.DisplayProduct"]').val() || "").trim();
             const productionDate = ($("#txtProductionDate").val() || "").trim();
             const factoryWarehouseDeliveryDate = ($("#txtDeliveryDate").val() || "").trim();
@@ -1602,7 +1602,7 @@
             const technicianRemarks = ($('[name="Input.TechnicianRemarks"]').val() || "").trim();
             const faultyType = ($('[name="Input.FaultyType"]').val() || "").trim();
             const jobStatus = ($("#ddlJobStatus").val() || "").trim();
-            const labourHr = parseFloat($('[name="LabourLog.HoursWorked"]').val()) || 0;
+            const labourHr = parseFloat($("#txtLabourHr").val()) || 0;
 
             const selectedComplains = [];
             $(".complain-chk:checked").each(function () {
@@ -1629,11 +1629,11 @@
                 return false;
             }
 
-            if (jobStatus && jobStatus.trim().toLowerCase() === "close") {
-                alert("Job status cannot be close for draft job.");
-                $("#txtJobNo").focus();
-                return false;
-            }
+            // if (jobStatus && jobStatus.trim().toLowerCase() === "close") {
+            //     alert("Job status cannot be close for draft job.");
+            //     $("#txtJobNo").focus();
+            //     return false;
+            // }
 
             const paraMeter = [{
                 JobNo: jobNo,
@@ -1673,9 +1673,9 @@
                 TakenAmount: 0,
                 HAPSBillNumber: null,
                 FaultyType: faultyType || null,
-                JobStatus: jobStatus || "In Progress",
+                JobStatus: jobStatus,
                 ServiceType: "Draft",
-                JobCompletedDate: null,
+                JobCompletedDate: new Date().toISOString(), // e.g., "2026-12-07T06:02:15.123Z" (UTC)
                 DeliveryDateTime: null,
                 TransportType: null,
                 CourierIdentificationRecv: null,
@@ -1703,7 +1703,7 @@
                     const savedJobNo = (data && (data.jobNo || data.JobNo)) || jobNo;
                     StoreSpareParts2DB(savedJobNo)
                         .done(function () {
-                            alert(data.message || "Draft job card and spare parts saved successfully!");
+                            alert(data.message || "Job card and spare parts saved successfully!");
                             location.reload();
                         })
                         .fail(function (xhr, status, error) {
@@ -1711,7 +1711,7 @@
                                 return;
                             }
                             console.error("Spare parts error:", status, error, xhr?.responseText);
-                            alert("Draft job card saved, but failed to save spare parts: " + (xhr?.responseText || error));
+                            alert("Job card saved, but failed to save spare parts: " + (xhr?.responseText || error));
                         });
                 },
                 error: function (xhr, status, error) {
@@ -1723,7 +1723,7 @@
             return false;
         }
 
-        window.StoreDraftJobCard2DB = StoreDraftJobCard2DB;
+        window.StoreJobCard2DB = StoreJobCard2DB;
 
         // =========================================================
         // PAGE INITIALIZATION & EVENT BINDINGS
@@ -1933,7 +1933,7 @@
                         }
                         setFieldValue("#txtReceivedDateTime", toDateTimeLocalInput(pickValue(jobCardData, "receivedDateTime", "ReceivedDateTime")));
                         setFieldValue("#ddlBranch", pickValue(jobCardData, "serviceCenterName", "ServiceCenterName"));
-                        setFieldValue("#Input_CustomerType", pickValue(jobCardData, "customerType", "CustomerType"));
+                        setFieldValue("#ddlCustomerType", pickValue(jobCardData, "customerType", "CustomerType"));
                         setFieldValue("#Input_CustomerName", pickValue(jobCardData, "customerName", "CustomerName"));
                         setFieldValue("#Input_CustomerMobile", pickValue(jobCardData, "customerMobile", "CustomerMobile"));
                         setFieldValue("#Input_CustomerMobileAlt", pickValue(jobCardData, "customerMobileAlt", "CustomerMobileAlt"));
@@ -1946,7 +1946,7 @@
                         setFieldValue("#txtBrand", pickValue(jobCardData, "brand", "Brand"));
                         setFieldValue("#txtSegment", pickValue(jobCardData, "segment", "Segment"));
                         setFieldValue("#txtModel", pickValue(jobCardData, "model", "Model"));
-                        setFieldValue("#Input_WarrantyStatus", pickValue(jobCardData, "warrantyStatus", "WarrantyStatus"));
+                        setFieldValue("#ddlWarrantyStatus", pickValue(jobCardData, "warrantyStatus", "WarrantyStatus"));
                         setFieldValue("#Input_DisplayProduct", pickValue(jobCardData, "displayProduct", "DisplayProduct"));
                         setFieldValue("#txtProductionDate", toDateInput(pickValue(jobCardData, "productionDate", "ProductionDate")));
                         setFieldValue("#txtDeliveryDate", toDateInput(pickValue(jobCardData, "factoryWarehouseDeliveryDate", "FactoryWarehouseDeliveryDate")));
@@ -1959,7 +1959,7 @@
                         setFieldValue("#hdnTechnicianName", pickValue(jobCardData, "technicianName", "TechnicianName"));
                         setFieldValue("#Input_FaultyType", pickValue(jobCardData, "faultyType", "FaultyType"));
                         setFieldValue("#Input_ReplacementBatteryBarcode", pickValue(jobCardData, "replacementBatteryBarcode", "ReplacementBatteryBarcode"));
-                        setFieldValue("#ddlJobStatus", pickValue(jobCardData, "jobStatus", "JobStatus") || "In Progress");
+                        setFieldValue("#ddlJobStatus", pickValue(jobCardData, "jobStatus", "JobStatus"));
                         setFieldValue("#Input_TechnicianFoundProblem", pickValue(jobCardData, "technicianFoundProblem", "TechnicianFoundProblem"));
                         setFieldValue("#Input_TechnicianSolution", pickValue(jobCardData, "technicianSolution", "TechnicianSolution"));
                         setFieldValue("#Input_TechnicianRemarks", pickValue(jobCardData, "technicianRemarks", "TechnicianRemarks"));
@@ -2106,16 +2106,16 @@
 
                     @if (Model.technicaianList != null)
                     {
-                                foreach (var item in Model.technicaianList)
-                                {
-                                            <text>
-                                            availableTags.push({
-                                                label: @Html.Raw(Json.Serialize($"{item.Id} - {item.TechnicianName}")),
-                                                value: @Html.Raw(Json.Serialize($"{item.Id} - {item.TechnicianName}")),
-                                                TechnicianName: @Html.Raw(Json.Serialize($"{item.Id} - {item.TechnicianName}"))
-                                            });
-                                            </text>
-                                }
+                                    foreach (var item in Model.technicaianList)
+                                    {
+                                                    <text>
+                                                    availableTags.push({
+                                                        label: @Html.Raw(Json.Serialize($"{item.Id} - {item.TechnicianName}")),
+                                                        value: @Html.Raw(Json.Serialize($"{item.Id} - {item.TechnicianName}")),
+                                                        TechnicianName: @Html.Raw(Json.Serialize($"{item.Id} - {item.TechnicianName}"))
+                                                    });
+                                                    </text>
+                                    }
                     }
 
                     if ($.fn.autocomplete) {
@@ -2180,3 +2180,20 @@
         });
     </script>
 }
+
+<script>
+
+    $(document).ready(function () {
+        function toggleButtons() {
+            const isBilling = $("#ddlJobStatus").val() === "Billing";
+
+            $("#btnSaveJobCard").prop("disabled", !isBilling);
+            $("#btnSaveDraft").prop("disabled", isBilling);
+        }
+
+        // Run on page load and on change
+        toggleButtons();
+        $("#ddlJobStatus").on("change", toggleButtons);
+    });
+
+</script>

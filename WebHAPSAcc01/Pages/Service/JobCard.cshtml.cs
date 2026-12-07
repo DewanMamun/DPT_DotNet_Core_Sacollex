@@ -1051,7 +1051,7 @@ namespace WebSacollex.Pages.Service
                 }
 
                 await tx.CommitAsync();
-                return new JsonResult(new { success = true, message = "Draft job card saved successfully!" });
+                return new JsonResult(new { success = true, message = "Job card saved successfully!" });
             }
             catch (Exception ex)
             {
