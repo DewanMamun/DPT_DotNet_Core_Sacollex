@@ -805,12 +805,12 @@
                 </div>
                 <div class="col-md-3">
                     <label asp-for="Input.FaultyType" class="form-label">Faulty Type</label>
-                    <input asp-for="Input.FaultyType" class="form-control" />
+                    <input id="txtFaultyType" asp-for="Input.FaultyType" class="form-control" />
                 </div>
 
                 <div class="col-md-6">
                     <label asp-for="Input.ReplacementBatteryBarcode" class="form-label">Replacement Battery Barcode</label>
-                    <input asp-for="Input.ReplacementBatteryBarcode" class="form-control" />
+                    <input id="txtReplacementBatteryBarcode" asp-for="Input.ReplacementBatteryBarcode" class="form-control" />
                 </div>
                 <div class="col-md-6">
                     <label asp-for="Input.JobStatus" class="form-label">Job Status</label>
@@ -824,15 +824,15 @@
 
                 <div class="col-md-6">
                     <label asp-for="Input.TechnicianFoundProblem" class="form-label">Technician Found Problem</label>
-                    <textarea asp-for="Input.TechnicianFoundProblem" rows="2" class="form-control"></textarea>
+                    <textarea id="txtTechnicianFoundProblem" asp-for="Input.TechnicianFoundProblem" rows="2" class="form-control"></textarea>
                 </div>
                 <div class="col-md-6">
                     <label asp-for="Input.TechnicianSolution" class="form-label">Technician Solution</label>
-                    <textarea asp-for="Input.TechnicianSolution" rows="2" class="form-control"></textarea>
+                    <textarea id="txtTechnicianSolution" asp-for="Input.TechnicianSolution" rows="2" class="form-control"></textarea>
                 </div>
                 <div class="col-12">
                     <label asp-for="Input.TechnicianRemarks" class="form-label">Technician Remarks</label>
-                    <input asp-for="Input.TechnicianRemarks" class="form-control" />
+                    <input id="txtTechnicianRemarks" asp-for="Input.TechnicianRemarks" class="form-control" />
                 </div>
             </div>
 
@@ -1596,11 +1596,11 @@
             const serviceEngineerAssignDate = ($('[name="Input.ServiceEngineerAssignDate"]').val() || "").trim();
             const technicianName = ($("#txtTechnicianName").val() || "").trim();
             const technicianId = ($("#hdnTechnicianName").val() || "").trim();
-            const technicianFoundProblem = ($('[name="Input.TechnicianFoundProblem"]').val() || "").trim();
-            const technicianSolution = ($('[name="Input.TechnicianSolution"]').val() || "").trim();
-            const replacementBatteryBarcode = ($('[name="Input.ReplacementBatteryBarcode"]').val() || "").trim();
-            const technicianRemarks = ($('[name="Input.TechnicianRemarks"]').val() || "").trim();
-            const faultyType = ($('[name="Input.FaultyType"]').val() || "").trim();
+            const technicianFoundProblem = ($("#txtTechnicianFoundProblem").val() || "").trim();
+            const technicianSolution = ($("#txtTechnicianSolution").val() || "").trim();
+            const replacementBatteryBarcode = ($("#txtReplacementBatteryBarcode").val() || "").trim();
+            const technicianRemarks = ($("#txtTechnicianRemarks").val() || "").trim();
+            const faultyType = ($("#txtFaultyType").val() || "").trim();
             const jobStatus = ($("#ddlJobStatus").val() || "").trim();
             const labourHr = parseFloat($("#txtLabourHr").val()) || 0;
 
@@ -1946,6 +1946,7 @@
                         setFieldValue("#txtBrand", pickValue(jobCardData, "brand", "Brand"));
                         setFieldValue("#txtSegment", pickValue(jobCardData, "segment", "Segment"));
                         setFieldValue("#txtModel", pickValue(jobCardData, "model", "Model"));
+                        
                         setFieldValue("#ddlWarrantyStatus", pickValue(jobCardData, "warrantyStatus", "WarrantyStatus"));
                         setFieldValue("#Input_DisplayProduct", pickValue(jobCardData, "displayProduct", "DisplayProduct"));
                         setFieldValue("#txtProductionDate", toDateInput(pickValue(jobCardData, "productionDate", "ProductionDate")));
@@ -1957,13 +1958,16 @@
                         setFieldValue("#Input_ServiceEngineerAssignDate", toDateTimeLocalInput(pickValue(jobCardData, "serviceEngineerAssignDate", "ServiceEngineerAssignDate")));
                         setFieldValue("#txtTechnicianName", pickValue(jobCardData, "technicianName", "TechnicianName"));
                         setFieldValue("#hdnTechnicianName", pickValue(jobCardData, "technicianName", "TechnicianName"));
-                        setFieldValue("#Input_FaultyType", pickValue(jobCardData, "faultyType", "FaultyType"));
-                        setFieldValue("#Input_ReplacementBatteryBarcode", pickValue(jobCardData, "replacementBatteryBarcode", "ReplacementBatteryBarcode"));
+                        setFieldValue("#txtFaultyType", pickValue(jobCardData, "faultyType", "FaultyType"));
+                        setFieldValue("#txtReplacementBatteryBarcode", pickValue(jobCardData, "replacementBatteryBarcode", "ReplacementBatteryBarcode"));
                         setFieldValue("#ddlJobStatus", pickValue(jobCardData, "jobStatus", "JobStatus"));
-                        setFieldValue("#Input_TechnicianFoundProblem", pickValue(jobCardData, "technicianFoundProblem", "TechnicianFoundProblem"));
-                        setFieldValue("#Input_TechnicianSolution", pickValue(jobCardData, "technicianSolution", "TechnicianSolution"));
-                        setFieldValue("#Input_TechnicianRemarks", pickValue(jobCardData, "technicianRemarks", "TechnicianRemarks"));
+                        setFieldValue("#txtTechnicianFoundProblem", pickValue(jobCardData, "technicianFoundProblem", "TechnicianFoundProblem"));
+                        setFieldValue("#txtTechnicianSolution", pickValue(jobCardData, "technicianSolution", "TechnicianSolution"));
+                        setFieldValue("#txtTechnicianRemarks", pickValue(jobCardData, "technicianRemarks", "TechnicianRemarks"));
                         setFieldValue("#LabourLog_HoursWorked", pickValue(jobCardData, "labourHr", "LabourHr") || "0.00");
+
+                        console.log("JobCardInfo data loaded:", jobCardData);
+
                     } catch (err) {
                         console.error("Error in JobCardInfo flow:", err);
                         errors.push(err.message || "JobCardInfo error");

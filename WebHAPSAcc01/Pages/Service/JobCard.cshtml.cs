@@ -325,6 +325,7 @@ namespace WebSacollex.Pages.Service
             public string SerialNumber { get; set; } = string.Empty;
             public string IssueCategory { get; set; } = string.Empty;
             public string ProductName { get; set; } = string.Empty;
+         
         }
 
         public async Task<IActionResult> OnGetCustomerInfoAsync(string jobNo)
@@ -372,6 +373,7 @@ namespace WebSacollex.Pages.Service
                     SerialNumber = reader.IsDBNull(5) ? string.Empty : reader.GetString(5),
                     IssueCategory = reader.IsDBNull(6) ? string.Empty : reader.GetString(6),
                     ProductName = reader.IsDBNull(7) ? string.Empty : reader.GetString(7)
+                    
                 });
             }
 
