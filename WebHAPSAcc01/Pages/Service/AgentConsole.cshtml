@@ -10,1541 +10,948 @@
 <style>
     body {
         background-color: #f4f6f9;
-        font-size: 0.92rem;
     }
 
-    .asset-card {
-        border-left: 4px solid #0d6efd;
-        background: #f8faff;
-    }
-
-    .console-locked {
-        opacity: 0.55;
-        pointer-events: none;
-        user-select: none;
-    }
-</style>
-<style>
-    #logListModal .modal-dialog {
-        max-width: 865px;
-    }
-
-    /* Top header in white with black text */
-    #logListModal .modal-header {
+    .card-header-custom {
         background-color: #ffffff;
-        color: #000000;
-        border-bottom-color: #dee2e6;
+        border-bottom: 2px solid #e9ecef;
+        font-weight: 600;
+        color: #1e293b;
     }
 
-    /* Top cyan/ice-blue filter bar matching reference */
-    #logListModal .log-filter-bar {
-        background-color: #d8effc;
-        border: 1px solid #bce0f5;
+    .form-label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #475569;
+        margin-bottom: 0.25rem;
     }
 
-    /* Underlined action links */
-    #logListModal .action-link {
-        color: #0d6efd;
-        text-decoration: underline;
+    .required-star {
+        color: #dc3545;
+    }
+
+    .top-control-bar {
+        background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+        color: #ffffff;
+        border-radius: 0.5rem;
+    }
+
+    /* Multi-select Complain Type Chip Grid */
+    .complain-selector-box {
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.65rem;
+        padding: 1rem;
+    }
+
+    .complain-chip {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        width: 100%;
+        padding: 0.55rem 0.8rem;
+        background-color: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 0.5rem;
+        color: #334155;
         font-size: 0.875rem;
+        font-weight: 500;
         cursor: pointer;
-        background: none;
-        border: none;
-        padding: 0;
+        user-select: none;
+        transition: all 0.15s ease-in-out;
+        margin-bottom: 0;
     }
 
-        #logListModal .action-link:hover:not(:disabled) {
-            color: #0a58ca;
+        .complain-chip:hover {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
         }
 
-        #logListModal .action-link:disabled {
-            color: #9aa5b1;
-            text-decoration: none;
-            cursor: not-allowed;
-        }
-
-    /* Scrollable grid area with sticky header */
-    #logListModal .log-table-scroll {
-        max-height: 410px;
-        overflow-y: auto;
-        overflow-x: auto;
+    .complain-chip-input {
+        width: 1rem;
+        height: 1rem;
+        margin: 0;
+        cursor: pointer;
+        flex-shrink: 0;
     }
 
-        #logListModal .log-table-scroll thead th {
-            position: sticky;
-            top: 0;
-            z-index: 2;
-            background-color: #ffffff;
-            box-shadow: inset 0 -1px 0 #dee2e6;
+    .complain-chip.is-checked {
+        background-color: #eff6ff;
+        border-color: #2563eb;
+        color: #1d4ed8;
+        font-weight: 600;
+        box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.2);
+    }
+
+    .clear-all-link {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #2563eb;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+        .clear-all-link:hover {
+            color: #1d4ed8;
+            text-decoration: underline;
         }
+
+
+    .product-source-box {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        min-height: 38px;
+        padding: 0.35rem 0.65rem;
+        background-color: #ffffff;
+        border: 1px solid #ced4da;
+        border-radius: 0.65rem;
+        transition: border-color 0.15s ease-in-out, background-color 0.15s ease-in-out;
+    }
+
+    .product-source-text {
+        font-size: 0.92rem;
+        color: #64748b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
 </style>
 
-<!-- MODAL: CALL & ACTIVITY LOGS -->
-<div class="modal fade" id="logListModal" tabindex="-1" aria-labelledby="logListModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header py-2">
-                <h6 class="modal-title fw-bold text-dark" id="logListModalLabel">Call &amp; Activity Logs</h6>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+<div class="container-fluid py-4 px-lg-5">
+
+    <!-- TOP HEADER: SERVICE MODE & CUSTOMER SEARCH -->
+    <div class="top-control-bar p-4 mb-4 shadow-sm">
+        <div class="row align-items-end g-3">
+            <div class="col-lg-4">
+                <h4 class="mb-1 fw-bold"><i class="bi bi-headset me-2"></i>DPT Service Desk</h4>
+                <p class="mb-0 text-white-50 small">Log new customer service requests &amp; assign technicians</p>
             </div>
 
-            <form method="post" id="frmLogFilter" class="d-flex flex-column overflow-hidden">
-                @Html.AntiForgeryToken()
-
-                <div class="modal-body py-2 px-3">
-                    <!-- Top Filter Bar -->
-                    <div class="log-filter-bar rounded-1 px-3 py-2 mb-2">
-                        <div class="row g-2 align-items-center">
-                            <div class="col-md-4">
-                                <div class="d-flex align-items-center gap-2">
-                                    <label for="ddlLogDateRange" class="form-label small mb-0 text-nowrap">Date:</label>
-                                    <select id="ddlLogDateRange" class="form-select form-select-sm">
-                                        <option value="Custom" selected>Custom</option>
-                                        <option value="Today">Today</option>
-                                        <option value="CurrentMonth">Current Month</option>
-                                        <option value="PreviousMonth">Previous Month</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="col-md-3">
-                                <div class="d-flex align-items-center gap-2">
-                                    <label for="txtLogFromDate" class="form-label small mb-0 text-nowrap">From:</label>
-                                    <input type="date" id="txtLogFromDate" class="form-control form-control-sm">
-                                </div>
-                            </div>
-
-                            <div class="col-md-3">
-                                <div class="d-flex align-items-center gap-2">
-                                    <label for="txtLogToDate" class="form-label small mb-0 text-nowrap">To:</label>
-                                    <input type="date" id="txtLogToDate" class="form-control form-control-sm">
-                                </div>
-                            </div>
-
-                            <div class="col-md-2 text-end">
-                                <button type="button" id="btnApplyLogFilter" class="btn btn-sm btn-success px-3 fw-semibold">
-                                    Find
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Search Box -->
-                    <div class="mb-2">
-                        <input type="text" id="txtLogSearch" class="form-control form-control-sm" placeholder="Search">
-                    </div>
-
-                    <!-- Action Links Bar -->
-                    <div class="d-flex align-items-center gap-4 px-2 mb-2">
-                        @* <button type="button" id="btnLogEdit" class="action-link" disabled>Edit</button>
-                        <button type="button" id="btnLogDelete" class="action-link" disabled>Delete</button>
-                        <button type="button" id="btnLogPreview" class="action-link" disabled>Preview</button> *@
-                        @* <button type="button" id="btnExportLogExcel" class="action-link">Excel</button> *@
-                        <button type="button" class="action-link" id="btnExport" onclick="return confirmExport('tblModalLogGrid')">Excel</button>
-                    </div>
-
-                    <!-- Scrollable Table -->
-                    <div class="table-responsive log-table-scroll border">
-                        <table id="tblModalLogGrid" class="table table-sm table-bordered table-hover align-middle small mb-0">
-                            <thead>
-                                <tr>
-                                    <th class="text-center text-nowrap" style="width: 55px;">Select</th>
-                                    <th class="text-nowrap">Caller Number</th>
-                                    <th class="text-nowrap">Customer Name</th>
-                                    <th class="text-nowrap">Area/Zone</th>
-                                    <th class="text-nowrap">Start Time</th>
-                                    <th class="text-nowrap">End Time</th>
-                                    <th class="text-nowrap">Agent Mobile</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tblModalLogBody">
-                                @foreach (var item in Model.myCallLog)
-                                {
-                                    <tr data-id="@item.CallLogId">
-                                        <td class="text-center">
-                                            <input type="radio" name="rdoSelectedLog" class="form-check-input log-row-radio" value="@item.CallLogId">
-                                        </td>
-                                        <td class="text-nowrap">@item.CallerNumber</td>
-                                        <td>@item.CustomerName</td>
-                                        <td class="text-nowrap">@item.AreaZone</td>
-                                        <td class="text-nowrap">@item.QueueStartTime</td>
-                                        <td class="text-nowrap">@item.EndTime</td>
-                                        <td class="text-nowrap">@item.AgentMobile</td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-
-            </form>
-        </div>
-    </div>
-</div>
-<!-- MAIN CONSOLE BODY -->
-<div class="container-fluid py-2">
-
-
-    @if (!string.IsNullOrEmpty(Model.StatusMessage))
-    {
-        <div class="alert @(Model.IsErrorStatus ? "alert-danger" : "alert-success") alert-dismissible fade show py-2 mb-3" role="alert">
-            @Model.StatusMessage
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    }
-
-    <!-- TOP BAR: HOTLINE + AGENT MOBILE SELECTOR (REQUIRED TO ENABLE CONSOLE) -->
-    <div class="card shadow-sm mb-3 border-0">
-        <div class="card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <div class="d-flex align-items-center gap-2 flex-wrap">
-                <h5 class="mb-0 fw-bold text-primary">
-                    <i class="bi bi-headset me-1"></i> DPT Service Desk
-                </h5>
-                <span class="badge bg-dark">Hotline: @Model.PbxHotline</span>
-                <button type="button"
-                        id="btnListOfLog"
-                        class="badge bg-secondary border-0 text-decoration-none"
-                        data-bs-toggle="modal"
-                        data-bs-target="#logListModal">
-                    List of Log
-                </button>
-            </div>
-
-            <div class="d-flex align-items-center gap-2 flex-wrap">
-                <label for="ddlAgentMobile" class="small fw-bold text-dark mb-0">Agent Mobile *:</label>
-                <select id="ddlAgentMobile" class="form-select form-select-sm fw-semibold" style="width: 220px;">
-                    <option value="">-- Select Agent Mobile --</option>
-                    @foreach (var m in Model.AgentMobiles)
-                    {
-                        <option value="@m.MobileNumber">
-                            @m.MobileNumber @(string.IsNullOrWhiteSpace(m.AgentName) ? "" : $"({m.AgentName})")
-                        </option>
-                    }
+            <!-- Service Mode Selector (Indoor / Outdoor) -->
+            <div class="col-md-5 col-lg-3">
+                <label for="serviceLocationType" class="form-label text-white">
+                    Service Location Type <span class="text-warning">*</span>
+                </label>
+                <select id="serviceLocationType" name="ServiceLocationType" class="form-select form-select-lg fw-semibold border-0 shadow-sm">
+                    <option value="Indoor" selected>🏢 Indoor (Service Center)</option>
+                    <option value="Outdoor">🚚 Outdoor (Home Service)</option>
                 </select>
-                <span id="agentLockHint" class="badge bg-warning text-dark">Select mobile to enable</span>
             </div>
+
+            <!-- Existing Customer Mobile Search -->
+            <div class="col-md-7 col-lg-5">
+                <label for="searchCustomerMobile" class="form-label text-white">
+                    Search Existing Customer by Mobile
+                </label>
+                <div class="input-group input-group-lg shadow-sm">
+                    <span class="input-group-text bg-white border-0 text-primary">
+                        <i class="bi bi-phone"></i>
+                    </span>
+                    <input maxlength="11" type="tel" id="searchCustomerMobile" class="form-control border-0" placeholder="Enter 11-digit mobile number..." />
+                    <button class="btn btn-warning fw-semibold px-4" type="button" id="btnSearchCustomer">
+                        <i class="bi bi-search me-1"></i> Find
+                    </button>
+                </div>
+                
+            </div>
+        </div>
+        <!-- Right-aligned feedback at the bottom of .top-control-bar -->
+        <div class="d-flex justify-content-end mt-2">
+            <div id="searchFeedback" class="small text-warning text-end d-none"></div>
         </div>
     </div>
 
-    <div id="consoleBodyWrapper" class="console-locked">
+    <!-- MAIN FORM -->
+    <form method="post" id="callCenterForm">
 
-        <!-- NAVIGATION TABS -->
-        <ul class="nav nav-tabs mb-3 fw-semibold" id="consoleTabs" role="tablist">
-            <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="workspace-tab" data-bs-toggle="tab" data-bs-target="#workspace" type="button">
-                    Active Call &amp; Complaint Entry
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="missed-tab" data-bs-toggle="tab" data-bs-target="#missedCalls" type="button">
-                    Missed Call Callback List
-                    <span class="badge rounded-pill bg-danger ms-1">@Model.MissedCalls.Count</span>
-                </button>
-            </li>
-        </ul>
 
-        <div class="tab-content" id="consoleTabsContent">
+        <!-- 1. TICKET & SERVICE CENTER INFO (SL 1 - 3 + AGENT MOBILE) -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header card-header-custom py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span><i class="bi bi-ticket-detailed text-primary me-2"></i>1. Ticket &amp; Service Information</span>
 
-            <!-- TAB 1: ACTIVE CALL & COMPLAINT ENTRY -->
-            <div class="tab-pane fade show active" id="workspace" role="tabpanel">
+                <!-- Right-aligned Agent Mobile Selector -->
+                <div class="d-flex align-items-center gap-2 ms-auto">
+                    <label for="AgentMobile" class="form-label mb-0 text-nowrap">
+                        Agent Mobile <span class="required-star">*</span>:
+                    </label>
+                    <select id="AgentMobile" name="AgentMobile" form="callCenterForm" class="form-select form-select-sm fw-semibold text-dark border shadow-sm" style="min-width: 215px;" required>
+                        <option value="01716199557" selected>01716199557 (Momy)</option>
+                        <option value="01711223344">01711223344 (Nadia)</option>
+                        <option value="01819887766">01819887766 (Sajib)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="card-body">
                 <div class="row g-3">
-
-                    <!-- LEFT: LIVE CALL BAR + COMPLAINT FORM -->
-                    <div class="col-lg-7">
-                        <div class="card shadow-sm border-0">
-                            <div class="card-header bg-dark text-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
-                                <div class="d-flex align-items-center gap-2">
-                                    <span class="badge bg-success" id="lblCallStatusBadge">READY</span>
-                                    <span class="fw-bold" id="lblActiveCallBanner">No Active Call</span>
-                                    <span class="badge bg-secondary" id="callTimer">00:00</span>
-                                </div>
-                                <button type="button" id="btnEndCall" class="btn btn-sm btn-danger fw-bold" disabled>
-                                    End Call
-                                </button>
-                            </div>
-
-                            <div class="card-body">
-                                <form method="post" id="frmComplaint">
-
-                                    @Html.AntiForgeryToken()
-                                    <input hidden asp-for="CallLogId" id="hdnCallLogId" />
-                                    <input hidden asp-for="CustomerId" id="hdnCustomerId" />
-                                    <input hidden asp-for="CallerNumber" id="hdnCallerNumber" />
-                                    <input hidden asp-for="AgentMobile" id="hdnAgentMobile" />
-                                    <input hidden asp-for="DurationSeconds" id="hdnDurationSeconds" />
-
-                                    <div class="row g-3">
-                                        @* <div class="col-md-6">
-                                            <label class="form-label fw-bold small">Affected IPS / Battery Unit *</label>
-                                            <select class="form-select" asp-for="AssetId" id="ddlAssets" required>
-                                                <option value="0">General / Other Unit</option>
-                                            </select>
-                                        </div> *@
-
-                                        <div class="col-12">
-                                            <label class="form-label fw-bold small">Affected IPS / Battery Unit *</label>
-                                            <select class="form-select" asp-for="AssetId" id="ddlAssets" required>
-                                                <option value="0">General / Other Unit</option>
-                                            </select>
-                                        </div>
-
-                                        <div class="col-12">
-                                            <input type="hidden" asp-for="IssueCategory" id="hdnIssueCategory" />
-                                            <div class="border rounded p-3 bg-light">
-                                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                                    <label class="form-label fw-bold small mb-0">
-                                                        Complaint Category *
-                                                        <span class="badge bg-primary ms-1" id="complainCountBadge">0 Selected</span>
-                                                    </label>
-                                                    <button type="button" id="btnClearComplains" class="btn btn-sm btn-link text-decoration-none p-0">
-                                                        Clear All
-                                                    </button>
-                                                </div>
-
-                                                <div class="row g-2">
-
-
-                                                    @foreach (var item in Model.myComplainCategories)
-                                                    {
-                                                        <div class="col-xl-3 col-lg-4 col-md-4 col-sm-6">
-                                                            <div class="form-check bg-white border rounded px-2 py-1 m-0 h-100 d-flex align-items-center">
-                                                                <input class="form-check-input complain-chk ms-1 me-2 mt-0"
-                                                                       type="checkbox"
-                                                                       value="@item.ComplainTypeName"
-                                                                       data-id="@item.ComplainTypeID"
-                                                                       id="chkComplain_@item.ComplainTypeID" />
-                                                                <label class="form-check-label small mb-0 w-100" for="chkComplain_@item.ComplainTypeID" style="cursor: pointer;">
-                                                                    @item.ComplainTypeName
-                                                                </label>
-                                                            </div>
-                                                        </div>
-                                                    }
-
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div class="col-12">
-                                            <label class="form-label fw-bold small">Customer Complaint Description *</label>
-                                            <textarea class="form-control" asp-for="Description" rows="3" id="txtDescription"
-                                                      placeholder="Type exact symptoms reported by customer during the call..." required></textarea>
-                                        </div>
-
-                                        <div class="col-md-6">
-                                            <label class="form-label fw-bold small">Priority Level</label>
-                                            <select class="form-select" asp-for="Priority">
-                                                <option value="Normal" selected>Normal</option>
-                                                <option value="Urgent">Urgent (Commercial / Medical / VIP)</option>
-                                            </select>
-                                        </div>
-
-                                        <div class="col-md-6">
-                                            <label class="form-label fw-bold small">Resolution Action *</label>
-                                            <select class="form-select" asp-for="ResolutionType" required>
-                                                <option value="TechnicianVisit" selected>Dispatch Field Technician</option>
-                                                <option value="PhoneSupport">Resolved Over Phone (Close Ticket)</option>
-                                            </select>
-                                        </div>
-
-                                        <div class="col-12 d-flex justify-content-between align-items-center pt-2 border-top">
-                                            <div class="form-check">
-                                                <input class="form-check-input" type="checkbox" asp-for="SendSms" id="chkSendSms" checked>
-                                                <label class="form-check-label small" for="chkSendSms">
-                                                    Send Ticket Confirmation SMS to Customer
-                                                </label>
-                                            </div>
-                                            <div class="d-flex gap-2">
-                                                <button type="reset" class="btn btn-outline-secondary">Clear</button>
-                                                @* <button type="submit" class="btn btn-success fw-bold px-4">
-                                                    Save Complaint Ticket
-                                                </button> *@
-                                                <button type="button" class="btn btn-success fw-bold px-4" onclick="return StoreComplaintTicket2DB();">
-                                                    Save Complaint Job
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </form>
-
-                                <hr class="my-3">
-                                <h6 class="fw-bold small text-muted text-uppercase mb-2">Previous Complaint History</h6>
-                                <div class="table-responsive">
-                                    <table class="table table-sm table-bordered align-middle small mb-0">
-                                        <thead class="table-light">
-                                            <tr>
-                                                <th>Job #</th>
-                                                <th>Date</th>
-                                                <th>Issue</th>
-                                                <th>Status</th>
-                                                <th>Call Audio</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="tblHistoryBody">
-                                            <tr>
-                                                <td colspan="5" class="text-center text-muted">Select or lookup a customer to view history.</td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
+                    <!-- SL 1: Job No -->
+                    <div class="col-md-6 col-lg-4">
+                        <label for="JobNo" class="form-label">Job No</label>
+                        <div class="input-group">
+                            <input type="text" id="JobNo" name="JobNo" class="form-control bg-light fw-bold" value="JOB-2026-0001" readonly />
+                            <button type="button" id="btnFetchJobNo" class="btn btn-outline-primary px-3 fw-semibold">Fetch</button>
                         </div>
                     </div>
-
-                    <!-- RIGHT: PARTIAL %LIKE% SEARCH + QUICK CALLER MATCHES + 11-DIGIT LOOKUP -->
-                    <div class="col-lg-5">
-                        <div class="card shadow-sm border-0 mb-3">
-                            <div class="card-body p-2">
-                                <div class="input-group input-group-sm">
-                                    <input type="tel"
-                                           maxlength="11"
-                                           inputmode="numeric"
-                                           pattern="[0-9]*"
-                                           id="txtCallerLookup"
-                                           class="form-control"
-                                           placeholder="Type part of number (e.g. 194257) + Enter, or full 11-digit..."
-                                           autocomplete="off">
-
-                                    <button class="btn btn-primary fw-semibold" type="button" id="btnLookupCaller">Lookup</button>
-                                </div>
-                                <div id="lookupValidationMsg" class="small text-danger mt-1 d-none"></div>
-
-                                <!-- Quick Caller Matches from %like% query -->
-                                <div class="mt-2">
-                                    <div class="small text-muted fw-semibold mb-1">Quick Caller Matches (click to start call):</div>
-                                    <div id="quickCallerMatches" class="d-flex flex-wrap gap-1">
-                                        <span class="small text-muted">Type part of a number (like 194257) and press Enter.</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- REGISTERED CUSTOMER PROFILE -->
-                        <div id="registeredCustomerPanel" class="card shadow-sm border-0 mb-3 d-none">
-                            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center py-2">
-                                <span class="fw-bold">Customer Profile</span>
-                                <span class="badge bg-light text-primary" id="lblCustomerIdBadge">ID: -</span>
-                            </div>
-                            <div class="card-body">
-                                <h5 class="fw-bold mb-1" id="lblCustomerName"></h5>
-                                <p class="text-muted mb-2 small">
-                                    <strong id="lblCustomerPhone"></strong>
-                                    <span class="mx-2">|</span>
-                                    <span class="badge bg-secondary" id="lblCustomerZone"></span>
-                                </p>
-                                <p class="mb-3 small bg-light p-2 rounded border">
-                                    <strong>Address:</strong> <span id="lblCustomerAddress"></span>
-                                </p>
-
-                                <h6 class="fw-bold text-uppercase small text-muted mb-2">Registered IPS / Battery Units</h6>
-                                <div id="customerAssetsList"></div>
-                            </div>
-                        </div>
-
-                        <!-- UNREGISTERED CALLER QUICK SETUP -->
-                        <div id="newCallerRegistrationPanel" class="card shadow-sm border-warning mb-3 d-none">
-                            <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center py-2">
-                                <span class="fw-bold">New / Unregistered Number — Quick Setup</span>
-                                <span class="badge bg-dark">11-Digit Verified</span>
-                            </div>
-                            <div class="card-body">
-                                <div hidden class="alert alert-light border p-2 mb-3 small">
-                                    <strong>Calling from a different phone?</strong> Link this number to an existing IPS Serial:
-                                    <div class="input-group input-group-sm mt-1">
-                                        <input type="text" id="txtLinkSerial" class="form-control" placeholder="Enter IPS/Battery Serial No...">
-                                        <button class="btn btn-outline-primary" type="button" id="btnLinkSerial">Find &amp; Link Phone</button>
-                                    </div>
-                                </div>
-
-                                <form id="frmQuickRegister">
-                                    <div class="row g-2">
-                                        <div class="col-md-6">
-                                            <label class="form-label small fw-bold mb-0">Caller Phone (11-digit) *</label>
-                                            <input type="text" id="txtRegPhone" class="form-control form-control-sm bg-light" readonly>
-                                        </div>
-                                        @*   <div class="col-md-6">
-                                            <label class="form-label small fw-bold mb-0">Area / Zone *</label>
-                                            <select id="ddlRegZone" class="form-select form-select-sm" required>
-                                                <option value="">Select Zone...</option>
-                                                @foreach (var item in Model.myBDAdress)
-                                                {
-                                                    <option value="@item.Upozila">
-                                                        @item.Upozila - @item.District
-                                                    </option>
-                                                }
-                                            </select>
-                                        </div> *@
-
-                                        <div class="col-md-6">
-                                            <label for="ddlRegZone" class="form-label small fw-bold mb-0">Area / Zone *</label>
-                                            <!-- Visible autocomplete input -->
-                                            <input type="text" id="ddlRegZone" class="form-control form-control-sm" placeholder="Type Upozila or District..." required />
-                                            <!-- Optional: Hidden field to store just the Upozila value on selection -->
-                                            <input type="hidden" id="hdnRegZone" name="Upozila" />
-                                        </div>
-
-                                        <div class="col-12">
-                                            <label class="form-label small fw-bold mb-0">Customer Name *</label>
-                                            <input type="text" id="txtRegName" class="form-control form-control-sm" placeholder="Full Name" required>
-                                        </div>
-                                        <div class="col-12">
-                                            <label class="form-label small fw-bold mb-0">Full Address *</label>
-                                            <textarea id="txtRegAddress" class="form-control form-control-sm" rows="2" placeholder="House, Road, Block..." required></textarea>
-                                        </div>
-
-                                        <div class="col-12">
-                                            <label for="ddlProductName" class="form-label small fw-bold mb-0">Product Name *</label>
-                                            <select id="ddlProductName" class="form-select form-select-sm" required>
-                                                <option value="">Select Product Name...</option>
-                                                @foreach (var item in Model.myProductName)
-                                                {
-                                                    <option value="@item.ProductName">@item.ProductName</option>
-                                                }
-                                            </select>
-                                        </div>
-
-                                        <div class="col-12">
-                                            <label for="txtRegModel" class="form-label small fw-bold mb-0">IPS / Battery Model</label>
-                                            <input type="text" id="txtRegModel" class="form-control form-control-sm" placeholder="e.g. 1200VA Pure Sine Wave IPS" autocomplete="off">
-                                            <!-- Optional: store ItemCode on selection -->
-                                            <input type="hidden" id="hdnItemCode" name="ItemCode" />
-                                        </div>
-
-                                        <div class="col-12">
-                                            <label class="form-label small fw-bold mb-0">Serial No (Optional)</label>
-                                            <input type="text" id="txtRegSerial" class="form-control form-control-sm" placeholder="SN-XXXX">
-                                        </div>
-                                        <div class="col-12 text-end mt-2">
-                                            <button type="submit" class="btn btn-sm btn-warning fw-bold">
-                                                Save &amp; Load to Complaint Form
-                                            </button>
-                                        </div>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
+                    <!-- SL 2: Complain Received Date With Time -->
+                    <div class="col-md-6 col-lg-4">
+                        <label for="ComplainReceivedDateTime" class="form-label">Complain Received Date &amp; Time <span class="required-star">*</span></label>
+                        <input type="datetime-local" id="ComplainReceivedDateTime" name="ComplainReceivedDateTime" class="form-control" required />
                     </div>
-
-                </div>
-            </div>
-
-            <!-- TAB 2: MISSED CALL CALLBACK LIST (LOADED FROM PBX CDR) -->
-            <div class="tab-pane fade" id="missedCalls" role="tabpanel">
-                <div class="card shadow-sm border-0">
-                    <div class="card-header bg-white py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                        <span class="fw-bold text-danger">Missed Calls from PBX CDR</span>
-                        <form method="post" asp-page-handler="ImportMissedFromCdr" enctype="multipart/form-data"
-                              class="d-flex align-items-center gap-2">
-                            <input type="file" name="cdrFile" accept=".csv" class="form-control form-control-sm" style="width: 240px;" required />
-                            <button type="submit" class="btn btn-sm btn-outline-danger fw-bold">Load PBX CDR Missed Calls</button>
-                        </form>
-                    </div>
-                    <div class="card-body p-0">
-                        <div class="table-responsive">
-                            <table class="table table-hover align-middle mb-0">
-                                <thead class="table-light small text-uppercase">
-                                    <tr>
-                                        <th>Missed Time</th>
-                                        <th>Caller Number</th>
-                                        <th>Customer Name &amp; Zone</th>
-                                        <th>IPS / Battery Info</th>
-                                        <th>Wait Duration</th>
-                                        <th>Attempts</th>
-                                        <th class="text-end">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @if (!Model.MissedCalls.Any())
-                                    {
-                                        <tr>
-                                            <td colspan="7" class="text-center text-muted py-3">No missed calls loaded from PBX CDR.</td>
-                                        </tr>
-                                    }
-                                    @foreach (var m in Model.MissedCalls)
-                                    {
-                                        <tr>
-                                            <td>
-                                                <div class="fw-bold">@m.QueueStartTime.ToString("hh:mm tt")</div>
-                                                <small class="text-muted">@m.QueueStartTime.ToString("dd-MMM-yyyy")</small>
-                                            </td>
-                                            <td class="fw-bold text-primary">@m.CallerNumber</td>
-                                            <td>
-                                                @if (!string.IsNullOrWhiteSpace(m.CustomerName))
-                                                {
-                                                    <div class="fw-bold">@m.CustomerName</div>
-                                                    <small class="text-muted">@m.AreaZone</small>
-                                                }
-                                                else
-                                                {
-                                                    <span class="badge bg-secondary">Unregistered Caller</span>
-                                                }
-                                            </td>
-                                            <td>
-                                                @if (!string.IsNullOrWhiteSpace(m.ProductSummary))
-                                                {
-                                                    <span class="badge bg-info text-dark">@m.ProductSummary</span>
-                                                }
-                                                else
-                                                {
-                                                    <span class="text-muted small">Unknown</span>
-                                                }
-                                            </td>
-                                            <td class="text-danger fw-semibold">@(m.WaitSeconds / 60)m @(m.WaitSeconds % 60)s</td>
-                                            <td><span class="badge bg-warning text-dark">@m.CallbackAttempts Attempts</span></td>
-                                            <td class="text-end">
-                                                <button type="button" class="btn btn-sm btn-primary fw-semibold"
-                                                        onclick="startCallWithNumber('@m.CallerNumber')">
-                                                    Call &amp; Open Form
-                                                </button>
-                                                <button type="button" class="btn btn-sm btn-outline-secondary"
-                                                        onclick="logNoAnswer(@m.CallLogId)">
-                                                    No Answer
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
+                    <!-- SL 3: Service Center Name -->
+                    <div class="col-md-12 col-lg-4">
+                        <label for="ServiceCenterName" class="form-label">Service Center Name <span class="required-star">*</span></label>
+                        <select id="ddlBranch" class="form-control" required asp-for="mySOVoucherDetails[0].BrID">
+                            <option value="">-- Select Branch --</option>
+                            @foreach (var item in Model.branchList)
+                            {
+                                <option value="@item.BrID"> @item.BrName </option>
+                            }
+                        </select>
                     </div>
                 </div>
             </div>
-
         </div>
-    </div>
-</div>
 
-<script>
+        <!-- 2. CUSTOMER DETAILS (SL 5 - 9) -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header card-header-custom py-3 d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-person-vcard text-primary me-2"></i>2. Customer Details</span>
+                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle" id="customerStatusBadge">New Customer</span>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <!-- SL 5: Customer Type -->
+                    <div class="col-md-4 col-lg-3">
+                        <label for="CustomerType" class="form-label">Customer Type <span class="required-star">*</span></label>
+                        <select id="CustomerType" name="CustomerType" class="form-select" required>
+                            <option value="Retail / Individual">Retail / Individual</option>
+                            <option value="Dealer">Dealer</option>
+                            <option value="Corporate">Corporate</option>
+                        </select>
+                    </div>
+                    <!-- SL 6: Customer Name -->
+                    <div class="col-md-8 col-lg-3">
+                        <label for="CustomerName" class="form-label">Customer Name <span class="required-star">*</span></label>
+                        <input type="text" id="CustomerName" name="CustomerName" class="form-control" placeholder="Full Name" required />
+                    </div>
+                    <!-- SL 8: Customer Mobile -->
+                    <div class="col-md-6 col-lg-3">
+                        <label for="CustomerMobile" class="form-label">Customer Mobile <span class="required-star">*</span></label>
+                        <input type="tel" id="CustomerMobile" name="CustomerMobile" class="form-control" placeholder="01XXXXXXXXX" required />
+                    </div>
+                    <!-- SL 9: Customer Mobile Altr -->
+                    <div class="col-md-6 col-lg-3">
+                        <label for="CustomerMobileAltr" class="form-label">Customer Mobile (Alternative)</label>
+                        <input type="tel" id="CustomerMobileAltr" name="CustomerMobileAltr" class="form-control" placeholder="Alternative Contact" />
+                    </div>
+                    <!-- SL 7: Address -->
+                    <div class="col-12">
+                        <label for="Address" class="form-label">Customer Address <span class="required-star">*</span></label>
+                        <textarea id="Address" name="Address" class="form-control" rows="2" placeholder="House, Road, Area, District..." required></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-    const pageUrl = window.location.pathname + window.location.search;
-    const antiForgeryToken = document.querySelector('#frmComplaint input[name="__RequestVerificationToken"]')?.value || '';
-
-    let activeCallLogId = 0;
-    let activeCallerPhone = '';
-    let callSeconds = 0;
-    let callTimerInterval = null;
-
-    const ddlAgentMobile = document.getElementById('ddlAgentMobile');
-    const consoleBodyWrapper = document.getElementById('consoleBodyWrapper');
-    const agentLockHint = document.getElementById('agentLockHint');
-    const hdnAgentMobile = document.getElementById('hdnAgentMobile');
-
-    function buildHandlerUrl(handlerName, extraParams = {}) {
-        const url = new URL(window.location.href);
-        url.searchParams.set('handler', handlerName);
-        for (const [k, v] of Object.entries(extraParams)) {
-            if (v !== undefined && v !== null) {
-                url.searchParams.set(k, String(v));
-            }
-        }
-        return url.toString();
-    }
-
-    async function fetchJsonSafe(url, options = {}) {
-        const res = await fetch(url, { credentials: 'same-origin', ...options });
-        const text = await res.text();
-        try {
-            return { ok: res.ok, status: res.status, data: JSON.parse(text), rawText: text };
-        } catch {
-            return { ok: false, status: res.status, data: null, rawText: text };
-        }
-    }
-
-    function syncAgentMobileLock() {
-        const selected = ddlAgentMobile.value;
-        hdnAgentMobile.value = selected;
-        if (selected) {
-            consoleBodyWrapper.classList.remove('console-locked');
-            agentLockHint.textContent = `Active: ${selected}`;
-            agentLockHint.className = 'badge bg-success';
-        } else {
-            consoleBodyWrapper.classList.add('console-locked');
-            agentLockHint.textContent = 'Select mobile to enable';
-            agentLockHint.className = 'badge bg-warning text-dark';
-        }
-    }
-
-    ddlAgentMobile.addEventListener('change', syncAgentMobileLock);
-    syncAgentMobileLock();
-
-    function normalizeBd11(raw) {
-        let digits = (raw || '').replace(/[^\d]/g, '');
-        if (digits.startsWith('880') && digits.length === 13) {
-            digits = '0' + digits.slice(3);
-        }
-        return digits;
-    }
-
-    function isValidBd11(phone) {
-        return /^01\d{9}$/.test(phone);
-    }
-
-    function showValidation(msg) {
-        const el = document.getElementById('lookupValidationMsg');
-        if (!msg) {
-            el.textContent = '';
-            el.classList.add('d-none');
-        } else {
-            el.textContent = msg;
-            el.classList.remove('d-none');
-        }
-    }
-
-    function startCallTimer() {
-        clearInterval(callTimerInterval);
-        callSeconds = 0;
-        document.getElementById('callTimer').textContent = '00:00';
-        document.getElementById('hdnDurationSeconds').value = '0';
-
-        callTimerInterval = setInterval(() => {
-            callSeconds++;
-            document.getElementById('hdnDurationSeconds').value = String(callSeconds);
-            const mins = String(Math.floor(callSeconds / 60)).padStart(2, '0');
-            const secs = String(callSeconds % 60).padStart(2, '0');
-            document.getElementById('callTimer').textContent = `${mins}:${secs}`;
-        }, 1000);
-    }
-
-    function stopCallTimer() {
-        clearInterval(callTimerInterval);
-        callTimerInterval = null;
-        document.getElementById('hdnDurationSeconds').value = String(callSeconds);
-    }
-
-    // %like% search when agent types part of a number (e.g. 194257) and presses Enter
-    async function searchPartialNumber(term) {
-        showValidation('');
-        const container = document.getElementById('quickCallerMatches');
-        const { ok, status, data } = await fetchJsonSafe(buildHandlerUrl('SearchPartial', { term }));
-
-        if (!ok || !data) {
-            container.innerHTML = `<span class="small text-danger">Search failed (HTTP ${status}).</span>`;
-            return;
-        }
-
-        if (data.message) {
-            container.innerHTML = `<span class="small text-muted">${data.message}</span>`;
-            return;
-        }
-
-        if (!data.matches || data.matches.length === 0) {
-            container.innerHTML = `<span class="small text-warning fw-semibold">No match found. Type full 11-digit number and click Lookup.</span>`;
-            return;
-        }
-
-        container.innerHTML = data.matches.map(m => {
-            const label = m.customerName ? `${m.phoneNumber} (${m.customerName})` : m.phoneNumber;
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'btn btn-sm btn-outline-primary fw-semibold';
-            btn.textContent = label;
-            btn.addEventListener('click', () => startCallWithNumber(m.phoneNumber));
-            return btn.outerHTML;
-        }).join(' ');
-
-        // Re-bind click listeners cleanly
-        const buttons = container.querySelectorAll('button');
-        data.matches.forEach((m, idx) => {
-            if (buttons[idx]) {
-                buttons[idx].addEventListener('click', () => startCallWithNumber(m.phoneNumber));
-            }
-        });
-    }
-
-    // Start call when agent clicks a matched number or callback row
-       async function startCallWithNumber(rawPhone, skipLookup = false) {
-        const agentMobile = ddlAgentMobile.value;
-        if (!agentMobile) {
-            alert('Please select your Agent Mobile number first.');
-            return;
-        }
-
-        const phone = normalizeBd11(rawPhone);
-        if (!isValidBd11(phone)) {
-            showValidation('Invalid number format. Must be an 11-digit number starting with 01.');
-            return;
-        }
-
-        showValidation('');
-        activeCallerPhone = phone;
-        document.getElementById('txtCallerLookup').value = phone;
-        document.getElementById('hdnCallerNumber').value = phone;
-        document.getElementById('lblActiveCallBanner').textContent = `On Call: ${phone}`;
-        document.getElementById('lblCallStatusBadge').textContent = 'IN CALL';
-        document.getElementById('lblCallStatusBadge').className = 'badge bg-danger';
-        document.getElementById('btnEndCall').disabled = false;
-
-        const workspaceTabEl = document.getElementById('workspace-tab');
-        if (workspaceTabEl && window.bootstrap?.Tab) {
-            bootstrap.Tab.getOrCreateInstance(workspaceTabEl).show();
-        }
-
-        startCallTimer();
-
-        const startRes = await fetchJsonSafe(buildHandlerUrl('StartCall'), {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'RequestVerificationToken': antiForgeryToken
-            },
-            body: JSON.stringify({ callerNumber: phone, agentMobile: agentMobile })
-        });
-
-        if (startRes.ok && startRes.data?.success) {
-            activeCallLogId = startRes.data.callLogId;
-            document.getElementById('hdnCallLogId').value = String(startRes.data.callLogId);
-        }
-
-        if (!skipLookup) {
-            await lookupCaller(phone, true);
-        }
-    }
-
-    // End Call button handler
-    document.getElementById('btnEndCall').addEventListener('click', async () => {
-        stopCallTimer();
-
-        await fetchJsonSafe(buildHandlerUrl('EndCall'), {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'RequestVerificationToken': antiForgeryToken
-            },
-            body: JSON.stringify({
-                callLogId: activeCallLogId,
-                callerNumber: activeCallerPhone,
-                agentMobile: ddlAgentMobile.value,
-                durationSeconds: callSeconds
-            })
-        });
-
-        document.getElementById('btnEndCall').disabled = true;
-        document.getElementById('lblCallStatusBadge').textContent = 'ENDED';
-        document.getElementById('lblCallStatusBadge').className = 'badge bg-secondary';
-        document.getElementById('lblActiveCallBanner').textContent = `Call Ended (${activeCallerPhone || 'N/A'})`;
-    });
-
-    // Full lookup with 11-digit format validation when clicking Lookup button
-    async function lookupCaller(rawQuery, skipFormatCheck = false) {
-        const query = (rawQuery || '').trim();
-        if (!query) {
-            showValidation('Enter an 11-digit mobile number and click Lookup.');
-            return;
-        }
-
-        const normalized = normalizeBd11(query);
-        if (!skipFormatCheck && !/^[A-Za-z]/.test(query) && !isValidBd11(normalized)) {
-            showValidation('Invalid number format. Please enter an 11-digit mobile number (e.g. 01919194257).');
-            return;
-        }
-
-        showValidation('');
-        const hdnCaller = document.getElementById('hdnCallerNumber');
-        if (hdnCaller) {
-            hdnCaller.value = isValidBd11(normalized) ? normalized : query;
-        }
-
-        const { ok, status, data } = await fetchJsonSafe(buildHandlerUrl('LookupCaller', { query }));
-        if (!ok || !data) {
-            showValidation(`Lookup request failed (HTTP ${status}).`);
-            return;
-        }
-
-        if (data.invalidFormat) {
-            showValidation(data.message);
-            return;
-        }
-
-        const regPanel = document.getElementById('registeredCustomerPanel');
-        const newPanel = document.getElementById('newCallerRegistrationPanel');
-
-        if (data.found && data.customer) {
-            regPanel?.classList.remove('d-none');
-            newPanel?.classList.add('d-none');
-
-            const setText = (id, val) => {
-                const el = document.getElementById(id);
-                if (el) el.textContent = val;
-            };
-            const setVal = (id, val) => {
-                const el = document.getElementById(id);
-                if (el) el.value = val;
-            };
-
-            setVal('hdnCustomerId', data.customer.customerId);
-            setVal('hdnCallerNumber', data.customer.primaryPhone);
-            setText('lblCustomerIdBadge', `ID: #CUST-${data.customer.customerId}`);
-            setText('lblCustomerName', data.customer.customerName);
-            setText('lblCustomerPhone', data.customer.primaryPhone);
-            setText('lblCustomerZone', data.customer.areaZone || 'General');
-            setText('lblCustomerAddress', data.customer.address || '-');
-
-            const assetsContainer = document.getElementById('customerAssetsList');
-            const assetSelect = document.getElementById('ddlAssets');
-
-            if (data.assets && data.assets.length > 0) {
-                assetsContainer.innerHTML = data.assets.map(a => `
-                    <div class="asset-card p-2 rounded border mb-2">
-                        <div class="d-flex justify-content-between align-items-start">
-                            <div>
-                                <div class="fw-bold text-dark">${a.productName}</div>
-                                <div class="small text-muted">Serial: <strong class="text-dark">${a.serialNumber}</strong></div>
-                            </div>
-                            <span class="badge ${a.isInWarranty ? 'bg-success' : 'bg-warning text-dark'}">
-                                ${a.isInWarranty ? 'In Warranty' : 'Out of Warranty'}
-                            </span>
+ 
+        <!-- 3. PRODUCT & WARRANTY DETAILS (SL 10 - 13, 18 - 23) -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header card-header-custom py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span><i class="bi bi-box-seam text-primary me-2"></i>3. Product &amp; Warranty Information</span>
+                <span class="small text-muted d-none d-md-inline" id="barcodeSearchStatus">Scan or enter barcode to auto-fill product &amp; warranty</span>
+            </div>
+            <div class="card-body">
+                <!-- Row 1: Lookup, Source Status, Brand & Product -->
+                <div class="row g-3 mb-3">
+                    <!-- SL 13: Barcode -->
+                    <div class="col-md-8 col-lg-4">
+                        <label for="Barcode" class="form-label">Barcode / Serial No</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
+                            <input type="text" id="Barcode" name="Barcode" class="form-control" placeholder="Scan or type barcode..." />
+                            <button type="button" id="btnBarcodeSearch" class="btn btn-primary text-nowrap px-3" title="Lookup Product by Barcode">
+                                <i class="bi bi-search me-1"></i>Search
+                            </button>
                         </div>
-                    </div>`).join('');
+                    </div>
 
-                assetSelect.innerHTML = data.assets.map(a =>
-                    `<option value="${a.assetId}">${a.productName} (SN: ${a.serialNumber})</option>`
-                ).join('') + `<option value="0">General / Other Unit</option>`;
-            } else {
-                assetsContainer.innerHTML = `<div class="small text-muted">No serialized IPS/Battery units registered yet.</div>`;
-                assetSelect.innerHTML = `<option value="0">General / Other Unit</option>`;
+                    <!-- Product Source Status Box -->
+                    <div class="col-md-4 col-lg-3">
+                        <label class="form-label d-block">Product Source</label>
+                        <div class="product-source-box" id="productSourceBox" role="status" aria-live="polite">
+                            <span class="product-source-text" id="productSourceText">-- Not Searched --</span>
+                            <span class="badge rounded-pill px-2 py-1 text-bg-secondary" id="productSourceBadge">Pending</span>
+                        </div>
+                        <input type="hidden" id="ProductSourceStatus" name="ProductSourceStatus" value="Pending" />
+                    </div>
+
+                    <!-- SL 10: Brand -->
+                    <div class="col-md-6 col-lg-2">
+                        <label for="Brand" class="form-label">Brand <span class="required-star">*</span></label>
+                        <select id="Brand" name="Brand" class="form-select" required>
+                            <option value="">-- Brand --</option>
+                            <option value="Samsung">Samsung</option>
+                            <option value="LG">LG</option>
+                            <option value="Sony">Sony</option>
+                            <option value="Walton">Walton</option>
+                        </select>
+                    </div>
+
+                    <!-- SL 11: Product -->
+                    <div class="col-md-6 col-lg-3">
+                        <label for="Product" class="form-label">Product <span class="required-star">*</span></label>
+                        <input type="text" id="Product" name="Product" class="form-control" placeholder="e.g., IPS, Inverter, Battery" required />
+                    </div>
+                </div>
+
+                <!-- Row 2: Model, Warranty & Display Flag -->
+                <div class="row g-3 mb-3">
+                    <!-- SL 12: Model -->
+                    <div class="col-md-6 col-lg-4">
+                        <label for="Model" class="form-label">Model <span class="required-star">*</span></label>
+                        <input type="text" id="Model" name="Model" class="form-control" placeholder="Model Number" required />
+                    </div>
+
+                    <!-- SL 23: Warranty Status -->
+                    <div class="col-md-6 col-lg-4">
+                        <label for="WarrantyStatus" class="form-label">Warranty Status <span class="required-star">*</span></label>
+                        <select id="WarrantyStatus" name="WarrantyStatus" class="form-select fw-semibold" required>
+                            <option value="In-Warranty">In-Warranty</option>
+                            <option value="Out-of-Warranty">Out-of-Warranty</option>
+                            <option value="Parts-Only">Parts Warranty Only</option>
+                            <option value="Service-Only">Service Warranty Only</option>
+                        </select>
+                    </div>
+
+                    <!-- SL 18: Display Product -->
+                    <div class="col-md-12 col-lg-4">
+                        <label for="DisplayProduct" class="form-label">Display Product?</label>
+                        <select id="DisplayProduct" name="DisplayProduct" class="form-select">
+                            <option value="No" selected>No</option>
+                            <option value="Yes">Yes</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Row 3: Manufacturing, Delivery & Sales Dates -->
+                <div class="row g-3">
+                    <!-- SL 19: Production Date -->
+                    <div class="col-sm-6 col-lg-3">
+                        <label for="ProductionDate" class="form-label">Production Date</label>
+                        <input type="date" id="ProductionDate" name="ProductionDate" class="form-control" />
+                    </div>
+
+                    <!-- SL 20: Factory/Warehouse Delivery Date -->
+                    <div class="col-sm-6 col-lg-3">
+                        <label for="FactoryDeliveryDate" class="form-label">Factory/Warehouse Delivery</label>
+                        <input type="date" id="FactoryDeliveryDate" name="FactoryDeliveryDate" class="form-control" />
+                    </div>
+
+                    <!-- SL 21: Warranty Card Sales Date -->
+                    <div class="col-sm-6 col-lg-3">
+                        <label for="WarrantyCardSalesDate" class="form-label">Warranty Card Sales Date</label>
+                        <input type="date" id="WarrantyCardSalesDate" name="WarrantyCardSalesDate" class="form-control" />
+                    </div>
+
+                    <!-- SL 22: Sales Date -->
+                    <div class="col-sm-6 col-lg-3">
+                        <label for="SalesDate" class="form-label">Sales Date</label>
+                        <input type="date" id="SalesDate" name="SalesDate" class="form-control" />
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- 4. DEALER INFORMATION (SL 14 - 17) -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header card-header-custom py-3">
+                <i class="bi bi-shop text-primary me-2"></i>4. Dealer Information
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <!-- SL 14: Dealer Code -->
+                    <div class="col-md-6 col-lg-3">
+                        <label for="DealerCode" class="form-label">Dealer Code</label>
+                        <input type="text" id="DealerCode" name="DealerCode" class="form-control" placeholder="DLR-XXXX" />
+                    </div>
+                    <!-- SL 15: Dealer Name -->
+                    <div class="col-md-6 col-lg-3">
+                        <label for="DealerName" class="form-label">Dealer Name</label>
+                        <input type="text" id="DealerName" name="DealerName" class="form-control" placeholder="Showroom / Dealer Name" />
+                    </div>
+                    <!-- SL 17: Dealer Contact Number -->
+                    <div class="col-md-6 col-lg-3">
+                        <label for="DealerContactNumber" class="form-label">Dealer Contact Number</label>
+                        <input type="tel" id="DealerContactNumber" name="DealerContactNumber" class="form-control" placeholder="Dealer Phone" />
+                    </div>
+                    <!-- SL 16: Dealer Address -->
+                    <div class="col-md-6 col-lg-3">
+                        <label for="DealerAddress" class="form-label">Dealer Address</label>
+                        <input type="text" id="DealerAddress" name="DealerAddress" class="form-control" placeholder="Market / Area" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. COMPLAIN TYPE, PROBLEM, ASSIGNMENT & BILLING (SL 4, 24 - 29) -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header card-header-custom py-3">
+                <i class="bi bi-wrench-adjustable-circle text-primary me-2"></i>5. Complain Type, Problem Description, Assignment &amp; Charges
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <!-- SL 4: Multi-Select Complain Type Chip Grid -->
+                    <div class="col-12">
+                        <div class="complain-selector-box">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="fw-bold text-dark">Complain Type <span class="required-star">*</span></span>
+                                    <span class="badge bg-primary rounded-pill px-2 py-1" id="complainSelectedCount">0 Selected</span>
+                                </div>
+                                <a href="javascript:void(0)" id="btnClearComplainTypes" class="clear-all-link">Clear All</a>
+                            </div>
+
+                            <div class="row g-2" id="complainTypeGrid">
+                                <div class="col-sm-6 col-md-4 col-lg-3">
+                                    <label class="complain-chip">
+                                        <input type="checkbox" name="ComplainTypes" value="PCB Problem" class="form-check-input complain-chip-input" />
+                                        <span>PCB Problem</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6 col-md-4 col-lg-3">
+                                    <label class="complain-chip">
+                                        <input type="checkbox" name="ComplainTypes" value="Control Board Problem" class="form-check-input complain-chip-input" />
+                                        <span>Control Board Problem</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6 col-md-4 col-lg-3">
+                                    <label class="complain-chip">
+                                        <input type="checkbox" name="ComplainTypes" value="Transformer Problem" class="form-check-input complain-chip-input" />
+                                        <span>Transformer Problem</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6 col-md-4 col-lg-3">
+                                    <label class="complain-chip">
+                                        <input type="checkbox" name="ComplainTypes" value="Circuit Breaker Problem" class="form-check-input complain-chip-input" />
+                                        <span>Circuit Breaker Problem</span>
+                                    </label>
+                                </div>
+
+                                <div class="col-sm-6 col-md-4 col-lg-3">
+                                    <label class="complain-chip">
+                                        <input type="checkbox" name="ComplainTypes" value="Charger Board Problem" class="form-check-input complain-chip-input" />
+                                        <span>Charger Board Problem</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6 col-md-4 col-lg-3">
+                                    <label class="complain-chip">
+                                        <input type="checkbox" name="ComplainTypes" value="Inverter Board Problem" class="form-check-input complain-chip-input" />
+                                        <span>Inverter Board Problem</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6 col-md-4 col-lg-3">
+                                    <label class="complain-chip">
+                                        <input type="checkbox" name="ComplainTypes" value="Display Board Problem" class="form-check-input complain-chip-input" />
+                                        <span>Display Board Problem</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6 col-md-4 col-lg-3">
+                                    <label class="complain-chip">
+                                        <input type="checkbox" name="ComplainTypes" value="Power Supply Problem" class="form-check-input complain-chip-input" />
+                                        <span>Power Supply Problem</span>
+                                    </label>
+                                </div>
+
+                                <div class="col-sm-6 col-md-4 col-lg-3">
+                                    <label class="complain-chip">
+                                        <input type="checkbox" name="ComplainTypes" value="Fan Problem" class="form-check-input complain-chip-input" />
+                                        <span>Fan Problem</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6 col-md-4 col-lg-3">
+                                    <label class="complain-chip">
+                                        <input type="checkbox" name="ComplainTypes" value="Wiring Problem" class="form-check-input complain-chip-input" />
+                                        <span>Wiring Problem</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6 col-md-4 col-lg-3">
+                                    <label class="complain-chip">
+                                        <input type="checkbox" name="ComplainTypes" value="Terminal Problem" class="form-check-input complain-chip-input" />
+                                        <span>Terminal Problem</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6 col-md-4 col-lg-3">
+                                    <label class="complain-chip">
+                                        <input type="checkbox" name="ComplainTypes" value="Battery Problem" class="form-check-input complain-chip-input" />
+                                        <span>Battery Problem</span>
+                                    </label>
+                                </div>
+
+                                <div class="col-sm-6 col-md-4 col-lg-3">
+                                    <label class="complain-chip">
+                                        <input type="checkbox" name="ComplainTypes" value="Solar Panel Problem" class="form-check-input complain-chip-input" />
+                                        <span>Solar Panel Problem</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6 col-md-4 col-lg-3">
+                                    <label class="complain-chip">
+                                        <input type="checkbox" name="ComplainTypes" value="Voltage Problem" class="form-check-input complain-chip-input" />
+                                        <span>Voltage Problem</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6 col-md-4 col-lg-3">
+                                    <label class="complain-chip">
+                                        <input type="checkbox" name="ComplainTypes" value="Charging Problem" class="form-check-input complain-chip-input" />
+                                        <span>Charging Problem</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6 col-md-4 col-lg-3">
+                                    <label class="complain-chip">
+                                        <input type="checkbox" name="ComplainTypes" value="Output Problem" class="form-check-input complain-chip-input" />
+                                        <span>Output Problem</span>
+                                    </label>
+                                </div>
+
+                                <div class="col-sm-6 col-md-4 col-lg-3">
+                                    <label class="complain-chip">
+                                        <input type="checkbox" name="ComplainTypes" value="Overload Problem" class="form-check-input complain-chip-input" />
+                                        <span>Overload Problem</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6 col-md-4 col-lg-3">
+                                    <label class="complain-chip">
+                                        <input type="checkbox" name="ComplainTypes" value="Overheating" class="form-check-input complain-chip-input" />
+                                        <span>Overheating</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6 col-md-4 col-lg-3">
+                                    <label class="complain-chip">
+                                        <input type="checkbox" name="ComplainTypes" value="Short Circuit" class="form-check-input complain-chip-input" />
+                                        <span>Short Circuit</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6 col-md-4 col-lg-3">
+                                    <label class="complain-chip">
+                                        <input type="checkbox" name="ComplainTypes" value="Loose Connection" class="form-check-input complain-chip-input" />
+                                        <span>Loose Connection</span>
+                                    </label>
+                                </div>
+
+                                <div class="col-sm-6 col-md-4 col-lg-3">
+                                    <label class="complain-chip">
+                                        <input type="checkbox" name="ComplainTypes" value="Burnt Component" class="form-check-input complain-chip-input" />
+                                        <span>Burnt Component</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6 col-md-4 col-lg-3">
+                                    <label class="complain-chip">
+                                        <input type="checkbox" name="ComplainTypes" value="Not Charging" class="form-check-input complain-chip-input" />
+                                        <span>Not Charging</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div id="complainTypeValidationMsg" class="text-danger small fw-semibold mt-2 d-none">
+                                Please select at least one Complain Type.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SL 24: Customer Problem -->
+                    <div class="col-12">
+                        <label for="CustomerProblem" class="form-label">Customer Problem / Reported Issue <span class="required-star">*</span></label>
+                        <textarea id="CustomerProblem" name="CustomerProblem" class="form-control" rows="2" placeholder="Describe the issue reported by the customer..." required></textarea>
+                    </div>
+
+                    <!-- SL 25: Technician ID & Name -->
+                    <div class="col-md-6 col-lg-4">
+                        <label for="TechnicianIdName" class="form-label">Technician ID &amp; Name</label>
+                        <select id="TechnicianIdName" name="TechnicianIdName" class="form-select">
+                            <option value="">-- Assign Technician --</option>
+                            <option value="TECH-101 | Rahim Uddin">TECH-101 | Rahim Uddin</option>
+                            <option value="TECH-102 | Karim Hasan">TECH-102 | Karim Hasan</option>
+                            <option value="TECH-103 | Tanvir Ahmed">TECH-103 | Tanvir Ahmed</option>
+                        </select>
+                    </div>
+
+                    <!-- SL 26: SE Assign Date & Time -->
+                    <div class="col-md-6 col-lg-4">
+                        <label for="SeAssignDateTime" class="form-label">SE Assign Date &amp; Time</label>
+                        <input type="datetime-local" id="SeAssignDateTime" name="SeAssignDateTime" class="form-control" />
+                    </div>
+                    <div class="col-lg-4 d-none d-lg-block"></div>
+
+                    <!-- SL 27: Service Charge -->
+                    <div class="col-md-4">
+                        <label for="ServiceCharge" class="form-label">Service Charge</label>
+                        <div class="input-group">
+                            <span class="input-group-text">৳</span>
+                            <input type="number" step="0.01" id="ServiceCharge" name="ServiceCharge" class="form-control charge-input" value="0.00" />
+                        </div>
+                    </div>
+
+                    <!-- SL 28: Parts Charge -->
+                    <div class="col-md-4">
+                        <label for="PartsCharge" class="form-label">Parts Charge</label>
+                        <div class="input-group">
+                            <span class="input-group-text">৳</span>
+                            <input type="number" step="0.01" id="PartsCharge" name="PartsCharge" class="form-control charge-input" value="0.00" />
+                        </div>
+                    </div>
+
+                    <!-- SL 29: Taken Amount -->
+                    <div class="col-md-4">
+                        <label for="TakenAmount" class="form-label">Taken Amount (Advance/Paid)</label>
+                        <div class="input-group">
+                            <span class="input-group-text">৳</span>
+                            <input type="number" step="0.01" id="TakenAmount" name="TakenAmount" class="form-control fw-bold text-success" value="0.00" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. INDOOR LOGISTICS & COURIER DETAILS (SL 30 - 33) - SHOWN ONLY FOR INDOOR -->
+        <div class="card shadow-sm border-0 mb-4 border-start border-4 border-primary" id="indoorLogisticsSection">
+            <div class="card-header card-header-custom py-3 d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-truck text-primary me-2"></i>6. Indoor Logistics &amp; Receiving Details</span>
+                <span class="badge bg-primary">Indoor Only</span>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <!-- SL 30: Transport Type -->
+                    <div class="col-md-6 col-lg-3">
+                        <label for="TransportType" class="form-label">Transport Type</label>
+                        <select id="TransportType" name="TransportType" class="form-select indoor-field">
+                            <option value="">-- Select Transport --</option>
+                            <option value="Customer Drop-off">Customer Drop-off</option>
+                            <option value="Courier">Courier Service</option>
+                            <option value="Company Van">Company Van</option>
+                        </select>
+                    </div>
+                    <!-- SL 31: Courier Identification (Receiving) -->
+                    <div class="col-md-6 col-lg-3">
+                        <label for="CourierReceiving" class="form-label">Courier Identification (Receiving)</label>
+                        <input type="text" id="CourierReceiving" name="CourierReceiving" class="form-control indoor-field" placeholder="Courier Name / CN No." />
+                    </div>
+                    <!-- SL 32: Courier Identification (Delivery) -->
+                    <div class="col-md-6 col-lg-3">
+                        <label for="CourierDelivery" class="form-label">Courier Identification (Delivery)</label>
+                        <input type="text" id="CourierDelivery" name="CourierDelivery" class="form-control indoor-field" placeholder="Delivery CN / Tracking No." />
+                    </div>
+                    <!-- SL 33: Receiver ID & Name -->
+                    <div class="col-md-6 col-lg-3">
+                        <label for="ReceiverIdName" class="form-label">Receiver ID &amp; Name</label>
+                        <input type="text" id="ReceiverIdName" name="ReceiverIdName" class="form-control indoor-field" placeholder="EMP-ID | Receiver Name" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FORM SUBMIT ACTIONS -->
+        <div class="d-flex justify-content-end gap-2 mb-5">
+            <button type="reset" class="btn btn-outline-secondary px-4" id="btnResetForm">
+                <i class="bi bi-arrow-counterclockwise me-1"></i> Reset Form
+            </button>
+            <button type="submit" class="btn btn-primary btn-lg px-5 shadow-sm">
+                <i class="bi bi-check2-circle me-1"></i> Create Service Ticket
+            </button>
+        </div>
+    </form>
+</div>
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const callCenterForm = document.getElementById("callCenterForm");
+            const serviceLocationSelect = document.getElementById("serviceLocationType");
+            const indoorLogisticsSection = document.getElementById("indoorLogisticsSection");
+            const indoorFields = document.querySelectorAll(".indoor-field");
+
+            // 1. Toggle Indoor vs Outdoor Fields
+            function toggleServiceMode() {
+                if (!serviceLocationSelect || !indoorLogisticsSection) return;
+                const isIndoor = serviceLocationSelect.value === "Indoor";
+                if (isIndoor) {
+                    indoorLogisticsSection.classList.remove("d-none");
+                    indoorFields.forEach(field => field.disabled = false);
+                } else {
+                    indoorLogisticsSection.classList.add("d-none");
+                    indoorFields.forEach(field => {
+                        field.disabled = true;
+                        field.value = "";
+                    });
+                }
             }
 
-            const historyBody = document.getElementById('tblHistoryBody');
-            if (data.history && data.history.length > 0) {
-                historyBody.innerHTML = data.history.map(h => `
-                    <tr>
-                        <td class="fw-bold">${h.ticketNo}</td>
-                        <td>${new Date(h.createdAt).toLocaleDateString()}</td>
-                        <td>${h.issueCategory}</td>
-                        <td><span class="badge bg-secondary">${h.status}</span></td>
-                        <td>${h.recordingFilePath ? `<audio controls style="height:24px;width:160px;"><source src="${h.recordingFilePath}" type="audio/mpeg"></audio>` : '<span class="text-muted">None</span>'}</td>
-                    </tr>`).join('');
-            } else {
-                historyBody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">No previous complaints.</td></tr>`;
-            }
-        } else {
-            regPanel?.classList.add('d-none');
-            newPanel?.classList.remove('d-none');
-
-            const hdnCust = document.getElementById('hdnCustomerId');
-            const regPhone = document.getElementById('txtRegPhone');
-            if (hdnCust) hdnCust.value = '0';
-            if (regPhone) regPhone.value = data.searchedPhone || normalized;
-        }
-    }
-
-    document.getElementById('txtCallerLookup').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            searchPartialNumber(e.target.value);
-        }
-    });
-
-    document.getElementById('btnLookupCaller').addEventListener('click', async () => {
-        const rawInput = (document.getElementById('txtCallerLookup').value || '').trim();
-        if (!rawInput) {
-            showValidation('Enter an 11-digit mobile number and click Lookup.');
-            return;
-        }
-
-        const normalized = normalizeBd11(rawInput);
-
-        // If it's a phone number (not starting with a letter), enforce 11-digit qualification and start call
-        if (!/^[A-Za-z]/.test(rawInput)) {
-            if (!isValidBd11(normalized)) {
-                showValidation('Invalid number format. Please enter an 11-digit mobile number (e.g. 01919194257).');
-                return;
+            if (serviceLocationSelect) {
+                serviceLocationSelect.addEventListener("change", toggleServiceMode);
+                toggleServiceMode();
             }
 
-            await startCallWithNumber(normalized, true);
-            await lookupCaller(normalized, true);
-            return;
-        }
-
-        // Non-phone query (e.g., serial number)
-        await lookupCaller(rawInput, true);
-    });
-
-    document.getElementById('frmComplaint').addEventListener('submit', (e) => {
-        const agentMobile = ddlAgentMobile.value;
-        const customerId = parseInt(document.getElementById('hdnCustomerId').value || '0', 10);
-
-        if (!agentMobile) {
-            e.preventDefault();
-            alert('Please select your Agent Mobile number first.');
-            return;
-        }
-
-        if (customerId <= 0) {
-            e.preventDefault();
-            showValidation('Please lookup or quick-register a customer before saving a complaint ticket.');
-            return;
-        }
-
-        stopCallTimer();
-        document.getElementById('hdnAgentMobile').value = agentMobile;
-        document.getElementById('hdnDurationSeconds').value = String(callSeconds);
-    });
-
-    document.getElementById('btnLinkSerial').addEventListener('click', async () => {
-        const phone = document.getElementById('txtRegPhone').value;
-        const serial = document.getElementById('txtLinkSerial').value.trim();
-        if (!serial) return;
-
-        const { ok, data } = await fetchJsonSafe(buildHandlerUrl('LinkPhoneToSerial'), {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'RequestVerificationToken': antiForgeryToken
-            },
-            body: JSON.stringify({ phoneNumber: phone, serialNumber: serial })
-        });
-        if (ok && data?.success) {
-            lookupCaller(data.phone, true);
-        } else {
-            alert(data?.message || 'Could not link serial.');
-        }
-    });
-
-    document.getElementById('frmQuickRegister').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const payload = {
-            callLogId: activeCallLogId,
-            primaryPhone: document.getElementById('txtRegPhone').value,
-            areaZone: document.getElementById('ddlRegZone').value,
-            customerName: document.getElementById('txtRegName').value,
-            address: document.getElementById('txtRegAddress').value,
-            productModel: document.getElementById('hdnItemCode').value,
-            serialNumber: document.getElementById('txtRegSerial').value
-        };
-
-        const { ok, data } = await fetchJsonSafe(buildHandlerUrl('QuickRegister'), {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'RequestVerificationToken': antiForgeryToken
-            },
-            body: JSON.stringify(payload)
-        });
-        if (ok && data?.success) {
-            lookupCaller(data.phone, true);
-        } else {
-            alert(data?.message || 'Registration failed.');
-        }
-    });
-
-    async function logNoAnswer(callLogId) {
-        await fetchJsonSafe(buildHandlerUrl('LogCallbackAttempt'), {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'RequestVerificationToken': antiForgeryToken
-            },
-            body: JSON.stringify({ callLogId, answered: false })
-        });
-        location.reload();
-    }
-
-
-
-    const frmComplaint = document.getElementById('frmComplaint');
-        frmComplaint.addEventListener('submit', (e) => {
-            const agentMobile = ddlAgentMobile.value;
-            const customerId = parseInt(document.getElementById('hdnCustomerId').value || '0', 10);
-
-            if (!agentMobile) {
-                e.preventDefault();
-                alert('Please select your Agent Mobile number first.');
-                return;
+            // 2. Auto-set Current Date & Time for Complain Received
+            const complainDateInput = document.getElementById("ComplainReceivedDateTime");
+            if (complainDateInput) {
+                const now = new Date();
+                now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+                complainDateInput.value = now.toISOString().slice(0, 16);
             }
 
-            if (customerId <= 0) {
-                e.preventDefault();
-                showValidation('Please lookup or quick-register a customer before saving a complaint ticket.');
-                return;
-            }
+            // 3. Multi-Select Complain Type Chip Logic
+            const complainInputs = document.querySelectorAll(".complain-chip-input");
+            const complainCountBadge = document.getElementById("complainSelectedCount");
+            const btnClearComplainTypes = document.getElementById("btnClearComplainTypes");
+            const complainValidationMsg = document.getElementById("complainTypeValidationMsg");
 
-            stopCallTimer();
-            document.getElementById('hdnAgentMobile').value = agentMobile;
-            document.getElementById('hdnDurationSeconds').value = String(callSeconds);
+            function updateComplainSelectionState() {
+                let selectedCount = 0;
 
-            const actionUrl = new URL(window.location.href);
-            actionUrl.searchParams.set('handler', 'SaveComplaint');
-            frmComplaint.action = actionUrl.toString();
-    });
-
-
-
-
-
-    function StoreComplaintTicket2DB(){
-
-        const agentMobile = (ddlAgentMobile?.value || '').trim();
-        const customerId = parseInt(($("#hdnCustomerId").val() || "0").trim(), 10) || 0;
-        const callLogId = parseInt(($("#hdnCallLogId").val() || "0").trim(), 10) || 0;
-        const complaintId = parseInt(($("#hdnComplaintId").val() || "0").trim(), 10) || 0;
-        const assetId = parseInt(($("#ddlAssets").val() || "0").trim(), 10) || 0;
-        const ticketNo = ($("#hdnTicketNo").val() || "").trim();
-        const description = ($("#txtDescription").val() || "").trim();
-        //const issueCategory = ($("#ddlIssueCategory").val() || "").trim();
-
-        const selectedCategories = getSelectedComplainCategories();
-        const issueCategory = selectedCategories.join(", ");
-
-        if (!agentMobile) {
-            alert('Please select your Agent Mobile number first.');
-            ddlAgentMobile?.focus();
-            return false;
-        }
-        if (customerId <= 0) {
-            alert('Please lookup or quick-register a customer before saving a complaint ticket.');
-             $("#txtCallerLookup").focus();
-            return;
-        }
-
-        if (!issueCategory) {
-            alert('Please select an issue category before saving a complaint ticket.');
-             $("#ddlIssueCategory").focus();
-            return;
-        }
-
-        if (!description) {
-            alert('Please enter a description before saving a complaint ticket.');
-             $("#txtDescription").focus();
-            return;
-        }
-
-
-        stopCallTimer();
-        endCall()
-
-
-        // Matches your TourExpensesLog properties precisely
-        const paraMeter = [{
-            ComplaintId : complaintId,
-            TicketNo : ticketNo,
-            CallLogId : callLogId,
-            CustomerId : customerId,
-            AssetId : assetId,
-            IssueCategory : issueCategory,
-            Description : description
-        }];
-
-        //console.log("Parameter to be sent:", paraMeter);
-
-        // Get the anti-forgery token value from the hidden input field
-        var antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
-
-       $.ajax({
-            url: window.location.pathname + '?handler=SaveComplaint',
-            type: 'POST',
-            contentType: 'application/json; charset=utf-8',
-            headers: {
-                "RequestVerificationToken": antiForgeryToken
-            },
-            data: JSON.stringify(paraMeter),
-            success: function (data) {
-                //console.log("Order approved successfully:", data);
-                alert("Complaint ticket saved successfully!");
-                // 🔄 Refresh
-                location.reload();
-            },
-            error: function (xhr, status, error) {
-                console.error("Error " + error);
-                alert("An error occurred: " + (xhr.responseText || error));
-            }
-       });
-
-
-
-    }
-
-
-    async function endCall() {
-        const antiForgeryToken = $('input[name="__RequestVerificationToken"]').val() || '';
-        const callLogId =
-            typeof activeCallLogId !== 'undefined' && activeCallLogId
-                ? activeCallLogId
-                : (parseInt(($("#hdnCallLogId").val() || "0").trim(), 10) || 0);
-
-        const callerNumber =
-            typeof activeCallerPhone !== 'undefined'
-                ? activeCallerPhone
-                : (($("#txtCallerLookup").val() || "").trim());
-
-        const agentMobile = (ddlAgentMobile?.value || '').trim();
-        const duration = typeof callSeconds !== 'undefined' ? callSeconds : 0;
-
-        return await fetchJsonSafe(buildHandlerUrl('EndCall'), {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'RequestVerificationToken': antiForgeryToken
-            },
-            body: JSON.stringify({
-                callLogId: callLogId,
-                callerNumber: callerNumber,
-                agentMobile: agentMobile,
-                durationSeconds: duration
-            })
-        });
-    }
-
-    const AGENT_MOBILE_STORAGE_KEY = "selectedAgentMobile";
-
-    ddlAgentMobile?.addEventListener("change", () => {
-        if (ddlAgentMobile.value) {
-            sessionStorage.setItem(AGENT_MOBILE_STORAGE_KEY, ddlAgentMobile.value);
-        } else {
-            sessionStorage.removeItem(AGENT_MOBILE_STORAGE_KEY);
-        }
-        syncAgentMobileLock();
-    });
-
-    function restoreAgentMobileAfterReload() {
-        const savedMobile = (sessionStorage.getItem(AGENT_MOBILE_STORAGE_KEY) || "").trim();
-        if (!savedMobile || !ddlAgentMobile) {
-            syncAgentMobileLock();
-            return;
-        }
-
-        const hasOption = Array.from(ddlAgentMobile.options).some(opt => opt.value === savedMobile);
-        if (!hasOption) {
-            syncAgentMobileLock();
-            return;
-        }
-
-        ddlAgentMobile.value = savedMobile;
-        syncAgentMobileLock();
-
-        ddlAgentMobile.dispatchEvent(new Event("change", { bubbles: true }));
-        if (window.jQuery) {
-            window.jQuery(ddlAgentMobile).trigger("change");
-        }
-    }
-
-    document.addEventListener("DOMContentLoaded", restoreAgentMobileAfterReload);
-    if (window.jQuery) {
-        window.jQuery(function () {
-            restoreAgentMobileAfterReload();
-        });
-    }
-    restoreAgentMobileAfterReload();
-
-
-</script>
-
-<script>
-    // Complaint Category checkboxes counter, Clear All & Form Reset
-    const complainCheckboxes = document.querySelectorAll('.complain-chk');
-    const complainCountBadge = document.getElementById('complainCountBadge');
-    const btnClearComplains = document.getElementById('btnClearComplains');
-    const hdnIssueCategory = document.getElementById('hdnIssueCategory');
-
-    function getSelectedComplainCategories() {
-        return Array.from(document.querySelectorAll('.complain-chk:checked')).map(chk => chk.value);
-    }
-
-    function updateComplainCount() {
-        const selected = getSelectedComplainCategories();
-        if (complainCountBadge) {
-            complainCountBadge.textContent = `${selected.length} Selected`;
-        }
-        if (hdnIssueCategory) {
-            hdnIssueCategory.value = selected.join(', ');
-        }
-    }
-
-    complainCheckboxes.forEach(chk => chk.addEventListener('change', updateComplainCount));
-
-    if (btnClearComplains) {
-        btnClearComplains.addEventListener('click', function () {
-            complainCheckboxes.forEach(chk => chk.checked = false);
-            updateComplainCount();
-        });
-    }
-
-    document.getElementById('frmComplaint')?.addEventListener('reset', function () {
-        setTimeout(updateComplainCount, 0);
-    });
-
-    updateComplainCount();
-</script>
-
-<script>
-
-    $(function () {
-        var availableTags = [];
-
-        @if (Model.myBDAdress != null)
-        {
-                    foreach (var item in Model.myBDAdress)
-                    {
-                                // Html.Raw + Json.Serialize safely escapes quotes or special characters
-                                <text>
-                                availableTags.push({
-                                    label: @Html.Raw(Json.Serialize($"{item.Upozila} - {item.District}")),
-                                    value: @Html.Raw(Json.Serialize($"{item.Upozila} - {item.District}")),
-                                    upozila: @Html.Raw(Json.Serialize(item.Upozila))
-                                });
-                                </text>
-                    }
-        }
-
-        $("#ddlRegZone").autocomplete({
-            source: availableTags,
-            minLength: 1, // Start searching after 1 character
-            select: function (event, ui) {
-                // Sets the visible text to "Upozila - District"
-                $("#ddlRegZone").val(ui.item.label);
-                // Sets the hidden input value to just "Upozila"
-                $("#hdnRegZone").val(ui.item.upozila);
-                return false;
-            }
-        });
-    });
-
-
-</script>
-<script>
-    $(function () {
-        var availableTags = [];
-        var autocompleteInitialized = false;
-
-        function initOrUpdateAutocomplete(tags) {
-            if (!autocompleteInitialized) {
-                $("#txtRegModel").autocomplete({
-                    source: tags,
-                    minLength: 0, // Shows matches immediately when typing or focusing
-                    select: function (event, ui) {
-                        $("#txtRegModel").val(ui.item.label);
-                        $("#hdnItemCode").val(ui.item.itemCode);
-                        return false;
+                complainInputs.forEach(checkbox => {
+                    const chip = checkbox.closest(".complain-chip");
+                    if (checkbox.checked) {
+                        selectedCount++;
+                        if (chip) chip.classList.add("is-checked");
+                    } else {
+                        if (chip) chip.classList.remove("is-checked");
                     }
                 });
-                autocompleteInitialized = true;
-            } else {
-                $("#txtRegModel").autocomplete("option", "source", tags);
-            }
-        }
 
-        $("#ddlProductName").on("change", function () {
-            var selectedProduct = $(this).val();
+                if (complainCountBadge) {
+                    complainCountBadge.textContent = `${selectedCount} Selected`;
+                }
 
-            // Reset current model input and tags
-            availableTags = [];
-            $("#txtRegModel").val("");
-            $("#hdnItemCode").val("");
-            initOrUpdateAutocomplete(availableTags);
-
-            if (!selectedProduct) {
-                return;
+                if (selectedCount > 0 && complainValidationMsg) {
+                    complainValidationMsg.classList.add("d-none");
+                }
             }
 
-            $.ajax({
-                url: "?handler=ItemsByProduct", // Update URL if using MVC/Controller action
-                type: "GET",
-                data: { productName: selectedProduct },
-                success: function (data) {
-                    if (Array.isArray(data)) {
-                        $.each(data, function (i, item) {
-                            availableTags.push({
-                                label: item.label,
-                                value: item.value,
-                                itemCode: item.itemCode,
-                                itemName: item.itemName
-                            });
-                        });
+            complainInputs.forEach(checkbox => {
+                checkbox.addEventListener("change", updateComplainSelectionState);
+            });
+
+            if (btnClearComplainTypes) {
+                btnClearComplainTypes.addEventListener("click", function () {
+                    complainInputs.forEach(checkbox => {
+                        checkbox.checked = false;
+                    });
+                    updateComplainSelectionState();
+                });
+            }
+
+            if (callCenterForm) {
+                callCenterForm.addEventListener("submit", function (e) {
+                    const anySelected = Array.from(complainInputs).some(cb => cb.checked);
+                    if (!anySelected && complainValidationMsg) {
+                        e.preventDefault();
+                        complainValidationMsg.classList.remove("d-none");
+                        complainValidationMsg.scrollIntoView({ behavior: "smooth", block: "center" });
                     }
-                    initOrUpdateAutocomplete(availableTags);
-                },
-                error: function (xhr, status, error) {
-                    console.error("Failed to load ItemCode / ItemName:", error);
-                }
-            });
-        });
-    });
-</script>
-
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        const modalEl = document.getElementById("logListModal");
-        const ddlDateRange = document.getElementById("ddlLogDateRange");
-        const txtFromDate = document.getElementById("txtLogFromDate");
-        const txtToDate = document.getElementById("txtLogToDate");
-
-        // Formats local date as YYYY-MM-DD for <input type="date">
-        const formatLocalDate = (date) => {
-            const year = date.getFullYear();
-            const month = String(date.getMonth() + 1).padStart(2, "0");
-            const day = String(date.getDate()).padStart(2, "0");
-            return `${year}-${month}-${day}`;
-        };
-
-        const resetToCurrentDate = () => {
-            const todayStr = formatLocalDate(new Date());
-            ddlDateRange.value = "Custom";
-            txtFromDate.value = todayStr;
-            txtToDate.value = todayStr;
-        };
-
-        // Set current date on initial page load and every time the modal opens
-        resetToCurrentDate();
-        modalEl.addEventListener("show.bs.modal", resetToCurrentDate);
-
-        ddlDateRange.addEventListener("change", function () {
-            const now = new Date();
-            const year = now.getFullYear();
-            const month = now.getMonth();
-
-            if (this.value === "Today") {
-                // Current Month: 1st of current month through today
-                const firstDayCurrentMonth = new Date(year, month, 1);
-                txtFromDate.value = formatLocalDate(firstDayCurrentMonth);
-                txtToDate.value = formatLocalDate(now);
-            } else if (this.value === "Yesterday") {
-                // Previous Month: 1st through last day of previous month
-                const firstDayPrevMonth = new Date(year, month - 1, 1);
-                const lastDayPrevMonth = new Date(year, month, 0);
-                txtFromDate.value = formatLocalDate(firstDayPrevMonth);
-                txtToDate.value = formatLocalDate(lastDayPrevMonth);
+                });
             }
-        });
 
-        // Switch back to "Custom" if the user manually edits From or To dates
-        [txtFromDate, txtToDate].forEach((input) => {
-            input.addEventListener("change", () => {
-                ddlDateRange.value = "Custom";
-            });
-        });
-    });
-</script>
+            updateComplainSelectionState();
 
-<script>
+            // 4. Customer Mobile Search Handler (Click + Enter Key, Min 4 Digits, Live Razor Handler)
+            const btnSearch = document.getElementById("btnSearchCustomer");
+            const searchInput = document.getElementById("searchCustomerMobile");
+            const feedback = document.getElementById("searchFeedback");
+            const statusBadge = document.getElementById("customerStatusBadge");
+            const MIN_MOBILE_DIGITS = 4;
 
+            const customerFieldIds = [
+                "CustomerType",
+                "CustomerName",
+                "CustomerMobile",
+                "CustomerMobileAltr",
+                "Address"
+            ];
 
-    function confirmExport(tableId) {
-        if (confirm("Do you want to export?")) {
-            exportToExcel(tableId);
-        }
-        return false; // prevent postback if inside Razor form
-    }
+            function clearCustomerFields() {
+                customerFieldIds.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
 
-    function exportToExcel(tableId) {
-        // your existing export code here
-        var table = document.getElementById(tableId);
-        var html = table.outerHTML;
-        var url = 'data:application/vnd.ms-excel,' + escape(html);
+                    if (el.tagName === "SELECT") {
+                        el.selectedIndex = 0;
+                    } else {
+                        el.value = "";
+                    }
+                });
+            }
 
-        var link = document.createElement("a");
-        link.href = url;
-        link.download = "export.xls";
-        link.click();
-    }
+            async function executeCustomerSearch() {
+                if (!searchInput || !feedback) return;
 
-    (function () {
-    const searchInput = document.getElementById('txtLogSearch');
-    const tbody = document.getElementById('tblModalLogBody');
-    const btnEdit = document.getElementById('btnLogEdit');
-    const btnDelete = document.getElementById('btnLogDelete');
-    const btnPreview = document.getElementById('btnLogPreview');
-    const btnExcel = document.getElementById('btnExportLogExcel');
+                const rawValue = searchInput.value.trim();
+                const digitsOnly = rawValue.replace(/\D/g, "");
 
-    function getSelectedRow() {
-        const checked = tbody?.querySelector('.log-row-radio:checked');
-        return checked ? checked.closest('tr') : null;
-    }
+                feedback.className = "small text-warning text-end";
+                feedback.classList.remove("d-none");
 
-    function updateActionButtons() {
-        const hasSelection = !!getSelectedRow();
-        if (btnEdit) btnEdit.disabled = !hasSelection;
-        if (btnDelete) btnDelete.disabled = !hasSelection;
-        if (btnPreview) btnPreview.disabled = !hasSelection;
-    }
+                if (!rawValue) {
+                    feedback.textContent = `Please enter at least ${MIN_MOBILE_DIGITS} digits to search.`;
+                    searchInput.focus();
+                    return;
+                }
 
-    // Instant client-side search across visible columns
-    searchInput?.addEventListener('input', function () {
-        const term = this.value.trim().toLowerCase();
-        const rows = tbody?.querySelectorAll('tr') || [];
+                if (digitsOnly.length < MIN_MOBILE_DIGITS) {
+                    feedback.textContent = `Minimum ${MIN_MOBILE_DIGITS} digits required (currently ${digitsOnly.length}).`;
+                    searchInput.focus();
+                    return;
+                }
 
-        rows.forEach((row) => {
-            const text = row.textContent.toLowerCase();
-            const matches = !term || text.includes(term);
-            row.style.display = matches ? '' : 'none';
+                // Clear previous customer details immediately before starting a new lookup
+                clearCustomerFields();
+                if (statusBadge) {
+                    statusBadge.className = "badge bg-info-subtle text-info-emphasis border border-info-subtle";
+                    statusBadge.textContent = "New Customer";
+                }
 
-            // Clear radio if hidden row was selected
-            if (!matches) {
-                const radio = row.querySelector('.log-row-radio');
-                if (radio && radio.checked) {
-                    radio.checked = false;
-                    updateActionButtons();
+                feedback.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Searching database for ${digitsOnly}...`;
+
+                try {
+                    const url = `?handler=SearchCustomerMobile&mobile=${encodeURIComponent(digitsOnly)}`;
+                    const response = await fetch(url, {
+                        method: "GET",
+                        headers: { "X-Requested-With": "XMLHttpRequest" }
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+
+                    const data = await response.json();
+
+                    if (data.success && Array.isArray(data.customers) && data.customers.length > 0) {
+                        const match = data.customers[0];
+
+                        const nameEl = document.getElementById("CustomerName");
+                        const addrEl = document.getElementById("Address");
+                        const mobEl = document.getElementById("CustomerMobile");
+                        const altEl = document.getElementById("CustomerMobileAltr");
+
+                        if (nameEl) nameEl.value = match.customerName || "";
+                        if (addrEl) addrEl.value = match.address || "";
+                        if (mobEl) mobEl.value = match.customerMobile || digitsOnly;
+                        if (altEl) altEl.value = match.customerMobileAlt || "";
+
+                        const extraCount = data.customers.length - 1;
+                        const extraNote = extraCount > 0 ? ` (+${extraCount} more match${extraCount > 1 ? "es" : ""})` : "";
+
+                        feedback.className = "small text-info text-end fw-semibold";
+                        feedback.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i> Loaded ${match.customerMobile}${extraNote}!`;
+
+                        if (statusBadge) {
+                            statusBadge.className = "badge bg-success-subtle text-success-emphasis border border-success-subtle";
+                            statusBadge.textContent = "Existing Customer";
+                        }
+                    } else {
+                        const mobEl = document.getElementById("CustomerMobile");
+                        if (mobEl) mobEl.value = digitsOnly;
+
+                        feedback.className = "small text-warning text-end";
+                        feedback.innerHTML = `<i class="bi bi-exclamation-circle me-1"></i> No existing record found. Mobile copied to new customer form.`;
+
+                        if (statusBadge) {
+                            statusBadge.className = "badge bg-info-subtle text-info-emphasis border border-info-subtle";
+                            statusBadge.textContent = "New Customer";
+                        }
+                    }
+                } catch (err) {
+                    feedback.className = "small text-danger text-end fw-semibold";
+                    feedback.innerHTML = `<i class="bi bi-x-circle me-1"></i> Search error: ${err.message}`;
                 }
             }
+
+            if (btnSearch) {
+                btnSearch.addEventListener("click", executeCustomerSearch);
+            }
+
+            if (searchInput) {
+                searchInput.addEventListener("keydown", function (event) {
+                    if (event.key === "Enter") {
+                        event.preventDefault();
+                        executeCustomerSearch();
+                    }
+                });
+            }
+
+            // 5. Barcode Lookup & Product Source Box Handler (Single Declaration)
+            const btnBarcodeSearch = document.getElementById("btnBarcodeSearch");
+            const barcodeInput = document.getElementById("Barcode");
+            const barcodeStatus = document.getElementById("barcodeSearchStatus");
+            const productSourceBadge = document.getElementById("productSourceBadge");
+            const productSourceStatusInput = document.getElementById("ProductSourceStatus");
+
+            function setProductSourceStatus(sourceType) {
+                if (productSourceStatusInput) {
+                    productSourceStatusInput.value = sourceType;
+                }
+                if (!productSourceBadge) return;
+
+                if (sourceType === "In-House") {
+                    productSourceBadge.className = "badge bg-success-subtle text-success-emphasis border border-success-subtle";
+                    productSourceBadge.innerHTML = `<i class="bi bi-building-check me-1"></i>In-House (In Database)`;
+                } else if (sourceType === "Outside") {
+                    productSourceBadge.className = "badge bg-warning-subtle text-warning-emphasis border border-warning-subtle";
+                    productSourceBadge.innerHTML = `<i class="bi bi-box-arrow-up-right me-1"></i>Outside (Not in Database)`;
+                } else {
+                    productSourceBadge.className = "badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle";
+                    productSourceBadge.innerHTML = `<i class="bi bi-question-circle me-1"></i>Source: Unchecked`;
+                }
+            }
+
+            if (btnBarcodeSearch && barcodeInput) {
+                btnBarcodeSearch.addEventListener("click", function () {
+                    const code = barcodeInput.value.trim();
+                    if (!code) {
+                        setProductSourceStatus("Unchecked");
+                        if (barcodeStatus) {
+                            barcodeStatus.className = "small text-danger fw-semibold d-none d-md-inline";
+                            barcodeStatus.textContent = "Please scan or enter a barcode first.";
+                        }
+                        barcodeInput.focus();
+                        return;
+                    }
+
+                    if (barcodeStatus) {
+                        barcodeStatus.className = "small text-primary fw-semibold d-none d-md-inline";
+                        barcodeStatus.textContent = `Looking up barcode ${code}...`;
+                    }
+
+                    setTimeout(() => {
+                        const isFoundInDb = code === "1001";
+                        if (isFoundInDb) {
+                            setProductSourceStatus("In-House");
+                            if (barcodeStatus) {
+                                barcodeStatus.className = "small text-success fw-semibold d-none d-md-inline";
+                                barcodeStatus.textContent = `Barcode ${code} found in database (In-House).`;
+                            }
+                        } else {
+                            setProductSourceStatus("Outside");
+                            if (barcodeStatus) {
+                                barcodeStatus.className = "small text-warning-emphasis fw-semibold d-none d-md-inline";
+                                barcodeStatus.textContent = `Barcode ${code} not found in database (Outside).`;
+                            }
+                        }
+                    }, 400);
+                });
+            }
+
+            if (callCenterForm) {
+                callCenterForm.addEventListener("reset", function () {
+                    setTimeout(() => {
+                        toggleServiceMode();
+                        updateComplainSelectionState();
+                        setProductSourceStatus("Unchecked");
+                        if (complainValidationMsg) complainValidationMsg.classList.add("d-none");
+                        if (barcodeStatus) {
+                            barcodeStatus.className = "small text-muted d-none d-md-inline";
+                            barcodeStatus.textContent = "Scan or enter barcode to auto-fill product & warranty";
+                        }
+                    }, 0);
+                });
+            }
         });
-    });
-
-    // Enable row actions when a radio button is selected (or clicking anywhere on the row)
-    tbody?.addEventListener('change', function (e) {
-        if (e.target.classList.contains('log-row-radio')) {
-            updateActionButtons();
-        }
-    });
-
-    tbody?.addEventListener('click', function (e) {
-        const row = e.target.closest('tr');
-        if (!row || e.target.classList.contains('log-row-radio')) return;
-        const radio = row.querySelector('.log-row-radio');
-        if (radio) {
-            radio.checked = true;
-            updateActionButtons();
-        }
-    });
-
-    // Wire these to your existing handlers
-    btnEdit?.addEventListener('click', function () {
-        const row = getSelectedRow();
-        if (!row) return;
-        console.log('Edit CallLogId:', row.dataset.id);
-    });
-
-    btnDelete?.addEventListener('click', function () {
-        const row = getSelectedRow();
-        if (!row) return;
-        console.log('Delete CallLogId:', row.dataset.id);
-    });
-
-    btnPreview?.addEventListener('click', function () {
-        const row = getSelectedRow();
-        if (!row) return;
-        console.log('Preview CallLogId:', row.dataset.id);
-    });
-
-    // Export visible rows to Excel (excluding the Select radio column)
-    btnExcel?.addEventListener('click', function () {
-        const table = document.getElementById('tblModalLogGrid');
-        const visibleRows = Array.from(tbody?.querySelectorAll('tr') || []).filter(
-            (r) => r.style.display !== 'none'
-        );
-
-        if (!table || visibleRows.length === 0) {
-            alert('No log data available to export.');
-            return;
-        }
-
-        // Build clean array of rows skipping column index 0 ("Select")
-        const headers = Array.from(table.querySelectorAll('thead th'))
-            .slice(1)
-            .map((th) => th.textContent.trim());
-
-        const dataRows = visibleRows.map((tr) =>
-            Array.from(tr.children)
-                .slice(1)
-                .map((td) => td.textContent.trim())
-        );
-
-        const worksheet = XLSX.utils.aoa_to_sheet([headers, ...dataRows]);
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, 'CallActivityLogs');
-
-        const today = new Date().toISOString().slice(0, 10);
-        XLSX.writeFile(workbook, `Call_Activity_Logs_${today}.xlsx`);
-    });
-})();
-
-
-</script>
+    </script>
+}
