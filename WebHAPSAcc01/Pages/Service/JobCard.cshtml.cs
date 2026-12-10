@@ -234,15 +234,10 @@ namespace WebSacollex.Pages.Service
             //                ORDER BY dbo.CC_Complaints.TicketNo";
 
             const string query = @"
-                                SELECT     cp.AssetId, c.TicketNo, cust.PrimaryPhone, cust.CustomerName, cp.ProductName, cp.SerialNumber, c.Status
-                                FROM         dbo.CC_Complaints AS c INNER JOIN
-                                                      dbo.CC_CustomerProducts AS cp ON c.AssetId = cp.AssetId INNER JOIN
-                                                      dbo.CC_Customers AS cust ON c.CustomerId = cust.CustomerId
-                                WHERE     (c.Status = 'Open')
-                                UNION ALL
+                               
                                 SELECT     TOP (100) PERCENT 0 AS AssetId, JobNo AS TicketNo, CustomerMobile AS PrimaryPhone, CustomerName, Brand AS ProductName, Barcode AS SerialNumber, JobStatus AS Status
                                 FROM         dbo.JobCard
-                                WHERE     (JobStatus = 'In Progress')
+                                WHERE     (JobStatus = 'Open')
                                 ORDER BY TicketNo";
 
             await using var conn = (SqlConnection)CreateConnection();
