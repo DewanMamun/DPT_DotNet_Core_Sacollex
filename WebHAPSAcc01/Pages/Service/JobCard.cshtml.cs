@@ -62,7 +62,7 @@ namespace WebSacollex.Pages.Service
             string prefix = $"JOB-{jobDate:yyyy/MM}-";
 
             const string query = @"SELECT ISNULL(MAX(CAST(RIGHT(JobNo, 3) AS INT)), 0) + 1
-                           FROM dbo.vwJobCardRef WITH (UPDLOCK, HOLDLOCK)
+                           FROM dbo.JobCard WITH (UPDLOCK, HOLDLOCK)
                            WHERE JobNo LIKE @Prefix
                              AND LEN(JobNo) = @ExpectedLength;";
 
@@ -342,13 +342,9 @@ namespace WebSacollex.Pages.Service
             var customerInfoList = new List<CustomerInfo>();
 
             const string query = @"
-                           SELECT     TOP (100) PERCENT dbo.CC_Complaints.TicketNo, dbo.CC_Customers.CustomerName, dbo.CC_Customers.PrimaryPhone, dbo.CC_Customers.AlternatePhone, dbo.CC_Customers.Address, 
-                                                  dbo.CC_CustomerProducts.SerialNumber, dbo.CC_Complaints.IssueCategory, dbo.CC_CustomerProducts.ProductName
-                            FROM         dbo.CC_Complaints INNER JOIN
-                                                  dbo.CC_Customers ON dbo.CC_Complaints.CustomerId = dbo.CC_Customers.CustomerId INNER JOIN
-                                                  dbo.CC_CustomerProducts ON dbo.CC_Complaints.AssetId = dbo.CC_CustomerProducts.AssetId
-                            WHERE     (dbo.CC_Complaints.TicketNo = @JobNo)
-                            ORDER BY dbo.CC_Complaints.TicketNo";
+                           SELECT     JobNo, CustomerName, CustomerMobile, CustomerMobileAlt, Address, Barcode, ComplainType, Brand
+                            FROM         dbo.JobCard
+                            WHERE     (JobNo = @JobNo)";
 
             await using var conn = (SqlConnection)CreateConnection();
             await using var cmd = new SqlCommand(query, conn);

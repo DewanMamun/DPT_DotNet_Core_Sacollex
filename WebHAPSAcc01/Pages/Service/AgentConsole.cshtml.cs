@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using System.ComponentModel.DataAnnotations;
 using System.Data;
@@ -28,11 +29,22 @@ namespace WebSacollex.Pages.CallCenter
 
 
         public string? JobRefNumber { get; set; }
-        public async Task OnGetAsync(DateTime jobDate)
+        public async Task OnGetAsync(DateTime jobDate, string? jobNo)
         {
             // 1. Session check
             var username = HttpContext.Session.GetString("Username");
             ViewData["User"] = username;
+
+
+            if (!string.IsNullOrEmpty(jobNo))
+            {
+                jobcardInfoList = await LoadJobCardInfoAsync(jobNo);
+            }
+
+            if (jobDate == DateTime.MinValue)
+            {
+                jobDate = DateTime.Now;
+            }
 
             branchList = await LoadBranchesAsync();
             PendingJobList = await LoadPendingJobAsync();
@@ -132,6 +144,50 @@ namespace WebSacollex.Pages.CallCenter
             }
 
             return Convert.ToString(reader.GetValue(ordinal))?.Trim() ?? string.Empty;
+        }
+
+        private async Task<string> GetLastJobRefNumberAsync(DateTime jobDate)
+        {
+            // Generate next sequential job number: JOB-2026/11-002
+            string prefix = $"JOB-{jobDate:yyyy/MM}-";
+
+            const string query = @"SELECT ISNULL(MAX(CAST(RIGHT(JobNo, 3) AS INT)), 0) + 1
+                           FROM dbo.JobCard WITH (UPDLOCK, HOLDLOCK)
+                           WHERE JobNo LIKE @Prefix
+                             AND LEN(JobNo) = @ExpectedLength;";
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+
+            cmd.Parameters.Add("@Prefix", SqlDbType.NVarChar).Value = $"{prefix}%";
+            cmd.Parameters.Add("@ExpectedLength", SqlDbType.Int).Value = prefix.Length + 3;
+
+            await conn.OpenAsync();
+            await using SqlTransaction tx = (SqlTransaction)await conn.BeginTransactionAsync();
+            cmd.Transaction = tx;
+
+            try
+            {
+                int nextSequence = 1;
+
+                await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+                if (await reader.ReadAsync() && !reader.IsDBNull(0))
+                {
+                    nextSequence = Convert.ToInt32(reader.GetValue(0));
+                }
+
+                await reader.CloseAsync();
+
+                string jobNo = $"{prefix}{nextSequence:D3}";
+
+                await tx.CommitAsync();
+                return jobNo;
+            }
+            catch
+            {
+                await tx.RollbackAsync();
+                throw;
+            }
         }
 
 
@@ -264,50 +320,7 @@ namespace WebSacollex.Pages.CallCenter
 
 
 
-        private async Task<string> GetLastJobRefNumberAsync(DateTime jobDate)
-        {
-            // Generate next sequential job number: JOB-2026/11-002
-            string prefix = $"JOB-{jobDate:yyyy/MM}-";
-
-            const string query = @"SELECT ISNULL(MAX(CAST(RIGHT(JobNo, 3) AS INT)), 0) + 1
-                           FROM dbo.vwJobCardRef WITH (UPDLOCK, HOLDLOCK)
-                           WHERE JobNo LIKE @Prefix
-                             AND LEN(JobNo) = @ExpectedLength;";
-
-            await using var conn = (SqlConnection)CreateConnection();
-            await using var cmd = new SqlCommand(query, conn);
-
-            cmd.Parameters.Add("@Prefix", SqlDbType.NVarChar).Value = $"{prefix}%";
-            cmd.Parameters.Add("@ExpectedLength", SqlDbType.Int).Value = prefix.Length + 3;
-
-            await conn.OpenAsync();
-            await using SqlTransaction tx = (SqlTransaction)await conn.BeginTransactionAsync();
-            cmd.Transaction = tx;
-
-            try
-            {
-                int nextSequence = 1;
-
-                await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
-                if (await reader.ReadAsync() && !reader.IsDBNull(0))
-                {
-                    nextSequence = Convert.ToInt32(reader.GetValue(0));
-                }
-
-                await reader.CloseAsync();
-
-                string jobNo = $"{prefix}{nextSequence:D3}";
-
-                await tx.CommitAsync();
-                return jobNo;
-            }
-            catch
-            {
-                await tx.RollbackAsync();
-                throw;
-            }
-        }
-
+       
         public List<ComplainCategories> myComplainCategories { get; set; } = new();
 
         public class ComplainCategories
@@ -581,6 +594,373 @@ namespace WebSacollex.Pages.CallCenter
             return barcodeDetailsList;
         }
 
+
+
+        public class JobCardInputModel
+        {
+            // Job & Service Center Info
+            public string JobNo { get; set; } = string.Empty;
+            public DateTime? ReceivedDateTime { get; set; } = DateTime.Now;
+            public string ServiceCenterName { get; set; } = string.Empty;
+            public string ServiceLocationType { get; set; } = string.Empty;
+            public string? ComplainType { get; set; }
+            public string? CustomerType { get; set; }
+
+            // Customer Info
+            public string CustomerName { get; set; } = string.Empty;
+            public string? Address { get; set; }
+            public string? CustomerMobile { get; set; }
+            public string? CustomerMobileAlt { get; set; }
+
+            // Product & Warranty Info
+            public string? Brand { get; set; }
+            public string? Segment { get; set; }
+            public string Model { get; set; } = string.Empty;
+            public string? Barcode { get; set; }
+            public string? DealerCode { get; set; }
+            public string? DealerName { get; set; }
+            public string? DealerAddress { get; set; }
+            public string? DealerContactNumber { get; set; }
+            public string? WarrantyStatus { get; set; }
+            public string? DisplayProduct { get; set; }
+            public DateTime? ProductionDate { get; set; }
+            public DateTime? FactoryWarehouseDeliveryDate { get; set; }
+            public DateTime? SalesDate { get; set; }
+            public DateTime? WarrantyCardSalesDate { get; set; }
+            public string? CustomerProblem { get; set; }
+
+            // Technician & Diagnosis Info
+            public DateTime? ServiceEngineerAssignDate { get; set; }
+            public string? TechnicianID { get; set; }
+            public string? TechnicianName { get; set; }
+            public string? ProblematicPCBBarcode { get; set; }
+            public string? TechnicianFoundProblem { get; set; }
+            public string? TechnicianSolution { get; set; }
+            public string? ReplacementBatteryBarcode { get; set; }
+            public string? TechnicianRemarks { get; set; }
+
+            // Charges, Status & Delivery Info
+            public decimal ServiceCharge { get; set; } = 0m;
+            public decimal PartsCharge { get; set; } = 0m;
+            public decimal TakenAmount { get; set; } = 0m;
+            public string? HAPSBillNumber { get; set; }
+            public string? FaultyType { get; set; }
+            public string? JobStatus { get; set; } 
+            public string? ServiceType { get; set; }
+            public DateTime? JobCompletedDate { get; set; }
+            public DateTime? DeliveryDateTime { get; set; }
+            public string? TransportType { get; set; }
+            public string? CourierIdentificationRecv { get; set; }
+            public string? CourierIdentificationDelv { get; set; }
+            public string? ReceiverID { get; set; }
+            public string? ReceiverName { get; set; }
+            public double TotalService { get; set; } = 0;
+            public double TotalSpares { get; set; } = 0;
+            public DateTime CreatedDateTime { get; set; } = DateTime.Now;
+            public DateTime? UpdatedDateTime { get; set; }
+
+
+        }
+
+
+        public async Task<IActionResult> OnPostSaveJobCardAsync([FromBody] List<JobCardInputModel> model)
+        {
+            if (model == null || model.Count == 0)
+            {
+                return BadRequest(new { success = false, message = "No job card data received." });
+            }
+
+            var username = HttpContext.Session.GetString("Username");
+
+            await using var conn = (SqlConnection)CreateConnection();
+            if (conn.State != ConnectionState.Open)
+            {
+                await conn.OpenAsync();
+            }
+
+            await using var tx = (SqlTransaction)await conn.BeginTransactionAsync();
+
+            // 1. Check if JobNo already exists in dbo.JobCard
+            const string checkExistsSql = @"
+        SELECT COUNT(1)
+        FROM dbo.JobCard
+        WHERE [JobNo] = @JobNo;";
+
+            // 2. Update Status of the complaint in CC_Complaints table to 'Close' for each JobNo in the model
+            const string updateStatusSql = @"
+        UPDATE dbo.CC_Complaints
+        SET [Status] = 'Close'
+        WHERE [TicketNo] = @JobNo;";
+
+            // 3. Update existing JobCard row when JobNo exists (preserves CreatedDateTime)
+            const string updateJobCardSql = @"
+        UPDATE dbo.JobCard
+        SET [ReceivedDateTime] = @ReceivedDateTime, [ServiceCenterName] = @ServiceCenterName,[ServiceLocationType] = @ServiceLocationType, [ComplainType] = @ComplainType,
+            [CustomerType] = @CustomerType, [CustomerName] = @CustomerName, [Address] = @Address,
+            [CustomerMobile] = @CustomerMobile, [CustomerMobileAlt] = @CustomerMobileAlt, [Brand] = @Brand,
+            [Segment] = @Segment, [Model] = @Model, [Barcode] = @Barcode, [DealerCode] = @DealerCode,
+            [DealerName] = @DealerName, [DealerAddress] = @DealerAddress, [DealerContactNumber] = @DealerContactNumber,
+            [WarrantyStatus] = @WarrantyStatus, [DisplayProduct] = @DisplayProduct, [ProductionDate] = @ProductionDate,
+            [FactoryWarehouseDeliveryDate] = @FactoryWarehouseDeliveryDate, [SalesDate] = @SalesDate,
+            [WarrantyCardSalesDate] = @WarrantyCardSalesDate, [CustomerProblem] = @CustomerProblem,
+            [ServiceEngineerAssignDate] = @ServiceEngineerAssignDate, [TechnicianID] = @TechnicianID,
+            [TechnicianName] = @TechnicianName, [ProblematicPCBBarcode] = @ProblematicPCBBarcode,
+            [TechnicianFoundProblem] = @TechnicianFoundProblem, [TechnicianSolution] = @TechnicianSolution,
+            [ReplacementBatteryBarcode] = @ReplacementBatteryBarcode, [TechnicianRemarks] = @TechnicianRemarks,
+            [ServiceCharge] = @ServiceCharge, [PartsCharge] = @PartsCharge, [TakenAmount] = @TakenAmount,
+            [HAPSBillNumber] = @HAPSBillNumber, [FaultyType] = @FaultyType, [JobStatus] = @JobStatus,
+            [ServiceType] = @ServiceType, [JobCompletedDate] = @JobCompletedDate, [DeliveryDateTime] = @DeliveryDateTime,
+            [TransportType] = @TransportType, [CourierIdentificationRecv] = @CourierIdentificationRecv,
+            [CourierIdentificationDelv] = @CourierIdentificationDelv, [ReceiverID] = @ReceiverID,
+            [ReceiverName] = @ReceiverName, [TotalService] = @TotalService,[TotalSpares] = @TotalSpares, [UpdatedDateTime] = @UpdatedDateTime
+        WHERE [JobNo] = @JobNo;";
+
+            // 4. Insert new JobCard row when JobNo does not exist
+            const string insertSql = @"
+        INSERT INTO dbo.JobCard
+            ([JobNo], [ReceivedDateTime], [ServiceCenterName],[ServiceLocationType], [ComplainType], [CustomerType], [CustomerName],
+             [Address], [CustomerMobile], [CustomerMobileAlt], [Brand], [Segment], [Model], [Barcode], [DealerCode],
+             [DealerName], [DealerAddress], [DealerContactNumber], [WarrantyStatus], [DisplayProduct],
+             [ProductionDate], [FactoryWarehouseDeliveryDate], [SalesDate], [WarrantyCardSalesDate], [CustomerProblem],
+             [ServiceEngineerAssignDate], [TechnicianID], [TechnicianName], [ProblematicPCBBarcode], [TechnicianFoundProblem],
+             [TechnicianSolution], [ReplacementBatteryBarcode], [TechnicianRemarks], [ServiceCharge], [PartsCharge],
+             [TakenAmount], [HAPSBillNumber], [FaultyType], [JobStatus], [ServiceType], [JobCompletedDate],
+             [DeliveryDateTime], [TransportType], [CourierIdentificationRecv], [CourierIdentificationDelv], [ReceiverID],
+             [ReceiverName], [TotalService], [TotalSpares], [CreatedDateTime], [UpdatedDateTime])
+        VALUES
+            (@JobNo, @ReceivedDateTime, @ServiceCenterName, @ServiceLocationType, @ComplainType, @CustomerType, @CustomerName, @Address,
+             @CustomerMobile, @CustomerMobileAlt, @Brand, @Segment, @Model, @Barcode, @DealerCode, @DealerName,
+             @DealerAddress, @DealerContactNumber, @WarrantyStatus, @DisplayProduct, @ProductionDate,
+             @FactoryWarehouseDeliveryDate, @SalesDate, @WarrantyCardSalesDate, @CustomerProblem, @ServiceEngineerAssignDate,
+             @TechnicianID, @TechnicianName, @ProblematicPCBBarcode, @TechnicianFoundProblem, @TechnicianSolution,
+             @ReplacementBatteryBarcode, @TechnicianRemarks, @ServiceCharge, @PartsCharge, @TakenAmount, @HAPSBillNumber,
+             @FaultyType, @JobStatus, @ServiceType, @JobCompletedDate, @DeliveryDateTime, @TransportType,
+             @CourierIdentificationRecv, @CourierIdentificationDelv, @ReceiverID, @ReceiverName, @TotalService,
+             @TotalSpares, @CreatedDateTime, @UpdatedDateTime)";
+
+            try
+            {
+                foreach (var item in model)
+                {
+                    var jobNoTrimmed = item.JobNo?.Trim();
+                    var receivedDate = item.ReceivedDateTime == default ? DateTime.Now : item.ReceivedDateTime;
+                    var createdDate = item.CreatedDateTime == default ? DateTime.Now : item.CreatedDateTime;
+                    var updatedDate = item.UpdatedDateTime ?? DateTime.Now;
+                    var jobStatus = item.JobStatus?.Trim();
+                    var receiverId = string.IsNullOrWhiteSpace(item.ReceiverID) ? username : item.ReceiverID;
+
+                    // Update CC_Complaints status when JobNo / TicketNo is provided
+                    if (!string.IsNullOrWhiteSpace(jobNoTrimmed))
+                    {
+                        await using var updateStatusCmd = new SqlCommand(updateStatusSql, conn, tx);
+                        updateStatusCmd.Parameters.Add("@JobNo", SqlDbType.VarChar, 30).Value = jobNoTrimmed;
+                        await updateStatusCmd.ExecuteNonQueryAsync();
+                    }
+
+                    // Check whether JobNo already exists in dbo.JobCard
+                    bool exists = false;
+                    if (!string.IsNullOrWhiteSpace(jobNoTrimmed))
+                    {
+                        await using var checkCmd = new SqlCommand(checkExistsSql, conn, tx);
+                        checkCmd.Parameters.Add("@JobNo", SqlDbType.VarChar, 30).Value = jobNoTrimmed;
+                        var countObj = await checkCmd.ExecuteScalarAsync();
+                        exists = Convert.ToInt32(countObj) > 0;
+                    }
+
+                    await using var cmd = new SqlCommand(exists ? updateJobCardSql : insertSql, conn, tx);
+
+                    cmd.Parameters.Add("@JobNo", SqlDbType.VarChar, 30).Value = (object?)jobNoTrimmed ?? DBNull.Value;
+                    cmd.Parameters.Add("@ReceivedDateTime", SqlDbType.DateTime).Value = receivedDate;
+                    cmd.Parameters.Add("@ServiceCenterName", SqlDbType.NVarChar, 150).Value = (object?)item.ServiceCenterName ?? DBNull.Value;
+                    cmd.Parameters.Add("@ServiceLocationType", SqlDbType.NVarChar, 100).Value = (object?)item.ServiceLocationType ?? DBNull.Value;
+                    cmd.Parameters.Add("@ComplainType", SqlDbType.NVarChar, 100).Value = (object?)item.ComplainType ?? DBNull.Value;
+                    cmd.Parameters.Add("@CustomerType", SqlDbType.NVarChar, 50).Value = (object?)item.CustomerType ?? DBNull.Value;
+                    cmd.Parameters.Add("@CustomerName", SqlDbType.NVarChar, 150).Value = (object?)item.CustomerName ?? DBNull.Value;
+                    cmd.Parameters.Add("@Address", SqlDbType.NVarChar, 300).Value = (object?)item.Address ?? DBNull.Value;
+                    cmd.Parameters.Add("@CustomerMobile", SqlDbType.VarChar, 30).Value = (object?)item.CustomerMobile ?? DBNull.Value;
+                    cmd.Parameters.Add("@CustomerMobileAlt", SqlDbType.VarChar, 30).Value = (object?)item.CustomerMobileAlt ?? DBNull.Value;
+                    cmd.Parameters.Add("@Brand", SqlDbType.NVarChar, 100).Value = (object?)item.Brand ?? DBNull.Value;
+                    cmd.Parameters.Add("@Segment", SqlDbType.NVarChar, 100).Value = (object?)item.Segment ?? DBNull.Value;
+                    cmd.Parameters.Add("@Model", SqlDbType.NVarChar, 100).Value = (object?)item.Model ?? DBNull.Value;
+                    cmd.Parameters.Add("@Barcode", SqlDbType.VarChar, 100).Value = (object?)item.Barcode ?? DBNull.Value;
+                    cmd.Parameters.Add("@DealerCode", SqlDbType.VarChar, 50).Value = (object?)item.DealerCode ?? DBNull.Value;
+                    cmd.Parameters.Add("@DealerName", SqlDbType.NVarChar, 150).Value = (object?)item.DealerName ?? DBNull.Value;
+                    cmd.Parameters.Add("@DealerAddress", SqlDbType.NVarChar, 300).Value = (object?)item.DealerAddress ?? DBNull.Value;
+                    cmd.Parameters.Add("@DealerContactNumber", SqlDbType.VarChar, 30).Value = (object?)item.DealerContactNumber ?? DBNull.Value;
+                    cmd.Parameters.Add("@WarrantyStatus", SqlDbType.VarChar, 50).Value = (object?)item.WarrantyStatus ?? DBNull.Value;
+                    cmd.Parameters.Add("@DisplayProduct", SqlDbType.NVarChar, 150).Value = (object?)item.DisplayProduct ?? DBNull.Value;
+                    cmd.Parameters.Add("@ProductionDate", SqlDbType.DateTime).Value = (object?)item.ProductionDate ?? DBNull.Value;
+                    cmd.Parameters.Add("@FactoryWarehouseDeliveryDate", SqlDbType.DateTime).Value = (object?)item.FactoryWarehouseDeliveryDate ?? DBNull.Value;
+                    cmd.Parameters.Add("@SalesDate", SqlDbType.DateTime).Value = (object?)item.SalesDate ?? DBNull.Value;
+                    cmd.Parameters.Add("@WarrantyCardSalesDate", SqlDbType.DateTime).Value = (object?)item.WarrantyCardSalesDate ?? DBNull.Value;
+                    cmd.Parameters.Add("@CustomerProblem", SqlDbType.NVarChar, 1000).Value = (object?)item.CustomerProblem ?? DBNull.Value;
+                    cmd.Parameters.Add("@ServiceEngineerAssignDate", SqlDbType.DateTime).Value = (object?)item.ServiceEngineerAssignDate ?? DBNull.Value;
+                    cmd.Parameters.Add("@TechnicianID", SqlDbType.VarChar, 30).Value = (object?)item.TechnicianID ?? DBNull.Value;
+                    cmd.Parameters.Add("@TechnicianName", SqlDbType.NVarChar, 150).Value = (object?)item.TechnicianName ?? DBNull.Value;
+                    cmd.Parameters.Add("@ProblematicPCBBarcode", SqlDbType.VarChar, 100).Value = (object?)item.ProblematicPCBBarcode ?? DBNull.Value;
+                    cmd.Parameters.Add("@TechnicianFoundProblem", SqlDbType.NVarChar, 1000).Value = (object?)item.TechnicianFoundProblem ?? DBNull.Value;
+                    cmd.Parameters.Add("@TechnicianSolution", SqlDbType.NVarChar, 1000).Value = (object?)item.TechnicianSolution ?? DBNull.Value;
+                    cmd.Parameters.Add("@ReplacementBatteryBarcode", SqlDbType.VarChar, 100).Value = (object?)item.ReplacementBatteryBarcode ?? DBNull.Value;
+                    cmd.Parameters.Add("@TechnicianRemarks", SqlDbType.NVarChar, 1000).Value = (object?)item.TechnicianRemarks ?? DBNull.Value;
+
+                    var pServiceCharge = cmd.Parameters.Add("@ServiceCharge", SqlDbType.Decimal);
+                    pServiceCharge.Precision = 18;
+                    pServiceCharge.Scale = 2;
+                    pServiceCharge.Value = item.ServiceCharge;
+
+                    var pPartsCharge = cmd.Parameters.Add("@PartsCharge", SqlDbType.Decimal);
+                    pPartsCharge.Precision = 18;
+                    pPartsCharge.Scale = 2;
+                    pPartsCharge.Value = item.PartsCharge;
+
+                    var pTakenAmount = cmd.Parameters.Add("@TakenAmount", SqlDbType.Decimal);
+                    pTakenAmount.Precision = 18;
+                    pTakenAmount.Scale = 2;
+                    pTakenAmount.Value = item.TakenAmount;
+
+                    cmd.Parameters.Add("@HAPSBillNumber", SqlDbType.VarChar, 50).Value = (object?)item.HAPSBillNumber ?? DBNull.Value;
+                    cmd.Parameters.Add("@FaultyType", SqlDbType.NVarChar, 100).Value = (object?)item.FaultyType ?? DBNull.Value;
+                    cmd.Parameters.Add("@JobStatus", SqlDbType.VarChar, 50).Value = jobStatus;
+                    cmd.Parameters.Add("@ServiceType", SqlDbType.VarChar, 50).Value = (object?)item.ServiceType ?? DBNull.Value;
+                    cmd.Parameters.Add("@JobCompletedDate", SqlDbType.DateTime).Value = (object?)item.JobCompletedDate ?? DBNull.Value;
+                    cmd.Parameters.Add("@DeliveryDateTime", SqlDbType.DateTime).Value = (object?)item.DeliveryDateTime ?? DBNull.Value;
+                    cmd.Parameters.Add("@TransportType", SqlDbType.VarChar, 50).Value = (object?)item.TransportType ?? DBNull.Value;
+                    cmd.Parameters.Add("@CourierIdentificationRecv", SqlDbType.NVarChar, 200).Value = (object?)item.CourierIdentificationRecv ?? DBNull.Value;
+                    cmd.Parameters.Add("@CourierIdentificationDelv", SqlDbType.NVarChar, 200).Value = (object?)item.CourierIdentificationDelv ?? DBNull.Value;
+                    cmd.Parameters.Add("@ReceiverID", SqlDbType.VarChar, 30).Value = (object?)receiverId ?? DBNull.Value;
+                    cmd.Parameters.Add("@ReceiverName", SqlDbType.NVarChar, 150).Value = (object?)item.ReceiverName ?? DBNull.Value;
+                    cmd.Parameters.Add("@TotalService", SqlDbType.Float).Value = item.TotalService;
+                    cmd.Parameters.Add("@TotalSpares", SqlDbType.Float).Value = item.TotalSpares;
+                    if (exists)
+                    {
+                        cmd.Parameters.Add("@UpdatedDateTime", SqlDbType.DateTime).Value = updatedDate;
+                    }
+                    else
+                    {
+                        cmd.Parameters.Add("@CreatedDateTime", SqlDbType.DateTime).Value = createdDate;
+                        cmd.Parameters.Add("@UpdatedDateTime", SqlDbType.DateTime).Value = (object?)item.UpdatedDateTime ?? DBNull.Value;
+                    }
+
+                    await cmd.ExecuteNonQueryAsync();
+                }
+
+                await tx.CommitAsync();
+                return new JsonResult(new { success = true, message = "Job card saved successfully!" });
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    await tx.RollbackAsync();
+                }
+                catch
+                {
+                    // Ignore rollback errors if connection is already faulted
+                }
+
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+
+        public List<JobCardInputModel> jobcardInfoList { get; set; } = new();
+
+
+        public async Task<List<JobCardInputModel>> LoadJobCardInfoAsync(string jobNo)
+        {
+            var jobCardInfoList = new List<JobCardInputModel>();
+
+            const string query = @"
+        SELECT
+            JobNo, ReceivedDateTime, ServiceCenterName, ServiceLocationType,ComplainType, CustomerType,
+            CustomerName, Address, CustomerMobile, CustomerMobileAlt, Brand,
+            Segment, Model, Barcode, DealerCode, DealerName,
+            DealerAddress, DealerContactNumber, WarrantyStatus, DisplayProduct, ProductionDate,
+            FactoryWarehouseDeliveryDate, SalesDate, WarrantyCardSalesDate, CustomerProblem, ServiceEngineerAssignDate,
+            TechnicianID, TechnicianName, ProblematicPCBBarcode, TechnicianFoundProblem, TechnicianSolution,
+            ReplacementBatteryBarcode, TechnicianRemarks, ServiceCharge, PartsCharge, TakenAmount,
+            HAPSBillNumber, FaultyType, JobStatus, ServiceType, JobCompletedDate,
+            DeliveryDateTime, TransportType, CourierIdentificationRecv, CourierIdentificationDelv, ReceiverID,
+            ReceiverName, TotalService, TotalSpares, CreatedDateTime, UpdatedDateTime
+        FROM dbo.JobCard
+        WHERE JobNo = @JobNo;";
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+            cmd.Parameters.Add("@JobNo", SqlDbType.NVarChar, 50).Value = jobNo;
+
+            await conn.OpenAsync();
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                jobCardInfoList.Add(new JobCardInputModel
+                {
+                    JobNo = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
+                    ReceivedDateTime = reader.IsDBNull(1) ? null : reader.GetDateTime(1),
+                    ServiceCenterName = reader.IsDBNull(2) ? string.Empty : reader.GetString(2),
+                    ServiceLocationType = reader.IsDBNull(3) ? string.Empty : reader.GetString(3),
+                    ComplainType = reader.IsDBNull(4) ? null : reader.GetString(4),
+                    CustomerType = reader.IsDBNull(5) ? null : reader.GetString(5),
+
+                    CustomerName = reader.IsDBNull(6) ? string.Empty : reader.GetString(6),
+                    Address = reader.IsDBNull(7) ? null : reader.GetString(7),
+                    CustomerMobile = reader.IsDBNull(8) ? null : reader.GetString(8),
+                    CustomerMobileAlt = reader.IsDBNull(9) ? null : reader.GetString(9),
+                    Brand = reader.IsDBNull(10) ? null : reader.GetString(10),
+
+                    Segment = reader.IsDBNull(11) ? null : reader.GetString(11),
+                    Model = reader.IsDBNull(12) ? string.Empty : reader.GetString(12),
+                    Barcode = reader.IsDBNull(13) ? null : reader.GetString(13),
+                    DealerCode = reader.IsDBNull(14) ? null : reader.GetString(14),
+                    DealerName = reader.IsDBNull(15) ? null : reader.GetString(15),
+
+                    DealerAddress = reader.IsDBNull(16) ? null : reader.GetString(16),
+                    DealerContactNumber = reader.IsDBNull(17) ? null : reader.GetString(17),
+                    WarrantyStatus = reader.IsDBNull(18) ? null : reader.GetString(18),
+                    DisplayProduct = reader.IsDBNull(19) ? null : reader.GetString(19),
+                    ProductionDate = reader.IsDBNull(20) ? null : reader.GetDateTime(20),
+
+                    FactoryWarehouseDeliveryDate = reader.IsDBNull(21) ? null : reader.GetDateTime(21),
+                    SalesDate = reader.IsDBNull(22) ? null : reader.GetDateTime(22),
+                    WarrantyCardSalesDate = reader.IsDBNull(23) ? null : reader.GetDateTime(23),
+                    CustomerProblem = reader.IsDBNull(24) ? null : reader.GetString(24),
+                    ServiceEngineerAssignDate = reader.IsDBNull(25) ? null : reader.GetDateTime(25),
+
+                    TechnicianID = reader.IsDBNull(26) ? null : reader.GetString(26),
+                    TechnicianName = reader.IsDBNull(27) ? null : reader.GetString(27),
+                    ProblematicPCBBarcode = reader.IsDBNull(28) ? null : reader.GetString(28),
+                    TechnicianFoundProblem = reader.IsDBNull(29) ? null : reader.GetString(29),
+                    TechnicianSolution = reader.IsDBNull(30) ? null : reader.GetString(30),
+
+                    ReplacementBatteryBarcode = reader.IsDBNull(31) ? null : reader.GetString(31),
+                    TechnicianRemarks = reader.IsDBNull(32) ? null : reader.GetString(32),
+                    ServiceCharge = reader.IsDBNull(33) ? 0m : reader.GetDecimal(33),
+                    PartsCharge = reader.IsDBNull(34) ? 0m : reader.GetDecimal(34),
+                    TakenAmount = reader.IsDBNull(35) ? 0m : reader.GetDecimal(35),
+
+                    HAPSBillNumber = reader.IsDBNull(36) ? null : reader.GetString(36),
+                    FaultyType = reader.IsDBNull(37) ? null : reader.GetString(37),
+                    JobStatus = reader.IsDBNull(38) ? null : reader.GetString(38),
+                    ServiceType = reader.IsDBNull(39) ? null : reader.GetString(39),
+                    JobCompletedDate = reader.IsDBNull(40) ? null : reader.GetDateTime(40),
+
+                    DeliveryDateTime = reader.IsDBNull(41) ? null : reader.GetDateTime(41),
+                    TransportType = reader.IsDBNull(42) ? null : reader.GetString(42),
+                    CourierIdentificationRecv = reader.IsDBNull(43) ? null : reader.GetString(43),
+                    CourierIdentificationDelv = reader.IsDBNull(44) ? null : reader.GetString(44),
+                    ReceiverID = reader.IsDBNull(45) ? null : reader.GetString(45),
+
+                    ReceiverName = reader.IsDBNull(46) ? null : reader.GetString(46),
+                    TotalService = reader.IsDBNull(47) ? 0 : reader.GetDouble(47),
+                    TotalSpares = reader.IsDBNull(48) ? 0 : reader.GetDouble(48),
+                    CreatedDateTime = reader.IsDBNull(49) ? DateTime.Now : reader.GetDateTime(49),
+                    UpdatedDateTime = reader.IsDBNull(50) ? null : reader.GetDateTime(50)
+                });
+            }
+
+            return jobCardInfoList;
+        }
 
 
 

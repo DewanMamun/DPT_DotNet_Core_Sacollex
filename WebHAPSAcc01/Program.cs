@@ -55,6 +55,8 @@ app.UseStaticFiles(new StaticFileOptions
 });
 
 
+
+
 app.UseRouting();
 
 app.MapDefaultControllerRoute(); // MVC

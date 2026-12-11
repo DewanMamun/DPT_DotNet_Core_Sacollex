@@ -179,14 +179,14 @@
                                             <div class="d-flex align-items-center gap-1 serial-cell-wrapper" style="min-width: 210px;">
                                                 <!-- View Mode -->
                                                 <span class="serial-display text-break">@job.SerialNumber</span>
-                                                <button type="button"
+                                               @*  <button type="button"
                                                         class="btn btn-outline-secondary btn-sm py-0 px-2 ms-auto btn-edit-serial"
                                                         title="Edit Serial Number">
                                                     Edit
-                                                </button>
+                                                </button> *@
 
                                                 <!-- Edit Mode (hidden until Edit is clicked) -->
-                                                <input type="text"
+                                               @*  <input type="text"
                                                        class="form-control form-control-sm serial-edit-input d-none"
                                                        value="@job.SerialNumber"
                                                        aria-label="Edit Serial Number">
@@ -199,7 +199,7 @@
                                                         class="btn btn-outline-secondary btn-sm py-0 px-2 btn-cancel-serial d-none"
                                                         title="Cancel">
                                                     Cancel
-                                                </button>
+                                                </button> *@
                                             </div>
                                         </td>
                                         <td class="text-nowrap">@job.Status</td>
@@ -307,7 +307,7 @@
                 <div class="col-md-3">
                     <label asp-for="Input.JobNo" class="form-label">Job No / Ref *</label>
                     <div class="input-group">
-                        <input disabled asp-for="Input.JobNo" id="txtJobNo" value="@Model.JobRefNumber" class="form-control" placeholder="e.g. JOB-2026/11-002" />
+                        <input disabled asp-for="Input.JobNo" id="txtJobNo" class="form-control bg-light fw-bold" placeholder="e.g. JOB-XXX" />
                         <button type="button"
                                 id="btnFetchJob"
                                 class="btn btn-outline-primary"
