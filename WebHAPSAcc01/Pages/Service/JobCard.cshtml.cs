@@ -14,6 +14,8 @@ using static WebSacollex.Pages.Service.JobCardModel;
 
 namespace WebSacollex.Pages.Service
 {
+    
+
     public class JobCardModel : PageModel
     {
         private readonly IConfiguration _config;
@@ -24,36 +26,125 @@ namespace WebSacollex.Pages.Service
         }
 
         private IDbConnection CreateConnection() =>
-           new SqlConnection(_config.GetConnectionString("MyConnectionSting"));
+            new SqlConnection(_config.GetConnectionString("MyConnectionSting"));
 
-        [BindProperty]
-        public List<int> SelectedComplainTypeIds { get; set; } = new();
 
         public string? JobRefNumber { get; set; }
-
-        public async Task OnGetAsync(DateTime jobDate)
+        public async Task OnGetAsync(DateTime jobDate, string? jobNo)
         {
-
             // 1. Session check
             var username = HttpContext.Session.GetString("Username");
             ViewData["User"] = username;
 
+
+            if (!string.IsNullOrEmpty(jobNo))
+            {
+                jobcardInfoList = await LoadJobCardInfoAsync(jobNo);
+            }
 
             if (jobDate == DateTime.MinValue)
             {
                 jobDate = DateTime.Now;
             }
 
+            branchList = await LoadBranchesAsync();
+            PendingJobList = await LoadPendingJobAsync();
             JobRefNumber = await GetLastJobRefNumberAsync(jobDate);
             myComplainCategories = await LoadComplainCategoriesAsync();
-            Branches = await LoadBranchesAsync();
-            PendingJobList = await LoadPendingJobAsync();
             technicaianList = await LoadTechnicaianAsync();
             sparePartsList = await LoadSparePartsAsync();
+        }
 
+        // GET: /CallCenter/AgentConsole?handler=SearchCustomerMobile&mobile=09
+        public async Task<JsonResult> OnGetSearchCustomerMobileAsync(string? mobile, CancellationToken cancellationToken = default)
+        {
+            string digitsOnly = new string((mobile ?? string.Empty).Where(char.IsDigit).ToArray());
 
+            if (digitsOnly.Length < 4)
+            {
+                return new JsonResult(new
+                {
+                    success = false,
+                    message = "Please enter at least 4 digits to search."
+                });
+            }
 
+            string escapedTerm = digitsOnly
+                .Replace(@"\", @"\\")
+                .Replace("%", @"\%")
+                .Replace("_", @"\_")
+                .Replace("[", @"\[");
 
+            string likePattern = $"%{escapedTerm}%";
+
+            const string sql = @"
+        SELECT TOP (10)
+            CustomerName,
+            Address,
+            CustomerMobile,
+            CustomerMobileAlt
+        FROM dbo.JobCard
+        WHERE CustomerMobile IS NOT NULL
+          AND CustomerMobile LIKE @MobilePattern ESCAPE '\'
+        ORDER BY CustomerMobile;";
+
+            var customers = new List<object>();
+
+            try
+            {
+                await using var connection = (SqlConnection)CreateConnection();
+                await using var command = new SqlCommand(sql, connection);
+
+                command.Parameters.Add("@MobilePattern", SqlDbType.NVarChar, 60).Value = likePattern;
+
+                await connection.OpenAsync(cancellationToken);
+                await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+
+                int nameOrd = reader.GetOrdinal("CustomerName");
+                int addrOrd = reader.GetOrdinal("Address");
+                int mobOrd = reader.GetOrdinal("CustomerMobile");
+                int altOrd = reader.GetOrdinal("CustomerMobileAlt");
+
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    customers.Add(new
+                    {
+                        customerName = ReadTrimmedString(reader, nameOrd),
+                        address = ReadTrimmedString(reader, addrOrd),
+                        customerMobile = ReadTrimmedString(reader, mobOrd),
+                        customerMobileAlt = ReadTrimmedString(reader, altOrd)
+                    });
+                }
+
+                return new JsonResult(new
+                {
+                    success = true,
+                    count = customers.Count,
+                    customers
+                });
+            }
+            catch (Exception ex)
+            {
+                return new JsonResult(new
+                {
+                    success = false,
+                    message = "Error searching customer mobile numbers.",
+                    detail = ex.Message
+                })
+                {
+                    StatusCode = StatusCodes.Status500InternalServerError
+                };
+            }
+        }
+
+        private static string ReadTrimmedString(SqlDataReader reader, int ordinal)
+        {
+            if (reader.IsDBNull(ordinal))
+            {
+                return string.Empty;
+            }
+
+            return Convert.ToString(reader.GetValue(ordinal))?.Trim() ?? string.Empty;
         }
 
         private async Task<string> GetLastJobRefNumberAsync(DateTime jobDate)
@@ -100,45 +191,9 @@ namespace WebSacollex.Pages.Service
             }
         }
 
-        public List<ComplainCategories> myComplainCategories { get; set; } = new();
-
-        public class ComplainCategories
-        {
-            public int ComplainTypeID { get; set; }
-            public string ComplainTypeName { get; set; } = string.Empty;
-        }
-
-        public async Task<List<ComplainCategories>> LoadComplainCategoriesAsync()
-        {
-            var categories = new List<ComplainCategories>();
-
-            const string query = @"
-                                SELECT ComplainTypeID, ComplainTypeName
-                                FROM dbo.JobCardComplainType
-                                WHERE IsActive = 1
-                                ORDER BY DisplayOrder, ComplainTypeName;";
-
-            await using var conn = (SqlConnection)CreateConnection();
-            await using var cmd = new SqlCommand(query, conn);
-
-            await conn.OpenAsync();
-            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
-
-            while (await reader.ReadAsync())
-            {
-                categories.Add(new ComplainCategories
-                {
-                    ComplainTypeID = reader.GetInt32(0),
-                    ComplainTypeName = reader.IsDBNull(1) ? string.Empty : reader.GetString(1)
-                });
-            }
-
-            return categories;
-        }
 
 
-
-        public List<BranchModel> Branches { get; set; } = new();
+        public List<BranchModel> branchList { get; set; } = new();
 
         public class BranchModel
         {
@@ -211,7 +266,6 @@ namespace WebSacollex.Pages.Service
 
         public class PendingJob
         {
-            public int AssetId { get; set; } = 0;
             public string JobNo { get; set; } = string.Empty;
             public string PrimaryPhone { get; set; } = string.Empty;
             public string CustomerName { get; set; } = string.Empty;
@@ -220,43 +274,45 @@ namespace WebSacollex.Pages.Service
             public string Status { get; set; } = string.Empty;
         }
 
-        public async Task<List<PendingJob>> LoadPendingJobAsync()
+        public async Task<List<PendingJob>> LoadPendingJobAsync(CancellationToken cancellationToken = default)
         {
             var pendingJobs = new List<PendingJob>();
 
-            //const string query = @"
-            //                SELECT     TOP (100) PERCENT dbo.CC_CustomerProducts.AssetId, dbo.CC_Complaints.TicketNo, dbo.CC_Customers.PrimaryPhone, dbo.CC_Customers.CustomerName, 
-            //                                      dbo.CC_CustomerProducts.ProductName, dbo.CC_CustomerProducts.SerialNumber, dbo.CC_Complaints.Status
-            //                FROM         dbo.CC_Complaints INNER JOIN
-            //                                      dbo.CC_CustomerProducts ON dbo.CC_Complaints.AssetId = dbo.CC_CustomerProducts.AssetId INNER JOIN
-            //                                      dbo.CC_Customers ON dbo.CC_Complaints.CustomerId = dbo.CC_Customers.CustomerId
-            //                WHERE     (dbo.CC_Complaints.Status = 'Open')
-            //                ORDER BY dbo.CC_Complaints.TicketNo";
-
             const string query = @"
-                               
-                                SELECT     TOP (100) PERCENT 0 AS AssetId, JobNo AS TicketNo, CustomerMobile AS PrimaryPhone, CustomerName, Brand AS ProductName, Barcode AS SerialNumber, JobStatus AS Status
-                                FROM         dbo.JobCard
-                                WHERE     (JobStatus = 'Open')
-                                ORDER BY TicketNo";
+        SELECT TOP (100)
+            JobNo,
+            CustomerMobile AS PrimaryPhone,
+            CustomerName,
+            Brand AS ProductName,
+            Barcode AS SerialNumber,
+            JobStatus AS Status
+        FROM dbo.JobCard
+        WHERE JobStatus = 'Open'
+        ORDER BY JobNo;";
 
             await using var conn = (SqlConnection)CreateConnection();
             await using var cmd = new SqlCommand(query, conn);
 
-            await conn.OpenAsync();
-            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+            await conn.OpenAsync(cancellationToken);
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync(cancellationToken);
 
-            while (await reader.ReadAsync())
+            int jobNoOrd = reader.GetOrdinal("JobNo");
+            int phoneOrd = reader.GetOrdinal("PrimaryPhone");
+            int customerNameOrd = reader.GetOrdinal("CustomerName");
+            int productNameOrd = reader.GetOrdinal("ProductName");
+            int serialNumberOrd = reader.GetOrdinal("SerialNumber");
+            int statusOrd = reader.GetOrdinal("Status");
+
+            while (await reader.ReadAsync(cancellationToken))
             {
                 pendingJobs.Add(new PendingJob
                 {
-                    AssetId = reader.GetInt32(0),
-                    JobNo = reader.IsDBNull(1) ? string.Empty : reader.GetString(1),
-                    PrimaryPhone = reader.IsDBNull(2) ? string.Empty : reader.GetString(2),
-                    CustomerName = reader.IsDBNull(3) ? string.Empty : reader.GetString(3),
-                    ProductName = reader.IsDBNull(4) ? string.Empty : reader.GetString(4),
-                    SerialNumber = reader.IsDBNull(5) ? string.Empty : reader.GetString(5),
-                    Status = reader.IsDBNull(6) ? string.Empty : reader.GetString(6)
+                    JobNo = reader.IsDBNull(jobNoOrd) ? string.Empty : reader[jobNoOrd]?.ToString() ?? string.Empty,
+                    PrimaryPhone = reader.IsDBNull(phoneOrd) ? string.Empty : reader[phoneOrd]?.ToString() ?? string.Empty,
+                    CustomerName = reader.IsDBNull(customerNameOrd) ? string.Empty : reader[customerNameOrd]?.ToString() ?? string.Empty,
+                    ProductName = reader.IsDBNull(productNameOrd) ? string.Empty : reader[productNameOrd]?.ToString() ?? string.Empty,
+                    SerialNumber = reader.IsDBNull(serialNumberOrd) ? string.Empty : reader[serialNumberOrd]?.ToString() ?? string.Empty,
+                    Status = reader.IsDBNull(statusOrd) ? string.Empty : reader[statusOrd]?.ToString() ?? string.Empty
                 });
             }
 
@@ -264,26 +320,25 @@ namespace WebSacollex.Pages.Service
         }
 
 
-        public List<JobCustomerDetails> JobCustomerDetailsList { get; set; } = new();
 
-        public class JobCustomerDetails
+
+        public List<ComplainCategories> myComplainCategories { get; set; } = new();
+
+        public class ComplainCategories
         {
-            public string JobNo { get; set; } = string.Empty;
-            public string ProductName { get; set; } = string.Empty;
-            public string SerialNumber { get; set; } = string.Empty;
-            public string Status { get; set; } = string.Empty;
+            public int ComplainTypeID { get; set; }
+            public string ComplainTypeName { get; set; } = string.Empty;
         }
 
-        public async Task<List<JobCustomerDetails>> LoadJoCustomerDetailsAsync()
+        public async Task<List<ComplainCategories>> LoadComplainCategoriesAsync()
         {
-            var jobCustomerDetails = new List<JobCustomerDetails>();
+            var categories = new List<ComplainCategories>();
 
             const string query = @"
-                            SELECT     TOP (100) PERCENT dbo.CC_Complaints.TicketNo, dbo.CC_CustomerProducts.ProductName, dbo.CC_CustomerProducts.SerialNumber, dbo.CC_Complaints.Status
-                            FROM         dbo.CC_Complaints INNER JOIN
-                                                  dbo.CC_CustomerProducts ON dbo.CC_Complaints.AssetId = dbo.CC_CustomerProducts.AssetId
-                            WHERE     (dbo.CC_Complaints.Status = 'Open')
-                            ORDER BY dbo.CC_Complaints.TicketNo";
+                                SELECT ComplainTypeID, ComplainTypeName
+                                FROM dbo.JobCardComplainType
+                                WHERE IsActive = 1
+                                ORDER BY DisplayOrder, ComplainTypeName;";
 
             await using var conn = (SqlConnection)CreateConnection();
             await using var cmd = new SqlCommand(query, conn);
@@ -293,83 +348,171 @@ namespace WebSacollex.Pages.Service
 
             while (await reader.ReadAsync())
             {
-                jobCustomerDetails.Add(new JobCustomerDetails
+                categories.Add(new ComplainCategories
                 {
-                    JobNo = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
-                    ProductName = reader.IsDBNull(1) ? string.Empty : reader.GetString(1),
-                    SerialNumber = reader.IsDBNull(2) ? string.Empty : reader.GetString(2),
-                    Status = reader.IsDBNull(3) ? string.Empty : reader.GetString(3)
+                    ComplainTypeID = reader.GetInt32(0),
+                    ComplainTypeName = reader.IsDBNull(1) ? string.Empty : reader.GetString(1)
                 });
             }
 
-            return jobCustomerDetails;
+            return categories;
         }
 
 
 
 
-        public List<CustomerInfo> CustomerInfoList { get; set; } = new();
+        public List<Technicaian> technicaianList { get; set; } = new();
 
-        public class CustomerInfo
+        public class Technicaian
         {
-            public string JobNo { get; set; } = string.Empty;
-            public string CustomerName { get; set; } = string.Empty;
-            public string PrimaryPhone { get; set; } = string.Empty;
-            public string AlternatePhone { get; set; } = string.Empty;
-            public string Address { get; set; } = string.Empty;
-            public string SerialNumber { get; set; } = string.Empty;
-            public string IssueCategory { get; set; } = string.Empty;
-            public string ProductName { get; set; } = string.Empty;
-         
+            public string Id { get; set; } = string.Empty;
+            public string TechnicianName { get; set; } = string.Empty;
+
         }
 
-        public async Task<IActionResult> OnGetCustomerInfoAsync(string jobNo)
+
+        public async Task<List<Technicaian>> LoadTechnicaianAsync()
         {
-            if (string.IsNullOrWhiteSpace(jobNo))
-                return BadRequest(new { message = "JobNo is required." });
-
-            var list = await LoadCustomerInfoAsync(jobNo);
-            var customer = list.FirstOrDefault();
-
-            if (customer == null)
-                return NotFound(new { message = "Customer info not found." });
-
-            return new JsonResult(customer);
-        }
-
-        public async Task<List<CustomerInfo>> LoadCustomerInfoAsync(string jobNo)
-        {
-            var customerInfoList = new List<CustomerInfo>();
+            var technicaians = new List<Technicaian>();
 
             const string query = @"
-                           SELECT     JobNo, CustomerName, CustomerMobile, CustomerMobileAlt, Address, Barcode, ComplainType, Brand
-                            FROM         dbo.JobCard
-                            WHERE     (JobNo = @JobNo)";
+                                SELECT     TOP (100) PERCENT Id, TechnicianName
+                                FROM         dbo.TBL_TECHNICIAN
+                                ORDER BY Id";
 
             await using var conn = (SqlConnection)CreateConnection();
             await using var cmd = new SqlCommand(query, conn);
-            cmd.Parameters.AddWithValue("@JobNo", jobNo);
+
             await conn.OpenAsync();
             await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
 
             while (await reader.ReadAsync())
             {
-                customerInfoList.Add(new CustomerInfo
+                technicaians.Add(new Technicaian
                 {
-                    JobNo = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
-                    CustomerName = reader.IsDBNull(1) ? string.Empty : reader.GetString(1),
-                    PrimaryPhone = reader.IsDBNull(2) ? string.Empty : reader.GetString(2),
-                    AlternatePhone = reader.IsDBNull(3) ? string.Empty : reader.GetString(3),
-                    Address = reader.IsDBNull(4) ? string.Empty : reader.GetString(4),
-                    SerialNumber = reader.IsDBNull(5) ? string.Empty : reader.GetString(5),
-                    IssueCategory = reader.IsDBNull(6) ? string.Empty : reader.GetString(6),
-                    ProductName = reader.IsDBNull(7) ? string.Empty : reader.GetString(7)
-                    
+                    Id = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
+                    TechnicianName = reader.IsDBNull(1) ? string.Empty : reader.GetString(1)
                 });
             }
 
-            return customerInfoList;
+            return technicaians;
         }
+
+
+
+        public class UpdateBarcodeRequest
+        {
+            public string? JobNo { get; set; }
+            public string Barcode { get; set; } = string.Empty;
+        }
+
+        public async Task<IActionResult> OnPostUpdateBarcodeAsync([FromBody] List<UpdateBarcodeRequest> model)
+        {
+            if (model == null || !model.Any())
+                return BadRequest(new { success = false, message = "No items received." });
+
+            try
+            {
+                await using var conn = (SqlConnection)CreateConnection();
+                await conn.OpenAsync();
+
+                await using var transaction = (SqlTransaction)await conn.BeginTransactionAsync();
+
+                // Match by row Id (and CustomerId when provided) so SerialNumber can actually change
+                const string query = @"
+                                UPDATE JobCard
+                                SET Barcode = @Barcode
+                                WHERE JobNo = @JobNo;";
+
+                int updatedCount = 0;
+
+                foreach (var item in model)
+                {
+                    if (string.IsNullOrWhiteSpace(item.JobNo) || string.IsNullOrWhiteSpace(item.Barcode))
+                        continue;
+
+                    await using var cmd = new SqlCommand(query, conn, transaction);
+                    cmd.Parameters.Add("@JobNo", System.Data.SqlDbType.NVarChar, 100).Value = item.JobNo;
+                    cmd.Parameters.Add("@Barcode", System.Data.SqlDbType.NVarChar, 100).Value = item.Barcode.Trim();
+
+                    updatedCount += await cmd.ExecuteNonQueryAsync();
+                }
+
+                await transaction.CommitAsync();
+
+                if (updatedCount == 0)
+                    return NotFound(new { success = false, message = "No matching record found to update." });
+
+                return new JsonResult(new
+                {
+                    success = true,
+                    updatedCount,
+                    message = "Saved/Updated successfully!"
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { success = false, message = $"Internal server error: {ex.Message}" });
+            }
+        }
+
+
+
+        public class ProductionDateModel
+        {
+            public DateTime ProductionDate { get; set; } = DateTime.MinValue;
+
+        }
+
+        public async Task<IActionResult> OnGetProductionDateInfoAsync(string productID)
+        {
+            if (string.IsNullOrWhiteSpace(productID))
+                return BadRequest(new { message = "ProductID is required." });
+
+            try
+            {
+                var list = await LoadProductionDateInfoAsync(productID);
+                var productionDateInfo = list.FirstOrDefault();
+
+                if (productionDateInfo == null)
+                    return NotFound(new { message = "Production date info not found." });
+                return new JsonResult(productionDateInfo);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = ex.Message, detail = ex.InnerException?.Message });
+            }
+        }
+
+        public async Task<List<ProductionDateModel>> LoadProductionDateInfoAsync(string productID)
+        {
+            var productionDateList = new List<ProductionDateModel>();
+
+            const string query = @"
+                                SELECT     TOP (1) PERCENT TDate
+                                FROM         dbo.TBLSTC700UNIQUE
+                                WHERE     (ProductID = @ProductID)
+                                ORDER BY TDate";
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+            cmd.Parameters.AddWithValue("@ProductID", productID);
+
+            await conn.OpenAsync();
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                productionDateList.Add(new ProductionDateModel
+                {
+                    ProductionDate = reader.IsDBNull(0) ? DateTime.MinValue : Convert.ToDateTime(reader[0])
+                });
+            }
+
+
+            return productionDateList;
+        }
+
 
 
         public class BarcodeDetails
@@ -453,206 +596,15 @@ namespace WebSacollex.Pages.Service
         }
 
 
-        public class UpdateSerialNumberRequest
-        {
-            public int? AssetId { get; set; }
-            public string SerialNumber { get; set; } = string.Empty;
-        }
-
-        public async Task<IActionResult> OnPostUpdateSerialNumberAsync([FromBody] List<UpdateSerialNumberRequest> model)
-        {
-            if (model == null || !model.Any())
-                return BadRequest(new { success = false, message = "No items received." });
-
-            try
-            {
-                await using var conn = (SqlConnection)CreateConnection();
-                await conn.OpenAsync();
-
-                await using var transaction = (SqlTransaction)await conn.BeginTransactionAsync();
-
-                // Match by row Id (and CustomerId when provided) so SerialNumber can actually change
-                const string query = @"
-                                UPDATE CC_CustomerProducts
-                                SET SerialNumber = @SerialNumber
-                                WHERE AssetId = @Id;";
-
-                int updatedCount = 0;
-
-                foreach (var item in model)
-                {
-                    if (!item.AssetId.HasValue || string.IsNullOrWhiteSpace(item.SerialNumber))
-                        continue;
-
-                    await using var cmd = new SqlCommand(query, conn, transaction);
-                    cmd.Parameters.Add("@Id", System.Data.SqlDbType.Int).Value = item.AssetId.Value;
-                    cmd.Parameters.Add("@SerialNumber", System.Data.SqlDbType.NVarChar, 100).Value = item.SerialNumber.Trim();
-
-                    updatedCount += await cmd.ExecuteNonQueryAsync();
-                }
-
-                await transaction.CommitAsync();
-
-                if (updatedCount == 0)
-                    return NotFound(new { success = false, message = "No matching record found to update." });
-
-                return new JsonResult(new
-                {
-                    success = true,
-                    updatedCount,
-                    message = "Saved/Updated successfully!"
-                });
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { success = false, message = $"Internal server error: {ex.Message}" });
-            }
-        }
-
-
-
-
-        public class ProductionDateModel
-        {
-            public DateTime ProductionDate { get; set; } = DateTime.MinValue;
-
-        }
-
-        public async Task<IActionResult> OnGetProductionDateInfoAsync(string productID)
-        {
-            if (string.IsNullOrWhiteSpace(productID))
-                return BadRequest(new { message = "ProductID is required." });
-
-            try
-            {
-                var list = await LoadProductionDateInfoAsync(productID);
-                var productionDateInfo = list.FirstOrDefault();
-
-                if (productionDateInfo == null)
-                    return NotFound(new { message = "Production date info not found." });
-                return new JsonResult(productionDateInfo);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { message = ex.Message, detail = ex.InnerException?.Message });
-            }
-        }
-
-        public async Task<List<ProductionDateModel>> LoadProductionDateInfoAsync(string productID)
-        {
-            var productionDateList = new List<ProductionDateModel>();
-
-            const string query = @"
-                                SELECT     TOP (1) PERCENT TDate
-                                FROM         dbo.TBLSTC700UNIQUE
-                                WHERE     (ProductID = @ProductID)
-                                ORDER BY TDate";
-
-            await using var conn = (SqlConnection)CreateConnection();
-            await using var cmd = new SqlCommand(query, conn);
-            cmd.Parameters.AddWithValue("@ProductID", productID);
-
-            await conn.OpenAsync();
-            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
-
-            while (await reader.ReadAsync())
-            {
-                productionDateList.Add(new ProductionDateModel
-                {
-                    ProductionDate = reader.IsDBNull(0) ? DateTime.MinValue : Convert.ToDateTime(reader[0])
-                });
-            }
-
-
-            return productionDateList;
-        }
-
-
-        public List<Technicaian> technicaianList { get; set; } = new();
-
-        public class Technicaian
-        {
-            public string Id { get; set; } = string.Empty;
-            public string TechnicianName { get; set; } = string.Empty;
-
-        }
-
-
-        public async Task<List<Technicaian>> LoadTechnicaianAsync()
-        {
-            var technicaians = new List<Technicaian>();
-
-            const string query = @"
-                                SELECT     TOP (100) PERCENT Id, TechnicianName
-                                FROM         dbo.TBL_TECHNICIAN
-                                ORDER BY Id";
-
-            await using var conn = (SqlConnection)CreateConnection();
-            await using var cmd = new SqlCommand(query, conn);
-
-            await conn.OpenAsync();
-            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
-
-            while (await reader.ReadAsync())
-            {
-                technicaians.Add(new Technicaian
-                {
-                    Id = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
-                    TechnicianName = reader.IsDBNull(1) ? string.Empty : reader.GetString(1)
-                });
-            }
-
-            return technicaians;
-        }
-
-
-        public List<SpareParts> sparePartsList { get; set; } = new();
-
-        public class SpareParts
-        {
-            public string ItemCode { get; set; } = string.Empty;
-            public string ItemName { get; set; } = string.Empty;
-
-        }
-
-
-        public async Task<List<SpareParts>> LoadSparePartsAsync()
-        {
-            var spareParts = new List<SpareParts>();
-
-            const string query = @"
-                                   SELECT     TOP (100) PERCENT ItemCode, ItemName
-                                FROM         dbo.TBLSTC7000207990
-                                WHERE     (ProductName = N'Service Center')
-                                ORDER BY ItemCode";
-
-            await using var conn = (SqlConnection)CreateConnection();
-            await using var cmd = new SqlCommand(query, conn);
-
-            await conn.OpenAsync();
-            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
-
-            while (await reader.ReadAsync())
-            {
-                spareParts.Add(new SpareParts
-                {
-                    ItemCode = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
-                    ItemName = reader.IsDBNull(1) ? string.Empty : reader.GetString(1)
-                });
-            }
-
-            return spareParts;
-        }
-
-
-
 
         public class JobCardInputModel
         {
             // Job & Service Center Info
             public string JobNo { get; set; } = string.Empty;
             public DateTime? ReceivedDateTime { get; set; } = DateTime.Now;
+            public int? BrID { get; set; } = 0;
             public string ServiceCenterName { get; set; } = string.Empty;
+            public string ServiceLocationType { get; set; } = string.Empty;
             public string? ComplainType { get; set; }
             public string? CustomerType { get; set; }
 
@@ -695,8 +647,8 @@ namespace WebSacollex.Pages.Service
             public decimal TakenAmount { get; set; } = 0m;
             public string? HAPSBillNumber { get; set; }
             public string? FaultyType { get; set; }
-            public string JobStatus { get; set; } = "In Progress";
-            public string? ServiceType { get; set; }
+            public string? JobStatus { get; set; }
+            public string? StatusReason { get; set; }
             public DateTime? JobCompletedDate { get; set; }
             public DateTime? DeliveryDateTime { get; set; }
             public string? TransportType { get; set; }
@@ -704,163 +656,12 @@ namespace WebSacollex.Pages.Service
             public string? CourierIdentificationDelv { get; set; }
             public string? ReceiverID { get; set; }
             public string? ReceiverName { get; set; }
-            public double LabourHr { get; set; } = 0;
+            public string? ProductSource { get; set; }
             public DateTime CreatedDateTime { get; set; } = DateTime.Now;
             public DateTime? UpdatedDateTime { get; set; }
 
 
         }
-
-        public async Task<IActionResult> OnPostSaveJobCardXXAsync([FromBody] List<JobCardInputModel> model)
-        {
-            if (model == null || model.Count == 0)
-            {
-                return BadRequest(new { success = false, message = "No job card data received." });
-            }
-
-            var username = HttpContext.Session.GetString("Username");
-
-            await using var conn = (SqlConnection)CreateConnection();
-            if (conn.State != ConnectionState.Open)
-            {
-                await conn.OpenAsync();
-            }
-
-            await using var tx = (SqlTransaction)await conn.BeginTransactionAsync();
-
-            // 1. Update Status of the complaint in CC_Complaints table to 'Close' for each JobNo in the model
-            const string updateStatusSql = @"
-                    UPDATE dbo.CC_Complaints
-                    SET [Status] = 'Close'
-                    WHERE [TicketNo] = @JobNo;";
-
-            // 2. Insert each job card row into dbo.JobCard
-            const string insertSql = @"
-                    INSERT INTO dbo.JobCard
-                        ([JobNo], [ReceivedDateTime], [ServiceCenterName], [ComplainType], [CustomerType], [CustomerName],
-                         [Address], [CustomerMobile], [CustomerMobileAlt], [Brand], [Segment], [Model], [Barcode], [DealerCode],
-                         [DealerName], [DealerAddress], [DealerContactNumber], [WarrantyStatus], [DisplayProduct],
-                         [ProductionDate], [FactoryWarehouseDeliveryDate], [SalesDate], [WarrantyCardSalesDate], [CustomerProblem],
-                         [ServiceEngineerAssignDate], [TechnicianID], [TechnicianName], [ProblematicPCBBarcode], [TechnicianFoundProblem],
-                         [TechnicianSolution], [ReplacementBatteryBarcode], [TechnicianRemarks], [ServiceCharge], [PartsCharge],
-                         [TakenAmount], [HAPSBillNumber], [FaultyType], [JobStatus], [ServiceType], [JobCompletedDate],
-                         [DeliveryDateTime], [TransportType], [CourierIdentificationRecv], [CourierIdentificationDelv], [ReceiverID],
-                         [ReceiverName], [LabourHr], [CreatedDateTime], [UpdatedDateTime])
-                    VALUES
-                        (@JobNo, @ReceivedDateTime, @ServiceCenterName, @ComplainType, @CustomerType, @CustomerName, @Address,
-                         @CustomerMobile, @CustomerMobileAlt, @Brand, @Segment, @Model, @Barcode, @DealerCode, @DealerName,
-                         @DealerAddress, @DealerContactNumber, @WarrantyStatus, @DisplayProduct, @ProductionDate,
-                         @FactoryWarehouseDeliveryDate, @SalesDate, @WarrantyCardSalesDate, @CustomerProblem, @ServiceEngineerAssignDate,
-                         @TechnicianID, @TechnicianName, @ProblematicPCBBarcode, @TechnicianFoundProblem, @TechnicianSolution,
-                         @ReplacementBatteryBarcode, @TechnicianRemarks, @ServiceCharge, @PartsCharge, @TakenAmount, @HAPSBillNumber,
-                         @FaultyType, @JobStatus, @ServiceType, @JobCompletedDate, @DeliveryDateTime, @TransportType,
-                         @CourierIdentificationRecv, @CourierIdentificationDelv, @ReceiverID, @ReceiverName, @LabourHr,
-                         @CreatedDateTime, @UpdatedDateTime)";
-
-            try
-            {
-                foreach (var item in model)
-                {
-                    var receivedDate = item.ReceivedDateTime == default ? DateTime.Now : item.ReceivedDateTime;
-                    var createdDate = item.CreatedDateTime == default ? DateTime.Now : item.CreatedDateTime;
-                    var jobStatus = string.IsNullOrWhiteSpace(item.JobStatus) ? "In Progress" : item.JobStatus;
-                    var receiverId = string.IsNullOrWhiteSpace(item.ReceiverID) ? username : item.ReceiverID;
-
-                    // Update CC_Complaints status when JobNo / TicketNo is provided
-                    if (!string.IsNullOrWhiteSpace(item.JobNo))
-                    {
-                        await using var updateCmd = new SqlCommand(updateStatusSql, conn, tx);
-                        updateCmd.Parameters.Add("@JobNo", SqlDbType.VarChar, 30).Value = item.JobNo.Trim();
-                        await updateCmd.ExecuteNonQueryAsync();
-                    }
-
-                    // Insert into dbo.JobCard
-                    await using var cmd = new SqlCommand(insertSql, conn, tx);
-
-                    cmd.Parameters.Add("@JobNo", SqlDbType.VarChar, 30).Value = (object?)item.JobNo ?? DBNull.Value;
-                    cmd.Parameters.Add("@ReceivedDateTime", SqlDbType.DateTime).Value = receivedDate;
-                    cmd.Parameters.Add("@ServiceCenterName", SqlDbType.NVarChar, 150).Value = (object?)item.ServiceCenterName ?? DBNull.Value;
-                    cmd.Parameters.Add("@ComplainType", SqlDbType.NVarChar, 100).Value = (object?)item.ComplainType ?? DBNull.Value;
-                    cmd.Parameters.Add("@CustomerType", SqlDbType.NVarChar, 50).Value = (object?)item.CustomerType ?? DBNull.Value;
-                    cmd.Parameters.Add("@CustomerName", SqlDbType.NVarChar, 150).Value = (object?)item.CustomerName ?? DBNull.Value;
-                    cmd.Parameters.Add("@Address", SqlDbType.NVarChar, 300).Value = (object?)item.Address ?? DBNull.Value;
-                    cmd.Parameters.Add("@CustomerMobile", SqlDbType.VarChar, 30).Value = (object?)item.CustomerMobile ?? DBNull.Value;
-                    cmd.Parameters.Add("@CustomerMobileAlt", SqlDbType.VarChar, 30).Value = (object?)item.CustomerMobileAlt ?? DBNull.Value;
-                    cmd.Parameters.Add("@Brand", SqlDbType.NVarChar, 100).Value = (object?)item.Brand ?? DBNull.Value;
-                    cmd.Parameters.Add("@Segment", SqlDbType.NVarChar, 100).Value = (object?)item.Segment ?? DBNull.Value;
-                    cmd.Parameters.Add("@Model", SqlDbType.NVarChar, 100).Value = (object?)item.Model ?? DBNull.Value;
-                    cmd.Parameters.Add("@Barcode", SqlDbType.VarChar, 100).Value = (object?)item.Barcode ?? DBNull.Value;
-                    cmd.Parameters.Add("@DealerCode", SqlDbType.VarChar, 50).Value = (object?)item.DealerCode ?? DBNull.Value;
-                    cmd.Parameters.Add("@DealerName", SqlDbType.NVarChar, 150).Value = (object?)item.DealerName ?? DBNull.Value;
-                    cmd.Parameters.Add("@DealerAddress", SqlDbType.NVarChar, 300).Value = (object?)item.DealerAddress ?? DBNull.Value;
-                    cmd.Parameters.Add("@DealerContactNumber", SqlDbType.VarChar, 30).Value = (object?)item.DealerContactNumber ?? DBNull.Value;
-                    cmd.Parameters.Add("@WarrantyStatus", SqlDbType.VarChar, 50).Value = (object?)item.WarrantyStatus ?? DBNull.Value;
-                    cmd.Parameters.Add("@DisplayProduct", SqlDbType.NVarChar, 150).Value = (object?)item.DisplayProduct ?? DBNull.Value;
-                    cmd.Parameters.Add("@ProductionDate", SqlDbType.DateTime).Value = (object?)item.ProductionDate ?? DBNull.Value;
-                    cmd.Parameters.Add("@FactoryWarehouseDeliveryDate", SqlDbType.DateTime).Value = (object?)item.FactoryWarehouseDeliveryDate ?? DBNull.Value;
-                    cmd.Parameters.Add("@SalesDate", SqlDbType.DateTime).Value = (object?)item.SalesDate ?? DBNull.Value;
-                    cmd.Parameters.Add("@WarrantyCardSalesDate", SqlDbType.DateTime).Value = (object?)item.WarrantyCardSalesDate ?? DBNull.Value;
-                    cmd.Parameters.Add("@CustomerProblem", SqlDbType.NVarChar, 1000).Value = (object?)item.CustomerProblem ?? DBNull.Value;
-                    cmd.Parameters.Add("@ServiceEngineerAssignDate", SqlDbType.DateTime).Value = (object?)item.ServiceEngineerAssignDate ?? DBNull.Value;
-                    cmd.Parameters.Add("@TechnicianID", SqlDbType.VarChar, 30).Value = (object?)item.TechnicianID ?? DBNull.Value;
-                    cmd.Parameters.Add("@TechnicianName", SqlDbType.NVarChar, 150).Value = (object?)item.TechnicianName ?? DBNull.Value;
-                    cmd.Parameters.Add("@ProblematicPCBBarcode", SqlDbType.VarChar, 100).Value = (object?)item.ProblematicPCBBarcode ?? DBNull.Value;
-                    cmd.Parameters.Add("@TechnicianFoundProblem", SqlDbType.NVarChar, 1000).Value = (object?)item.TechnicianFoundProblem ?? DBNull.Value;
-                    cmd.Parameters.Add("@TechnicianSolution", SqlDbType.NVarChar, 1000).Value = (object?)item.TechnicianSolution ?? DBNull.Value;
-                    cmd.Parameters.Add("@ReplacementBatteryBarcode", SqlDbType.VarChar, 100).Value = (object?)item.ReplacementBatteryBarcode ?? DBNull.Value;
-                    cmd.Parameters.Add("@TechnicianRemarks", SqlDbType.NVarChar, 1000).Value = (object?)item.TechnicianRemarks ?? DBNull.Value;
-
-                    var pServiceCharge = cmd.Parameters.Add("@ServiceCharge", SqlDbType.Decimal);
-                    pServiceCharge.Precision = 18;
-                    pServiceCharge.Scale = 2;
-                    pServiceCharge.Value = item.ServiceCharge;
-
-                    var pPartsCharge = cmd.Parameters.Add("@PartsCharge", SqlDbType.Decimal);
-                    pPartsCharge.Precision = 18;
-                    pPartsCharge.Scale = 2;
-                    pPartsCharge.Value = item.PartsCharge;
-
-                    var pTakenAmount = cmd.Parameters.Add("@TakenAmount", SqlDbType.Decimal);
-                    pTakenAmount.Precision = 18;
-                    pTakenAmount.Scale = 2;
-                    pTakenAmount.Value = item.TakenAmount;
-
-                    cmd.Parameters.Add("@HAPSBillNumber", SqlDbType.VarChar, 50).Value = (object?)item.HAPSBillNumber ?? DBNull.Value;
-                    cmd.Parameters.Add("@FaultyType", SqlDbType.NVarChar, 100).Value = (object?)item.FaultyType ?? DBNull.Value;
-                    cmd.Parameters.Add("@JobStatus", SqlDbType.VarChar, 50).Value = jobStatus;
-                    cmd.Parameters.Add("@ServiceType", SqlDbType.VarChar, 50).Value = (object?)item.ServiceType ?? DBNull.Value;
-                    cmd.Parameters.Add("@JobCompletedDate", SqlDbType.DateTime).Value = (object?)item.JobCompletedDate ?? DBNull.Value;
-                    cmd.Parameters.Add("@DeliveryDateTime", SqlDbType.DateTime).Value = (object?)item.DeliveryDateTime ?? DBNull.Value;
-                    cmd.Parameters.Add("@TransportType", SqlDbType.VarChar, 50).Value = (object?)item.TransportType ?? DBNull.Value;
-                    cmd.Parameters.Add("@CourierIdentificationRecv", SqlDbType.NVarChar, 200).Value = (object?)item.CourierIdentificationRecv ?? DBNull.Value;
-                    cmd.Parameters.Add("@CourierIdentificationDelv", SqlDbType.NVarChar, 200).Value = (object?)item.CourierIdentificationDelv ?? DBNull.Value;
-                    cmd.Parameters.Add("@ReceiverID", SqlDbType.VarChar, 30).Value = (object?)receiverId ?? DBNull.Value;
-                    cmd.Parameters.Add("@ReceiverName", SqlDbType.NVarChar, 150).Value = (object?)item.ReceiverName ?? DBNull.Value;
-                    cmd.Parameters.Add("@LabourHr", SqlDbType.Float).Value = item.LabourHr;
-                    cmd.Parameters.Add("@CreatedDateTime", SqlDbType.DateTime).Value = createdDate;
-                    cmd.Parameters.Add("@UpdatedDateTime", SqlDbType.DateTime).Value = (object?)item.UpdatedDateTime ?? DBNull.Value;
-
-                    await cmd.ExecuteNonQueryAsync();
-                }
-
-                await tx.CommitAsync();
-                return new JsonResult(new { success = true, message = "Draft job card saved successfully!" });
-            }
-            catch (Exception ex)
-            {
-                try
-                {
-                    await tx.RollbackAsync();
-                }
-                catch
-                {
-                    // Ignore rollback errors if connection is already faulted
-                }
-
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
-        }
-
 
 
         public async Task<IActionResult> OnPostSaveJobCardAsync([FromBody] List<JobCardInputModel> model)
@@ -895,7 +696,7 @@ namespace WebSacollex.Pages.Service
             // 3. Update existing JobCard row when JobNo exists (preserves CreatedDateTime)
             const string updateJobCardSql = @"
         UPDATE dbo.JobCard
-        SET [ReceivedDateTime] = @ReceivedDateTime, [ServiceCenterName] = @ServiceCenterName, [ComplainType] = @ComplainType,
+        SET [ReceivedDateTime] = @ReceivedDateTime,[BrID] = @BrID, [ServiceCenterName] = @ServiceCenterName,[ServiceLocationType] = @ServiceLocationType, [ComplainType] = @ComplainType,
             [CustomerType] = @CustomerType, [CustomerName] = @CustomerName, [Address] = @Address,
             [CustomerMobile] = @CustomerMobile, [CustomerMobileAlt] = @CustomerMobileAlt, [Brand] = @Brand,
             [Segment] = @Segment, [Model] = @Model, [Barcode] = @Barcode, [DealerCode] = @DealerCode,
@@ -909,33 +710,33 @@ namespace WebSacollex.Pages.Service
             [ReplacementBatteryBarcode] = @ReplacementBatteryBarcode, [TechnicianRemarks] = @TechnicianRemarks,
             [ServiceCharge] = @ServiceCharge, [PartsCharge] = @PartsCharge, [TakenAmount] = @TakenAmount,
             [HAPSBillNumber] = @HAPSBillNumber, [FaultyType] = @FaultyType, [JobStatus] = @JobStatus,
-            [ServiceType] = @ServiceType, [JobCompletedDate] = @JobCompletedDate, [DeliveryDateTime] = @DeliveryDateTime,
+            [StatusReason] = @StatusReason,[JobCompletedDate] = @JobCompletedDate, [DeliveryDateTime] = @DeliveryDateTime,
             [TransportType] = @TransportType, [CourierIdentificationRecv] = @CourierIdentificationRecv,
             [CourierIdentificationDelv] = @CourierIdentificationDelv, [ReceiverID] = @ReceiverID,
-            [ReceiverName] = @ReceiverName, [LabourHr] = @LabourHr, [UpdatedDateTime] = @UpdatedDateTime
+            [ReceiverName] = @ReceiverName,[ProductSource] = @ProductSource, [UpdatedDateTime] = @UpdatedDateTime
         WHERE [JobNo] = @JobNo;";
 
             // 4. Insert new JobCard row when JobNo does not exist
             const string insertSql = @"
         INSERT INTO dbo.JobCard
-            ([JobNo], [ReceivedDateTime], [ServiceCenterName], [ComplainType], [CustomerType], [CustomerName],
+            ([JobNo], [ReceivedDateTime], [BrID], [ServiceCenterName], [ServiceLocationType], [ComplainType], [CustomerType], [CustomerName],
              [Address], [CustomerMobile], [CustomerMobileAlt], [Brand], [Segment], [Model], [Barcode], [DealerCode],
              [DealerName], [DealerAddress], [DealerContactNumber], [WarrantyStatus], [DisplayProduct],
              [ProductionDate], [FactoryWarehouseDeliveryDate], [SalesDate], [WarrantyCardSalesDate], [CustomerProblem],
              [ServiceEngineerAssignDate], [TechnicianID], [TechnicianName], [ProblematicPCBBarcode], [TechnicianFoundProblem],
              [TechnicianSolution], [ReplacementBatteryBarcode], [TechnicianRemarks], [ServiceCharge], [PartsCharge],
-             [TakenAmount], [HAPSBillNumber], [FaultyType], [JobStatus], [ServiceType], [JobCompletedDate],
+             [TakenAmount], [HAPSBillNumber], [FaultyType], [JobStatus], [StatusReason], [JobCompletedDate],
              [DeliveryDateTime], [TransportType], [CourierIdentificationRecv], [CourierIdentificationDelv], [ReceiverID],
-             [ReceiverName], [LabourHr], [CreatedDateTime], [UpdatedDateTime])
+             [ReceiverName], [ProductSource], [CreatedDateTime], [UpdatedDateTime])
         VALUES
-            (@JobNo, @ReceivedDateTime, @ServiceCenterName, @ComplainType, @CustomerType, @CustomerName, @Address,
+            (@JobNo, @ReceivedDateTime, @BrID, @ServiceCenterName, @ServiceLocationType, @ComplainType, @CustomerType, @CustomerName, @Address,
              @CustomerMobile, @CustomerMobileAlt, @Brand, @Segment, @Model, @Barcode, @DealerCode, @DealerName,
              @DealerAddress, @DealerContactNumber, @WarrantyStatus, @DisplayProduct, @ProductionDate,
              @FactoryWarehouseDeliveryDate, @SalesDate, @WarrantyCardSalesDate, @CustomerProblem, @ServiceEngineerAssignDate,
              @TechnicianID, @TechnicianName, @ProblematicPCBBarcode, @TechnicianFoundProblem, @TechnicianSolution,
              @ReplacementBatteryBarcode, @TechnicianRemarks, @ServiceCharge, @PartsCharge, @TakenAmount, @HAPSBillNumber,
-             @FaultyType, @JobStatus, @ServiceType, @JobCompletedDate, @DeliveryDateTime, @TransportType,
-             @CourierIdentificationRecv, @CourierIdentificationDelv, @ReceiverID, @ReceiverName, @LabourHr,
+             @FaultyType, @JobStatus, @StatusReason, @JobCompletedDate, @DeliveryDateTime, @TransportType,
+             @CourierIdentificationRecv, @CourierIdentificationDelv, @ReceiverID, @ReceiverName, @ProductSource,
              @CreatedDateTime, @UpdatedDateTime)";
 
             try
@@ -946,7 +747,7 @@ namespace WebSacollex.Pages.Service
                     var receivedDate = item.ReceivedDateTime == default ? DateTime.Now : item.ReceivedDateTime;
                     var createdDate = item.CreatedDateTime == default ? DateTime.Now : item.CreatedDateTime;
                     var updatedDate = item.UpdatedDateTime ?? DateTime.Now;
-                    var jobStatus = string.IsNullOrWhiteSpace(item.JobStatus) ? "In Progress" : item.JobStatus;
+                    var jobStatus = item.JobStatus?.Trim();
                     var receiverId = string.IsNullOrWhiteSpace(item.ReceiverID) ? username : item.ReceiverID;
 
                     // Update CC_Complaints status when JobNo / TicketNo is provided
@@ -971,7 +772,9 @@ namespace WebSacollex.Pages.Service
 
                     cmd.Parameters.Add("@JobNo", SqlDbType.VarChar, 30).Value = (object?)jobNoTrimmed ?? DBNull.Value;
                     cmd.Parameters.Add("@ReceivedDateTime", SqlDbType.DateTime).Value = receivedDate;
+                    cmd.Parameters.Add("@BrID", SqlDbType.Int).Value = (object?)item.BrID ?? DBNull.Value;
                     cmd.Parameters.Add("@ServiceCenterName", SqlDbType.NVarChar, 150).Value = (object?)item.ServiceCenterName ?? DBNull.Value;
+                    cmd.Parameters.Add("@ServiceLocationType", SqlDbType.NVarChar, 100).Value = (object?)item.ServiceLocationType ?? DBNull.Value;
                     cmd.Parameters.Add("@ComplainType", SqlDbType.NVarChar, 100).Value = (object?)item.ComplainType ?? DBNull.Value;
                     cmd.Parameters.Add("@CustomerType", SqlDbType.NVarChar, 50).Value = (object?)item.CustomerType ?? DBNull.Value;
                     cmd.Parameters.Add("@CustomerName", SqlDbType.NVarChar, 150).Value = (object?)item.CustomerName ?? DBNull.Value;
@@ -1020,7 +823,7 @@ namespace WebSacollex.Pages.Service
                     cmd.Parameters.Add("@HAPSBillNumber", SqlDbType.VarChar, 50).Value = (object?)item.HAPSBillNumber ?? DBNull.Value;
                     cmd.Parameters.Add("@FaultyType", SqlDbType.NVarChar, 100).Value = (object?)item.FaultyType ?? DBNull.Value;
                     cmd.Parameters.Add("@JobStatus", SqlDbType.VarChar, 50).Value = jobStatus;
-                    cmd.Parameters.Add("@ServiceType", SqlDbType.VarChar, 50).Value = (object?)item.ServiceType ?? DBNull.Value;
+                    cmd.Parameters.Add("@StatusReason", SqlDbType.VarChar, 50).Value = (object?)item.StatusReason ?? DBNull.Value;
                     cmd.Parameters.Add("@JobCompletedDate", SqlDbType.DateTime).Value = (object?)item.JobCompletedDate ?? DBNull.Value;
                     cmd.Parameters.Add("@DeliveryDateTime", SqlDbType.DateTime).Value = (object?)item.DeliveryDateTime ?? DBNull.Value;
                     cmd.Parameters.Add("@TransportType", SqlDbType.VarChar, 50).Value = (object?)item.TransportType ?? DBNull.Value;
@@ -1028,8 +831,7 @@ namespace WebSacollex.Pages.Service
                     cmd.Parameters.Add("@CourierIdentificationDelv", SqlDbType.NVarChar, 200).Value = (object?)item.CourierIdentificationDelv ?? DBNull.Value;
                     cmd.Parameters.Add("@ReceiverID", SqlDbType.VarChar, 30).Value = (object?)receiverId ?? DBNull.Value;
                     cmd.Parameters.Add("@ReceiverName", SqlDbType.NVarChar, 150).Value = (object?)item.ReceiverName ?? DBNull.Value;
-                    cmd.Parameters.Add("@LabourHr", SqlDbType.Float).Value = item.LabourHr;
-
+                    cmd.Parameters.Add("@ProductSource", SqlDbType.NVarChar, 100).Value = (object?)item.ProductSource ?? DBNull.Value;
                     if (exists)
                     {
                         cmd.Parameters.Add("@UpdatedDateTime", SqlDbType.DateTime).Value = updatedDate;
@@ -1062,41 +864,32 @@ namespace WebSacollex.Pages.Service
         }
 
 
+        public List<JobCardInputModel> jobcardInfoList { get; set; } = new();
 
-
-
-
-
-        public async Task<IActionResult> OnGetJobCardInfoAsync(string jobNo)
-        {
-            if (string.IsNullOrWhiteSpace(jobNo))
-                return BadRequest(new { message = "JobNo is required." });
-
-            var list = await LoadJobCardInfoAsync(jobNo);
-            var jobCard = list.FirstOrDefault();
-
-            if (jobCard == null)
-                return NotFound(new { message = "Job card info not found." });
-
-            return new JsonResult(jobCard);
-        }
 
         public async Task<List<JobCardInputModel>> LoadJobCardInfoAsync(string jobNo)
         {
             var jobCardInfoList = new List<JobCardInputModel>();
 
             const string query = @"
-                   SELECT     JobNo, ReceivedDateTime, ServiceCenterName, ComplainType, CustomerType, CustomerName, Address, CustomerMobile, CustomerMobileAlt, Brand, Segment, Model, Barcode, DealerCode, 
-              DealerName, DealerAddress, DealerContactNumber, WarrantyStatus, DisplayProduct, ProductionDate, FactoryWarehouseDeliveryDate, SalesDate, WarrantyCardSalesDate, CustomerProblem, 
-              ServiceEngineerAssignDate, TechnicianID, TechnicianName, ProblematicPCBBarcode, TechnicianFoundProblem, TechnicianSolution, ReplacementBatteryBarcode, TechnicianRemarks, 
-              ServiceCharge, PartsCharge, TakenAmount, HAPSBillNumber, FaultyType, JobStatus, ServiceType, JobCompletedDate, DeliveryDateTime, TransportType, CourierIdentificationRecv, 
-              CourierIdentificationDelv, ReceiverID, ReceiverName, LabourHr, CreatedDateTime, UpdatedDateTime
-              FROM         dbo.JobCard
-              WHERE     (JobNo = @JobNo)";
+        SELECT
+            JobNo, ReceivedDateTime,BrID, ServiceCenterName, ServiceLocationType,ComplainType, CustomerType,
+            CustomerName, Address, CustomerMobile, CustomerMobileAlt, Brand,
+            Segment, Model, Barcode, DealerCode, DealerName,
+            DealerAddress, DealerContactNumber, WarrantyStatus, DisplayProduct, ProductionDate,
+            FactoryWarehouseDeliveryDate, SalesDate, WarrantyCardSalesDate, CustomerProblem, ServiceEngineerAssignDate,
+            TechnicianID, TechnicianName, ProblematicPCBBarcode, TechnicianFoundProblem, TechnicianSolution,
+            ReplacementBatteryBarcode, TechnicianRemarks, ServiceCharge, PartsCharge, TakenAmount,
+            HAPSBillNumber, FaultyType, JobStatus, StatusReason, JobCompletedDate,
+            DeliveryDateTime, TransportType, CourierIdentificationRecv, CourierIdentificationDelv, ReceiverID,
+            ReceiverName, ProductSource, CreatedDateTime, UpdatedDateTime
+        FROM dbo.JobCard
+        WHERE JobNo = @JobNo;";
 
             await using var conn = (SqlConnection)CreateConnection();
             await using var cmd = new SqlCommand(query, conn);
-            cmd.Parameters.AddWithValue("@JobNo", jobNo);
+            cmd.Parameters.Add("@JobNo", SqlDbType.NVarChar, 50).Value = jobNo;
+
             await conn.OpenAsync();
             await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
 
@@ -1105,54 +898,64 @@ namespace WebSacollex.Pages.Service
                 jobCardInfoList.Add(new JobCardInputModel
                 {
                     JobNo = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
-                    ReceivedDateTime = reader.IsDBNull(1) ? (DateTime?)null : reader.GetDateTime(1),
-                    ServiceCenterName = reader.IsDBNull(2) ? string.Empty : reader.GetString(2),
-                    ComplainType = reader.IsDBNull(3) ? string.Empty : reader.GetString(3),
-                    CustomerType = reader.IsDBNull(4) ? string.Empty : reader.GetString(4),
-                    CustomerName = reader.IsDBNull(5) ? string.Empty : reader.GetString(5),
-                    Address = reader.IsDBNull(6) ? string.Empty : reader.GetString(6),
-                    CustomerMobile = reader.IsDBNull(7) ? string.Empty : reader.GetString(7),
-                    CustomerMobileAlt = reader.IsDBNull(8) ? string.Empty : reader.GetString(8),
-                    Brand = reader.IsDBNull(9) ? string.Empty : reader.GetString(9),
-                    Segment = reader.IsDBNull(10) ? string.Empty : reader.GetString(10),
-                    Model = reader.IsDBNull(11) ? string.Empty : reader.GetString(11),
-                    Barcode = reader.IsDBNull(12) ? string.Empty : reader.GetString(12),
-                    DealerCode = reader.IsDBNull(13) ? string.Empty : reader.GetString(13),
-                    DealerName = reader.IsDBNull(14) ? string.Empty : reader.GetString(14),
-                    DealerAddress = reader.IsDBNull(15) ? string.Empty : reader.GetString(15),
-                    DealerContactNumber = reader.IsDBNull(16) ? string.Empty : reader.GetString(16),
-                    WarrantyStatus = reader.IsDBNull(17) ? string.Empty : reader.GetString(17),
-                    DisplayProduct = reader.IsDBNull(18) ? string.Empty : reader.GetString(18),
-                    ProductionDate = reader.IsDBNull(19) ? (DateTime?)null : reader.GetDateTime(19),
-                    FactoryWarehouseDeliveryDate = reader.IsDBNull(20) ? (DateTime?)null : reader.GetDateTime(20),
-                    SalesDate = reader.IsDBNull(21) ? (DateTime?)null : reader.GetDateTime(21),
-                    WarrantyCardSalesDate = reader.IsDBNull(22) ? (DateTime?)null : reader.GetDateTime(22),
-                    CustomerProblem = reader.IsDBNull(23) ? string.Empty : reader.GetString(23),
-                    ServiceEngineerAssignDate = reader.IsDBNull(24) ? (DateTime?)null : reader.GetDateTime(24),
-                    TechnicianID = reader.IsDBNull(25) ? string.Empty : reader.GetString(25),
-                    TechnicianName = reader.IsDBNull(26) ? string.Empty : reader.GetString(26),
-                    ProblematicPCBBarcode = reader.IsDBNull(27) ? string.Empty : reader.GetString(27),
-                    TechnicianFoundProblem = reader.IsDBNull(28) ? string.Empty : reader.GetString(28),
-                    TechnicianSolution = reader.IsDBNull(29) ? string.Empty : reader.GetString(29),
-                    ReplacementBatteryBarcode = reader.IsDBNull(30) ? string.Empty : reader.GetString(30),
-                    TechnicianRemarks = reader.IsDBNull(31) ? string.Empty : reader.GetString(31),
-                    ServiceCharge = reader.IsDBNull(32) ? 0m : reader.GetDecimal(32),
-                    PartsCharge = reader.IsDBNull(33) ? 0m : reader.GetDecimal(33),
-                    TakenAmount = reader.IsDBNull(34) ? 0m : reader.GetDecimal(34),
-                    HAPSBillNumber = reader.IsDBNull(35) ? string.Empty : reader.GetString(35),
-                    FaultyType = reader.IsDBNull(36) ? string.Empty : reader.GetString(36),
-                    JobStatus = reader.IsDBNull(37) ? string.Empty : reader.GetString(37),
-                    ServiceType = reader.IsDBNull(38) ? string.Empty : reader.GetString(38),
-                    JobCompletedDate = reader.IsDBNull(39) ? (DateTime?)null : reader.GetDateTime(39),
-                    DeliveryDateTime = reader.IsDBNull(40) ? (DateTime?)null : reader.GetDateTime(40),
-                    TransportType = reader.IsDBNull(41) ? string.Empty : reader.GetString(41),
-                    CourierIdentificationRecv = reader.IsDBNull(42) ? string.Empty : reader.GetString(42),
-                    CourierIdentificationDelv = reader.IsDBNull(43) ? string.Empty : reader.GetString(43),
-                    ReceiverID = reader.IsDBNull(44) ? string.Empty : reader.GetString(44),
-                    ReceiverName = reader.IsDBNull(45) ? string.Empty : reader.GetString(45),
-                    LabourHr = reader.IsDBNull(46) ? 0d : Convert.ToDouble(reader.GetValue(46)),
-                    CreatedDateTime = reader.IsDBNull(47) ? DateTime.MinValue : reader.GetDateTime(47),
-                    UpdatedDateTime = reader.IsDBNull(48) ? (DateTime?)null : reader.GetDateTime(48)
+                    ReceivedDateTime = reader.IsDBNull(1) ? null : reader.GetDateTime(1),
+                    BrID = reader.IsDBNull(2) ? null : reader.GetInt32(2),
+                    ServiceCenterName = reader.IsDBNull(3) ? string.Empty : reader.GetString(3),
+                    ServiceLocationType = reader.IsDBNull(4) ? string.Empty : reader.GetString(4),
+                    ComplainType = reader.IsDBNull(5) ? null : reader.GetString(5),
+                    CustomerType = reader.IsDBNull(6) ? null : reader.GetString(6),
+
+                    CustomerName = reader.IsDBNull(7) ? string.Empty : reader.GetString(7),
+                    Address = reader.IsDBNull(8) ? null : reader.GetString(8),
+                    CustomerMobile = reader.IsDBNull(9) ? null : reader.GetString(9),
+                    CustomerMobileAlt = reader.IsDBNull(10) ? null : reader.GetString(10),
+                    Brand = reader.IsDBNull(11) ? null : reader.GetString(11),
+
+                    Segment = reader.IsDBNull(12) ? null : reader.GetString(12),
+                    Model = reader.IsDBNull(13) ? string.Empty : reader.GetString(13),
+                    Barcode = reader.IsDBNull(14) ? null : reader.GetString(14),
+                    DealerCode = reader.IsDBNull(15) ? null : reader.GetString(15),
+                    DealerName = reader.IsDBNull(16) ? null : reader.GetString(16),
+
+                    DealerAddress = reader.IsDBNull(17) ? null : reader.GetString(17),
+                    DealerContactNumber = reader.IsDBNull(18) ? null : reader.GetString(18),
+                    WarrantyStatus = reader.IsDBNull(19) ? null : reader.GetString(19),
+                    DisplayProduct = reader.IsDBNull(20) ? null : reader.GetString(20),
+                    ProductionDate = reader.IsDBNull(21) ? null : reader.GetDateTime(21),
+
+                    FactoryWarehouseDeliveryDate = reader.IsDBNull(22) ? null : reader.GetDateTime(22),
+                    SalesDate = reader.IsDBNull(23) ? null : reader.GetDateTime(23),
+                    WarrantyCardSalesDate = reader.IsDBNull(24) ? null : reader.GetDateTime(24),
+                    CustomerProblem = reader.IsDBNull(25) ? null : reader.GetString(25),
+                    ServiceEngineerAssignDate = reader.IsDBNull(26) ? null : reader.GetDateTime(26),
+
+                    TechnicianID = reader.IsDBNull(27) ? null : reader.GetString(27),
+                    TechnicianName = reader.IsDBNull(28) ? null : reader.GetString(28),
+                    ProblematicPCBBarcode = reader.IsDBNull(29) ? null : reader.GetString(29),
+                    TechnicianFoundProblem = reader.IsDBNull(30) ? null : reader.GetString(30),
+                    TechnicianSolution = reader.IsDBNull(31) ? null : reader.GetString(31),
+
+                    ReplacementBatteryBarcode = reader.IsDBNull(32) ? null : reader.GetString(32),
+                    TechnicianRemarks = reader.IsDBNull(33) ? null : reader.GetString(33),
+                    ServiceCharge = reader.IsDBNull(34) ? 0m : reader.GetDecimal(34),
+                    PartsCharge = reader.IsDBNull(35) ? 0m : reader.GetDecimal(35),
+                    TakenAmount = reader.IsDBNull(36) ? 0m : reader.GetDecimal(36),
+
+                    HAPSBillNumber = reader.IsDBNull(37) ? null : reader.GetString(37),
+                    FaultyType = reader.IsDBNull(38) ? null : reader.GetString(38),
+                    JobStatus = reader.IsDBNull(39) ? null : reader.GetString(39),
+                    StatusReason = reader.IsDBNull(40) ? null : reader.GetString(40),
+                    JobCompletedDate = reader.IsDBNull(41) ? null : reader.GetDateTime(41),
+
+                    DeliveryDateTime = reader.IsDBNull(42) ? null : reader.GetDateTime(42),
+                    TransportType = reader.IsDBNull(43) ? null : reader.GetString(43),
+                    CourierIdentificationRecv = reader.IsDBNull(44) ? null : reader.GetString(44),
+                    CourierIdentificationDelv = reader.IsDBNull(45) ? null : reader.GetString(45),
+                    ReceiverID = reader.IsDBNull(46) ? null : reader.GetString(46),
+                    ReceiverName = reader.IsDBNull(47) ? null : reader.GetString(47),
+                    ProductSource = reader.IsDBNull(48) ? null : reader.GetString(48),
+                    CreatedDateTime = reader.IsDBNull(49) ? DateTime.Now : reader.GetDateTime(49),
+                    UpdatedDateTime = reader.IsDBNull(50) ? null : reader.GetDateTime(50)
                 });
             }
 
@@ -1161,198 +964,43 @@ namespace WebSacollex.Pages.Service
 
 
 
+        public List<SpareParts> sparePartsList { get; set; } = new();
 
-        public class SparePartItemDto
+        public class SpareParts
         {
-            public string JobNo { get; set; } = string.Empty;
-            public string PartsCode { get; set; } = string.Empty;
-            public string UsedSpareParts { get; set; } = string.Empty;
-            public decimal Quantity { get; set; } = 1;
-            public string? Remarks { get; set; }
-            public decimal UnitPrice { get; set; } = 0;
+            public string ItemCode { get; set; } = string.Empty;
+            public string ItemName { get; set; } = string.Empty;
+
         }
 
 
-        public async Task<IActionResult> OnPostSaveSparePartsAsync()
+        public async Task<List<SpareParts>> LoadSparePartsAsync()
         {
-            List<SparePartItemDto>? items;
+            var spareParts = new List<SpareParts>();
 
-            using (var reader = new StreamReader(Request.Body))
-            {
-                var json = await reader.ReadToEndAsync();
-                if (string.IsNullOrWhiteSpace(json))
-                {
-                    return BadRequest(new { message = "No spare parts payload received." });
-                }
-
-                items = JsonSerializer.Deserialize<List<SparePartItemDto>>(json, new JsonSerializerOptions
-                {
-                    PropertyNameCaseInsensitive = true
-                });
-            }
-
-            if (items == null || items.Count == 0)
-            {
-                return new JsonResult(new
-                {
-                    success = true,
-                    count = 0,
-                    message = "No spare parts to save."
-                });
-            }
-
-            // Basic validation
-            foreach (var item in items)
-            {
-                if (string.IsNullOrWhiteSpace(item.JobNo) ||
-                    string.IsNullOrWhiteSpace(item.PartsCode) ||
-                    string.IsNullOrWhiteSpace(item.UsedSpareParts) ||
-                    item.Quantity <= 0)
-                {
-                    return BadRequest(new { message = "Invalid spare part row data (JobNo, PartsCode, UsedSpareParts, and Quantity > 0 are required)." });
-                }
-            }
-
-            const string deleteExistingSql = @"
-                DELETE FROM [dbo].[JobCardSparePart]
-                WHERE [JobNo] = @JobNo;";
-
-            const string insertSql = @"
-                INSERT INTO [dbo].[JobCardSparePart]
-                (
-                    [JobNo],
-                    [PartsCode],
-                    [UsedSpareParts],
-                    [Quantity],
-                    [Remarks],
-                    [UnitPrice]
-                )
-                VALUES
-                (
-                    @JobNo,
-                    @PartsCode,
-                    @UsedSpareParts,
-                    @Quantity,
-                    @Remarks,
-                    @UnitPrice
-                );";
-
-            await using var connection = (SqlConnection)CreateConnection();
-            await connection.OpenAsync();
-
-            await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync();
-
-            try
-            {
-                // Replace existing draft spare parts for this JobNo to avoid duplicates on re-save
-                var distinctJobNos = items
-                    .Select(x => x.JobNo.Trim())
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .ToList();
-
-                foreach (var jNo in distinctJobNos)
-                {
-                    await using var deleteCmd = new SqlCommand(deleteExistingSql, connection, transaction);
-                    deleteCmd.Parameters.Add("@JobNo", SqlDbType.VarChar, 30).Value = jNo;
-                    await deleteCmd.ExecuteNonQueryAsync();
-                }
-
-                foreach (var item in items)
-                {
-                    await using var insertCmd = new SqlCommand(insertSql, connection, transaction);
-
-                    insertCmd.Parameters.Add("@JobNo", SqlDbType.VarChar, 30).Value = item.JobNo.Trim();
-                    insertCmd.Parameters.Add("@PartsCode", SqlDbType.VarChar, 50).Value = item.PartsCode.Trim();
-                    insertCmd.Parameters.Add("@UsedSpareParts", SqlDbType.NVarChar, 200).Value = item.UsedSpareParts.Trim();
-
-                    var qtyParam = insertCmd.Parameters.Add("@Quantity", SqlDbType.Decimal);
-                    qtyParam.Precision = 18;
-                    qtyParam.Scale = 3;
-                    qtyParam.Value = item.Quantity;
-
-                    insertCmd.Parameters.Add("@Remarks", SqlDbType.NVarChar, 50).Value =
-                        string.IsNullOrWhiteSpace(item.Remarks) ? DBNull.Value : item.Remarks.Trim();
-
-                    var priceParam = insertCmd.Parameters.Add("@UnitPrice", SqlDbType.Decimal);
-                    priceParam.Precision = 18;
-                    priceParam.Scale = 2;
-                    priceParam.Value = item.UnitPrice;
-
-                    await insertCmd.ExecuteNonQueryAsync();
-                }
-
-                await transaction.CommitAsync();
-
-                return new JsonResult(new
-                {
-                    success = true,
-                    count = items.Count,
-                    message = "Spare parts saved successfully."
-                });
-            }
-            catch (Exception ex)
-            {
-                await transaction.RollbackAsync();
-                return StatusCode(500, new { message = "Database error saving spare parts: " + ex.Message });
-            }
-        }
-
-
-
-        public async Task<IActionResult> OnGetJobCardSparePartsAsync(string jobNo)
-        {
-            if (string.IsNullOrWhiteSpace(jobNo))
-            {
-                return BadRequest(new { message = "JobNo is required." });
-            }
-
-            var items = new List<SparePartItemDto>();
-
-            const string sql = @"
-        SELECT
-            JobNo,
-            PartsCode,
-            UsedSpareParts,
-            Quantity,
-            Remarks,
-            UnitPrice
-        FROM JobCardSparePart
-        WHERE JobNo = @JobNo
-        ORDER BY JobCardSparePartID ASC;";
-
-            // Replace _connectionString with your actual connection string or _db.Database.GetDbConnection()
+            const string query = @"
+                                   SELECT     TOP (100) PERCENT ItemCode, ItemName
+                                FROM         dbo.TBLSTC7000207990
+                                WHERE     (ProductName = N'Service Center')
+                                ORDER BY ItemCode";
 
             await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+
             await conn.OpenAsync();
-
-            await using var cmd = new SqlCommand(sql, conn);
-            cmd.Parameters.Add("@JobNo", SqlDbType.VarChar, 30).Value = jobNo.Trim();
-
-            await using var reader = await cmd.ExecuteReaderAsync();
-
-            int ordJobNo = reader.GetOrdinal("JobNo");
-            int ordPartsCode = reader.GetOrdinal("PartsCode");
-            int ordUsedSpareParts = reader.GetOrdinal("UsedSpareParts");
-            int ordQuantity = reader.GetOrdinal("Quantity");
-            int ordRemarks = reader.GetOrdinal("Remarks");
-            int ordUnitPrice = reader.GetOrdinal("UnitPrice");
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
 
             while (await reader.ReadAsync())
             {
-                items.Add(new SparePartItemDto
+                spareParts.Add(new SpareParts
                 {
-                    JobNo = reader.IsDBNull(ordJobNo) ? string.Empty : reader.GetString(ordJobNo),
-                    PartsCode = reader.IsDBNull(ordPartsCode) ? string.Empty : reader.GetString(ordPartsCode),
-                    UsedSpareParts = reader.IsDBNull(ordUsedSpareParts) ? string.Empty : reader.GetString(ordUsedSpareParts),
-                    Quantity = reader.IsDBNull(ordQuantity) ? 1m : reader.GetDecimal(ordQuantity),
-                    Remarks = reader.IsDBNull(ordRemarks) ? null : reader.GetString(ordRemarks),
-                    UnitPrice = reader.IsDBNull(ordUnitPrice) ? 0m : reader.GetDecimal(ordUnitPrice)
+                    ItemCode = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
+                    ItemName = reader.IsDBNull(1) ? string.Empty : reader.GetString(1)
                 });
             }
 
-            return new JsonResult(items);
+            return spareParts;
         }
-
 
 
 

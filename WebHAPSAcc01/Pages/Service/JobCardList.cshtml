@@ -1,0 +1,542 @@
+﻿
+
+@page
+@model WebSacollex.Pages.Service.JobCardListModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Pending Jobs List";
+}
+
+@Html.AntiForgeryToken()
+
+<style>
+    body {
+        background-color: #f4f6f9;
+    }
+
+    .pending-list-header {
+        background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+        color: #ffffff;
+        border-radius: 0.65rem;
+    }
+
+    .pending-list-card {
+        border: 0;
+        border-radius: 0.65rem;
+        box-shadow: 0 0.125rem 0.5rem rgba(15, 23, 42, 0.06);
+    }
+
+    .pending-table thead th {
+        background-color: #f8fafc;
+        color: #334155;
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        border-bottom-width: 2px;
+        white-space: nowrap;
+    }
+
+    .pending-table tbody tr {
+        cursor: pointer;
+        transition: background-color 0.12s ease-in-out;
+    }
+
+    .pending-table tbody tr.is-selected {
+        background-color: #eff6ff !important;
+    }
+
+    .serial-cell-wrapper {
+        min-width: 225px;
+    }
+
+    .status-pill {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.25rem 0.6rem;
+        border-radius: 999px;
+        background-color: #e2e8f0;
+        color: #334155;
+        display: inline-block;
+    }
+
+    .sticky-action-bar {
+        position: sticky;
+        bottom: 0;
+        z-index: 10;
+        background-color: #ffffff;
+        border-top: 1px solid #e2e8f0;
+        border-radius: 0 0 0.65rem 0.65rem;
+    }
+</style>
+
+<div class="container-fluid py-4 px-lg-3">
+    <!-- Top Banner -->
+    <div class="pending-list-header p-4 mb-3 shadow-sm">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <h4 class="mb-0 fw-bold">Pending Jobs Queue</h4>
+                    <span class="badge bg-info text-dark" id="pendingTotalBadge">
+                        @(Model.PendingJobList?.Count ?? 0) Jobs
+                    </span>
+                </div>
+                <p class="mb-0 text-white-50 small">
+                    Search pending service tickets, update serial numbers inline, and load a job into the call center console.
+                </p>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <a href="/Service/JobCard" class="btn btn-outline-light btn-sm px-3">
+                    Back to Console
+                </a>
+                <button type="button" class="btn btn-info fw-semibold btn-sm px-3 text-dark" id="btnConfirmSelectJobTop">
+                    Use Selected
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Pending Jobs Card -->
+    <div class="card pending-list-card bg-white">
+        <div class="card-body p-3 p-md-4">
+            <!-- Search & Quick Status Filter -->
+            <div class="row g-2 align-items-center mb-3">
+                <div class="col-lg-7">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-light fw-semibold">Search</span>
+                        <input type="text"
+                               id="txtPendingJobSearch"
+                               class="form-control"
+                               placeholder="Search by Job No, Phone, Customer, Product, Serial Number, or Status..."
+                               autocomplete="off" />
+                        <button type="button" class="btn btn-outline-secondary" id="btnClearPendingSearch">
+                            Clear
+                        </button>
+                    </div>
+                </div>
+
+                <div class="col-lg-5 d-flex flex-wrap justify-content-lg-end align-items-center gap-1" id="statusFilterGroup">
+                    <button type="button" class="btn btn-primary btn-sm active status-filter-btn" data-status="">
+                        All
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm status-filter-btn" data-status="Pending">
+                        Pending
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm status-filter-btn" data-status="Open">
+                        Open
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm status-filter-btn" data-status="In Progress">
+                        In Progress
+                    </button>
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered table-hover align-middle pending-table mb-0" id="tblPendingJobs">
+                    <thead>
+                        <tr>
+                            <th class="text-center" style="width: 60px;">Select</th>
+                            <th>Job No</th>
+                            <th>Phone</th>
+                            <th>Customer Name</th>
+                            <th>Product Name</th>
+                            <th>Serial Number</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tblModalPendingJobBody">
+                        @if (Model.PendingJobList is { Count: > 0 })
+                        {
+                            @foreach (var job in Model.PendingJobList)
+                            {
+                                <tr class="pending-job-row"
+                                    data-job-no="@job.JobNo"
+                                    data-primary-phone="@job.PrimaryPhone"
+                                    data-customer-name="@job.CustomerName"
+                                    data-product-name="@job.ProductName"
+                                    data-serial-number="@job.SerialNumber"
+                                    data-status="@job.Status">
+                                    <td class="text-center">
+                                        <input type="radio"
+                                               name="rdoSelectedJob"
+                                               class="form-check-input job-row-radio"
+                                               value="@job.JobNo"
+                                               aria-label="Select job @job.JobNo" />
+                                    </td>
+                                    <td class="text-nowrap fw-semibold text-primary">@job.JobNo</td>
+                                    <td class="text-nowrap">@job.PrimaryPhone</td>
+                                    <td class="fw-medium">@job.CustomerName</td>
+                                    <td>@job.ProductName</td>
+                                    <td class="text-nowrap">
+                                        <div class="d-flex align-items-center gap-1 serial-cell-wrapper">
+                                            <!-- View Mode -->
+                                            <span class="serial-display text-break">@job.SerialNumber</span>
+                                            @* <button type="button"
+                                                    class="btn btn-outline-secondary btn-sm py-0 px-2 ms-auto btn-edit-serial"
+                                                    title="Edit Serial Number">
+                                                Edit
+                                            </button> *@
+
+                                            <!-- Edit Mode -->
+                                            <input type="text"
+                                                   class="form-control form-control-sm serial-edit-input d-none"
+                                                   value="@job.SerialNumber"
+                                                   aria-label="Edit Serial Number" />
+                                            <button type="button"
+                                                    class="btn btn-success btn-sm py-0 px-2 btn-update-serial d-none"
+                                                    title="Update Serial Number">
+                                                Update
+                                            </button>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary btn-sm py-0 px-2 btn-cancel-serial d-none"
+                                                    title="Cancel">
+                                                Cancel
+                                            </button>
+                                        </div>
+                                    </td>
+                                    <td class="text-nowrap">
+                                        <span class="status-pill">@job.Status</span>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">
+                                    No open pending jobs found.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="pendingJobNoMatchRow" class="text-center text-muted py-4 d-none">
+                No matching pending jobs found.
+            </div>
+        </div>
+
+        <!-- Bottom Action Bar -->
+        <div class="sticky-action-bar px-3 px-md-4 py-3 d-flex flex-wrap align-items-center gap-2">
+            <span class="me-auto small text-muted" id="serialUpdateFeedback">
+                Select a row and click "Use Selected" to load it into the call center console.
+            </span>
+            <a asp-page="/CallCenter/AgentConsole" class="btn btn-outline-secondary btn-sm px-3">
+                Cancel
+            </a>
+            <button type="button" class="btn btn-primary btn-sm px-4 fw-semibold" id="btnConfirmSelectJob">
+                Use Selected
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            "use strict";
+
+            document.addEventListener("DOMContentLoaded", function () {
+                const searchInput = document.getElementById("txtPendingJobSearch");
+                const clearSearchBtn = document.getElementById("btnClearPendingSearch");
+                const statusFilterGroup = document.getElementById("statusFilterGroup");
+                const tableBody = document.getElementById("tblModalPendingJobBody");
+                const noMatchRow = document.getElementById("pendingJobNoMatchRow");
+                const feedbackEl = document.getElementById("serialUpdateFeedback");
+                const totalBadge = document.getElementById("pendingTotalBadge");
+                const confirmSelectBtn = document.getElementById("btnConfirmSelectJob");
+                const confirmSelectTopBtn = document.getElementById("btnConfirmSelectJobTop");
+
+                // Adjust this target page URL if AgentConsole is at a different route
+                const consolePageUrl = "/Service/JobCard";
+
+                let activeStatusFilter = "";
+
+                if (!tableBody) return;
+
+                function getJobRows() {
+                    return Array.from(tableBody.querySelectorAll("tr.pending-job-row[data-job-no]"));
+                }
+
+                function setFeedback(message, isError = false) {
+                    if (!feedbackEl) return;
+                    feedbackEl.textContent = message || "";
+                    feedbackEl.classList.toggle("text-danger", isError);
+                    feedbackEl.classList.toggle("fw-semibold", isError);
+                    feedbackEl.classList.toggle("text-muted", !isError);
+                }
+
+                function highlightSelectedRow() {
+                    getJobRows().forEach(row => {
+                        const radio = row.querySelector('input[type="radio"][name="rdoSelectedJob"]');
+                        row.classList.toggle("is-selected", Boolean(radio && radio.checked));
+                    });
+                }
+
+                function filterPendingJobs() {
+                    const query = (searchInput?.value || "").trim().toLowerCase();
+                    const rows = getJobRows();
+                    let visibleCount = 0;
+
+                    rows.forEach(row => {
+                        const rowStatus = (row.dataset.status || "").trim().toLowerCase();
+                        const statusMatches = !activeStatusFilter || rowStatus === activeStatusFilter.toLowerCase();
+
+                        const searchableText = [
+                            row.dataset.jobNo,
+                            row.dataset.primaryPhone,
+                            row.dataset.customerName,
+                            row.dataset.productName,
+                            row.dataset.serialNumber,
+                            row.dataset.status,
+                            row.textContent
+                        ]
+                            .join(" ")
+                            .toLowerCase();
+
+                        const textMatches = !query || searchableText.includes(query);
+                        const isVisible = statusMatches && textMatches;
+
+                        row.classList.toggle("d-none", !isVisible);
+                        if (isVisible) visibleCount++;
+                    });
+
+                    if (totalBadge) {
+                        totalBadge.textContent = `${visibleCount} ${visibleCount === 1 ? "Job" : "Jobs"}`;
+                    }
+
+                    if (noMatchRow) {
+                        noMatchRow.classList.toggle("d-none", !(rows.length > 0 && visibleCount === 0));
+                    }
+                }
+
+                function toggleSerialEditMode(row, isEditing) {
+                    const wrapper = row.querySelector(".serial-cell-wrapper");
+                    if (!wrapper) return;
+
+                    const displaySpan = wrapper.querySelector(".serial-display");
+                    const editBtn = wrapper.querySelector(".btn-edit-serial");
+                    const editInput = wrapper.querySelector(".serial-edit-input");
+                    const updateBtn = wrapper.querySelector(".btn-update-serial");
+                    const cancelBtn = wrapper.querySelector(".btn-cancel-serial");
+
+                    displaySpan?.classList.toggle("d-none", isEditing);
+                    editBtn?.classList.toggle("d-none", isEditing);
+                    updateBtn?.classList.toggle("d-none", !isEditing);
+                    cancelBtn?.classList.toggle("d-none", !isEditing);
+
+                    if (editInput) {
+                        editInput.classList.toggle("d-none", !isEditing);
+                        if (isEditing) {
+                            editInput.value = row.dataset.serialNumber || (displaySpan ? displaySpan.textContent.trim() : "");
+                            editInput.focus();
+                            editInput.select();
+                        }
+                    }
+                }
+
+                async function saveSerialNumber(row, newSerial) {
+                    const jobNo = row.dataset.jobNo;
+                    const wrapper = row.querySelector(".serial-cell-wrapper");
+                    const updateBtn = wrapper?.querySelector(".btn-update-serial");
+                    const cancelBtn = wrapper?.querySelector(".btn-cancel-serial");
+
+                    if (!jobNo) {
+                        setFeedback("Job No is missing for this row.", true);
+                        return;
+                    }
+
+                    if (updateBtn) updateBtn.disabled = true;
+                    if (cancelBtn) cancelBtn.disabled = true;
+
+                    const antiForgeryToken = document.querySelector('input[name="__RequestVerificationToken"]')?.value || "";
+                    const headers = { "Content-Type": "application/json" };
+                    if (antiForgeryToken) headers["RequestVerificationToken"] = antiForgeryToken;
+
+                    try {
+                        const response = await fetch("?handler=UpdateBarcode", {
+                            method: "POST",
+                            headers,
+                            body: JSON.stringify([{ jobNo, barcode: newSerial }])
+                        });
+
+                        const data = await response.json().catch(() => null);
+                        if (!response.ok || (data && data.success === false)) {
+                            throw new Error((data && data.message) || `Failed to update barcode (HTTP ${response.status}).`);
+                        }
+
+                        row.dataset.serialNumber = newSerial;
+
+                        const displaySpan = wrapper?.querySelector(".serial-display");
+                        if (displaySpan) displaySpan.textContent = newSerial;
+
+                        const editInput = wrapper?.querySelector(".serial-edit-input");
+                        if (editInput) editInput.value = newSerial;
+
+                        toggleSerialEditMode(row, false);
+                        filterPendingJobs();
+                        setFeedback((data && data.message) || `Serial updated for Job ${jobNo}.`, false);
+                    } catch (err) {
+                        setFeedback(err.message || "Could not update serial number.", true);
+                    } finally {
+                        if (updateBtn) updateBtn.disabled = false;
+                        if (cancelBtn) cancelBtn.disabled = false;
+                    }
+                }
+
+                function useSelectedJob() {
+                    const selectedRadio = tableBody.querySelector('input[type="radio"][name="rdoSelectedJob"]:checked');
+                    if (!selectedRadio) {
+                        setFeedback("Please select a job from the list first.", true);
+                        return;
+                    }
+
+                    const selectedRow = selectedRadio.closest("tr.pending-job-row");
+                    const jobNo = (selectedRow?.dataset.jobNo || selectedRadio.value || "").trim();
+                    const serialNo = (selectedRow?.dataset.serialNumber || "").trim();
+
+                    if (!jobNo) {
+                        setFeedback("Selected Job No is invalid.", true);
+                        return;
+                    }
+
+                    try {
+                        sessionStorage.setItem("selectedPendingJob", JSON.stringify({
+                            jobNo: jobNo,
+                            serialNumber: serialNo
+                        }));
+                    } catch (_) {
+                        // Ignore storage errors if blocked
+                    }
+
+                    const params = new URLSearchParams({ jobNo: jobNo });
+                    if (serialNo) {
+                        params.set("serial", serialNo);
+                    }
+
+                    window.location.href = `${consolePageUrl}?${params.toString()}`;
+                }
+
+                // Search & Clear events
+                searchInput?.addEventListener("input", filterPendingJobs);
+                clearSearchBtn?.addEventListener("click", function () {
+                    if (searchInput) {
+                        searchInput.value = "";
+                        searchInput.focus();
+                    }
+                    filterPendingJobs();
+                });
+
+                // Status filter buttons
+                statusFilterGroup?.addEventListener("click", function (e) {
+                    const btn = e.target.closest(".status-filter-btn");
+                    if (!btn) return;
+
+                    activeStatusFilter = btn.dataset.status || "";
+                    statusFilterGroup.querySelectorAll(".status-filter-btn").forEach(b => {
+                        const isActive = b === btn;
+                        b.classList.toggle("active", isActive);
+                        b.classList.toggle("btn-primary", isActive);
+                        b.classList.toggle("btn-outline-secondary", !isActive);
+                    });
+
+                    filterPendingJobs();
+                });
+
+                // Table click delegation (Edit / Update / Cancel / Row Select)
+                tableBody.addEventListener("click", function (e) {
+                    const editBtn = e.target.closest(".btn-edit-serial");
+                    const updateBtn = e.target.closest(".btn-update-serial");
+                    const cancelBtn = e.target.closest(".btn-cancel-serial");
+                    const row = e.target.closest("tr.pending-job-row[data-job-no]");
+
+                    if (!row) return;
+
+                    if (editBtn || updateBtn || cancelBtn || e.target.closest(".serial-edit-input")) {
+                        e.stopPropagation();
+                    }
+
+                    if (editBtn) {
+                        setFeedback("");
+                        toggleSerialEditMode(row, true);
+                        return;
+                    }
+
+                    if (cancelBtn) {
+                        setFeedback("");
+                        toggleSerialEditMode(row, false);
+                        return;
+                    }
+
+                    if (updateBtn) {
+                        const editInput = row.querySelector(".serial-edit-input");
+                        const newSerial = editInput ? editInput.value.trim() : "";
+                        if (!newSerial) {
+                            setFeedback("Serial number cannot be empty.", true);
+                            editInput?.focus();
+                            return;
+                        }
+                        saveSerialNumber(row, newSerial);
+                        return;
+                    }
+
+                    const radio = row.querySelector('input[type="radio"][name="rdoSelectedJob"]');
+                    if (radio && !radio.disabled) {
+                        radio.checked = true;
+                        highlightSelectedRow();
+                        setFeedback(`Selected Job: ${row.dataset.jobNo}`, false);
+                    }
+                });
+
+                tableBody.addEventListener("change", function (e) {
+                    if (e.target && e.target.matches('input[type="radio"][name="rdoSelectedJob"]')) {
+                        highlightSelectedRow();
+                    }
+                });
+
+                // Keyboard shortcuts in serial edit box
+                tableBody.addEventListener("keydown", function (e) {
+                    const editInput = e.target.closest(".serial-edit-input");
+                    if (!editInput) return;
+
+                    const row = editInput.closest("tr.pending-job-row[data-job-no]");
+                    if (!row) return;
+
+                    if (e.key === "Enter") {
+                        e.preventDefault();
+                        const newSerial = editInput.value.trim();
+                        if (!newSerial) {
+                            setFeedback("Serial number cannot be empty.", true);
+                            return;
+                        }
+                        saveSerialNumber(row, newSerial);
+                    } else if (e.key === "Escape") {
+                        e.preventDefault();
+                        setFeedback("");
+                        toggleSerialEditMode(row, false);
+                    }
+                });
+
+                // Double-click a row to immediately use that job
+                tableBody.addEventListener("dblclick", function (e) {
+                    if (e.target.closest(".serial-cell-wrapper")) return;
+                    const row = e.target.closest("tr.pending-job-row[data-job-no]");
+                    if (!row) return;
+
+                    const radio = row.querySelector('input[type="radio"][name="rdoSelectedJob"]');
+                    if (radio && !radio.disabled) {
+                        radio.checked = true;
+                        highlightSelectedRow();
+                        useSelectedJob();
+                    }
+                });
+
+                confirmSelectBtn?.addEventListener("click", useSelectedJob);
+                confirmSelectTopBtn?.addEventListener("click", useSelectedJob);
+            });
+        })();
+    </script>
+}

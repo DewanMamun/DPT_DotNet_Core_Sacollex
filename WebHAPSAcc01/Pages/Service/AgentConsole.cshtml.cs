@@ -601,6 +601,7 @@ namespace WebSacollex.Pages.CallCenter
             // Job & Service Center Info
             public string JobNo { get; set; } = string.Empty;
             public DateTime? ReceivedDateTime { get; set; } = DateTime.Now;
+            public int? BrID { get; set; } = 0;
             public string ServiceCenterName { get; set; } = string.Empty;
             public string ServiceLocationType { get; set; } = string.Empty;
             public string? ComplainType { get; set; }
@@ -646,7 +647,7 @@ namespace WebSacollex.Pages.CallCenter
             public string? HAPSBillNumber { get; set; }
             public string? FaultyType { get; set; }
             public string? JobStatus { get; set; } 
-            public string? ServiceType { get; set; }
+            public string? StatusReason { get; set; }
             public DateTime? JobCompletedDate { get; set; }
             public DateTime? DeliveryDateTime { get; set; }
             public string? TransportType { get; set; }
@@ -654,8 +655,7 @@ namespace WebSacollex.Pages.CallCenter
             public string? CourierIdentificationDelv { get; set; }
             public string? ReceiverID { get; set; }
             public string? ReceiverName { get; set; }
-            public double TotalService { get; set; } = 0;
-            public double TotalSpares { get; set; } = 0;
+            public string? ProductSource { get; set; }
             public DateTime CreatedDateTime { get; set; } = DateTime.Now;
             public DateTime? UpdatedDateTime { get; set; }
 
@@ -695,7 +695,7 @@ namespace WebSacollex.Pages.CallCenter
             // 3. Update existing JobCard row when JobNo exists (preserves CreatedDateTime)
             const string updateJobCardSql = @"
         UPDATE dbo.JobCard
-        SET [ReceivedDateTime] = @ReceivedDateTime, [ServiceCenterName] = @ServiceCenterName,[ServiceLocationType] = @ServiceLocationType, [ComplainType] = @ComplainType,
+        SET [ReceivedDateTime] = @ReceivedDateTime,[BrID] = @BrID, [ServiceCenterName] = @ServiceCenterName,[ServiceLocationType] = @ServiceLocationType, [ComplainType] = @ComplainType,
             [CustomerType] = @CustomerType, [CustomerName] = @CustomerName, [Address] = @Address,
             [CustomerMobile] = @CustomerMobile, [CustomerMobileAlt] = @CustomerMobileAlt, [Brand] = @Brand,
             [Segment] = @Segment, [Model] = @Model, [Barcode] = @Barcode, [DealerCode] = @DealerCode,
@@ -709,34 +709,34 @@ namespace WebSacollex.Pages.CallCenter
             [ReplacementBatteryBarcode] = @ReplacementBatteryBarcode, [TechnicianRemarks] = @TechnicianRemarks,
             [ServiceCharge] = @ServiceCharge, [PartsCharge] = @PartsCharge, [TakenAmount] = @TakenAmount,
             [HAPSBillNumber] = @HAPSBillNumber, [FaultyType] = @FaultyType, [JobStatus] = @JobStatus,
-            [ServiceType] = @ServiceType, [JobCompletedDate] = @JobCompletedDate, [DeliveryDateTime] = @DeliveryDateTime,
+            [StatusReason] = @StatusReason,[JobCompletedDate] = @JobCompletedDate, [DeliveryDateTime] = @DeliveryDateTime,
             [TransportType] = @TransportType, [CourierIdentificationRecv] = @CourierIdentificationRecv,
             [CourierIdentificationDelv] = @CourierIdentificationDelv, [ReceiverID] = @ReceiverID,
-            [ReceiverName] = @ReceiverName, [TotalService] = @TotalService,[TotalSpares] = @TotalSpares, [UpdatedDateTime] = @UpdatedDateTime
+            [ReceiverName] = @ReceiverName,[ProductSource] = @ProductSource, [UpdatedDateTime] = @UpdatedDateTime
         WHERE [JobNo] = @JobNo;";
 
             // 4. Insert new JobCard row when JobNo does not exist
             const string insertSql = @"
         INSERT INTO dbo.JobCard
-            ([JobNo], [ReceivedDateTime], [ServiceCenterName],[ServiceLocationType], [ComplainType], [CustomerType], [CustomerName],
+            ([JobNo], [ReceivedDateTime], [BrID], [ServiceCenterName], [ServiceLocationType], [ComplainType], [CustomerType], [CustomerName],
              [Address], [CustomerMobile], [CustomerMobileAlt], [Brand], [Segment], [Model], [Barcode], [DealerCode],
              [DealerName], [DealerAddress], [DealerContactNumber], [WarrantyStatus], [DisplayProduct],
              [ProductionDate], [FactoryWarehouseDeliveryDate], [SalesDate], [WarrantyCardSalesDate], [CustomerProblem],
              [ServiceEngineerAssignDate], [TechnicianID], [TechnicianName], [ProblematicPCBBarcode], [TechnicianFoundProblem],
              [TechnicianSolution], [ReplacementBatteryBarcode], [TechnicianRemarks], [ServiceCharge], [PartsCharge],
-             [TakenAmount], [HAPSBillNumber], [FaultyType], [JobStatus], [ServiceType], [JobCompletedDate],
+             [TakenAmount], [HAPSBillNumber], [FaultyType], [JobStatus], [StatusReason], [JobCompletedDate],
              [DeliveryDateTime], [TransportType], [CourierIdentificationRecv], [CourierIdentificationDelv], [ReceiverID],
-             [ReceiverName], [TotalService], [TotalSpares], [CreatedDateTime], [UpdatedDateTime])
+             [ReceiverName], [ProductSource], [CreatedDateTime], [UpdatedDateTime])
         VALUES
-            (@JobNo, @ReceivedDateTime, @ServiceCenterName, @ServiceLocationType, @ComplainType, @CustomerType, @CustomerName, @Address,
+            (@JobNo, @ReceivedDateTime, @BrID, @ServiceCenterName, @ServiceLocationType, @ComplainType, @CustomerType, @CustomerName, @Address,
              @CustomerMobile, @CustomerMobileAlt, @Brand, @Segment, @Model, @Barcode, @DealerCode, @DealerName,
              @DealerAddress, @DealerContactNumber, @WarrantyStatus, @DisplayProduct, @ProductionDate,
              @FactoryWarehouseDeliveryDate, @SalesDate, @WarrantyCardSalesDate, @CustomerProblem, @ServiceEngineerAssignDate,
              @TechnicianID, @TechnicianName, @ProblematicPCBBarcode, @TechnicianFoundProblem, @TechnicianSolution,
              @ReplacementBatteryBarcode, @TechnicianRemarks, @ServiceCharge, @PartsCharge, @TakenAmount, @HAPSBillNumber,
-             @FaultyType, @JobStatus, @ServiceType, @JobCompletedDate, @DeliveryDateTime, @TransportType,
-             @CourierIdentificationRecv, @CourierIdentificationDelv, @ReceiverID, @ReceiverName, @TotalService,
-             @TotalSpares, @CreatedDateTime, @UpdatedDateTime)";
+             @FaultyType, @JobStatus, @StatusReason, @JobCompletedDate, @DeliveryDateTime, @TransportType,
+             @CourierIdentificationRecv, @CourierIdentificationDelv, @ReceiverID, @ReceiverName, @ProductSource,
+             @CreatedDateTime, @UpdatedDateTime)";
 
             try
             {
@@ -771,6 +771,7 @@ namespace WebSacollex.Pages.CallCenter
 
                     cmd.Parameters.Add("@JobNo", SqlDbType.VarChar, 30).Value = (object?)jobNoTrimmed ?? DBNull.Value;
                     cmd.Parameters.Add("@ReceivedDateTime", SqlDbType.DateTime).Value = receivedDate;
+                    cmd.Parameters.Add("@BrID", SqlDbType.Int).Value = (object?)item.BrID ?? DBNull.Value;
                     cmd.Parameters.Add("@ServiceCenterName", SqlDbType.NVarChar, 150).Value = (object?)item.ServiceCenterName ?? DBNull.Value;
                     cmd.Parameters.Add("@ServiceLocationType", SqlDbType.NVarChar, 100).Value = (object?)item.ServiceLocationType ?? DBNull.Value;
                     cmd.Parameters.Add("@ComplainType", SqlDbType.NVarChar, 100).Value = (object?)item.ComplainType ?? DBNull.Value;
@@ -821,7 +822,7 @@ namespace WebSacollex.Pages.CallCenter
                     cmd.Parameters.Add("@HAPSBillNumber", SqlDbType.VarChar, 50).Value = (object?)item.HAPSBillNumber ?? DBNull.Value;
                     cmd.Parameters.Add("@FaultyType", SqlDbType.NVarChar, 100).Value = (object?)item.FaultyType ?? DBNull.Value;
                     cmd.Parameters.Add("@JobStatus", SqlDbType.VarChar, 50).Value = jobStatus;
-                    cmd.Parameters.Add("@ServiceType", SqlDbType.VarChar, 50).Value = (object?)item.ServiceType ?? DBNull.Value;
+                    cmd.Parameters.Add("@StatusReason", SqlDbType.VarChar, 50).Value = (object?)item.StatusReason ?? DBNull.Value;
                     cmd.Parameters.Add("@JobCompletedDate", SqlDbType.DateTime).Value = (object?)item.JobCompletedDate ?? DBNull.Value;
                     cmd.Parameters.Add("@DeliveryDateTime", SqlDbType.DateTime).Value = (object?)item.DeliveryDateTime ?? DBNull.Value;
                     cmd.Parameters.Add("@TransportType", SqlDbType.VarChar, 50).Value = (object?)item.TransportType ?? DBNull.Value;
@@ -829,8 +830,7 @@ namespace WebSacollex.Pages.CallCenter
                     cmd.Parameters.Add("@CourierIdentificationDelv", SqlDbType.NVarChar, 200).Value = (object?)item.CourierIdentificationDelv ?? DBNull.Value;
                     cmd.Parameters.Add("@ReceiverID", SqlDbType.VarChar, 30).Value = (object?)receiverId ?? DBNull.Value;
                     cmd.Parameters.Add("@ReceiverName", SqlDbType.NVarChar, 150).Value = (object?)item.ReceiverName ?? DBNull.Value;
-                    cmd.Parameters.Add("@TotalService", SqlDbType.Float).Value = item.TotalService;
-                    cmd.Parameters.Add("@TotalSpares", SqlDbType.Float).Value = item.TotalSpares;
+                    cmd.Parameters.Add("@ProductSource", SqlDbType.NVarChar, 100).Value = (object?)item.ProductSource ?? DBNull.Value;
                     if (exists)
                     {
                         cmd.Parameters.Add("@UpdatedDateTime", SqlDbType.DateTime).Value = updatedDate;
@@ -872,16 +872,16 @@ namespace WebSacollex.Pages.CallCenter
 
             const string query = @"
         SELECT
-            JobNo, ReceivedDateTime, ServiceCenterName, ServiceLocationType,ComplainType, CustomerType,
+            JobNo, ReceivedDateTime,BrID, ServiceCenterName, ServiceLocationType,ComplainType, CustomerType,
             CustomerName, Address, CustomerMobile, CustomerMobileAlt, Brand,
             Segment, Model, Barcode, DealerCode, DealerName,
             DealerAddress, DealerContactNumber, WarrantyStatus, DisplayProduct, ProductionDate,
             FactoryWarehouseDeliveryDate, SalesDate, WarrantyCardSalesDate, CustomerProblem, ServiceEngineerAssignDate,
             TechnicianID, TechnicianName, ProblematicPCBBarcode, TechnicianFoundProblem, TechnicianSolution,
             ReplacementBatteryBarcode, TechnicianRemarks, ServiceCharge, PartsCharge, TakenAmount,
-            HAPSBillNumber, FaultyType, JobStatus, ServiceType, JobCompletedDate,
+            HAPSBillNumber, FaultyType, JobStatus, StatusReason, JobCompletedDate,
             DeliveryDateTime, TransportType, CourierIdentificationRecv, CourierIdentificationDelv, ReceiverID,
-            ReceiverName, TotalService, TotalSpares, CreatedDateTime, UpdatedDateTime
+            ReceiverName, ProductSource, CreatedDateTime, UpdatedDateTime
         FROM dbo.JobCard
         WHERE JobNo = @JobNo;";
 
@@ -898,62 +898,61 @@ namespace WebSacollex.Pages.CallCenter
                 {
                     JobNo = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
                     ReceivedDateTime = reader.IsDBNull(1) ? null : reader.GetDateTime(1),
-                    ServiceCenterName = reader.IsDBNull(2) ? string.Empty : reader.GetString(2),
-                    ServiceLocationType = reader.IsDBNull(3) ? string.Empty : reader.GetString(3),
-                    ComplainType = reader.IsDBNull(4) ? null : reader.GetString(4),
-                    CustomerType = reader.IsDBNull(5) ? null : reader.GetString(5),
+                    BrID = reader.IsDBNull(2) ? null : reader.GetInt32(2),
+                    ServiceCenterName = reader.IsDBNull(3) ? string.Empty : reader.GetString(3),
+                    ServiceLocationType = reader.IsDBNull(4) ? string.Empty : reader.GetString(4),
+                    ComplainType = reader.IsDBNull(5) ? null : reader.GetString(5),
+                    CustomerType = reader.IsDBNull(6) ? null : reader.GetString(6),
 
-                    CustomerName = reader.IsDBNull(6) ? string.Empty : reader.GetString(6),
-                    Address = reader.IsDBNull(7) ? null : reader.GetString(7),
-                    CustomerMobile = reader.IsDBNull(8) ? null : reader.GetString(8),
-                    CustomerMobileAlt = reader.IsDBNull(9) ? null : reader.GetString(9),
-                    Brand = reader.IsDBNull(10) ? null : reader.GetString(10),
+                    CustomerName = reader.IsDBNull(7) ? string.Empty : reader.GetString(7),
+                    Address = reader.IsDBNull(8) ? null : reader.GetString(8),
+                    CustomerMobile = reader.IsDBNull(9) ? null : reader.GetString(9),
+                    CustomerMobileAlt = reader.IsDBNull(10) ? null : reader.GetString(10),
+                    Brand = reader.IsDBNull(11) ? null : reader.GetString(11),
 
-                    Segment = reader.IsDBNull(11) ? null : reader.GetString(11),
-                    Model = reader.IsDBNull(12) ? string.Empty : reader.GetString(12),
-                    Barcode = reader.IsDBNull(13) ? null : reader.GetString(13),
-                    DealerCode = reader.IsDBNull(14) ? null : reader.GetString(14),
-                    DealerName = reader.IsDBNull(15) ? null : reader.GetString(15),
+                    Segment = reader.IsDBNull(12) ? null : reader.GetString(12),
+                    Model = reader.IsDBNull(13) ? string.Empty : reader.GetString(13),
+                    Barcode = reader.IsDBNull(14) ? null : reader.GetString(14),
+                    DealerCode = reader.IsDBNull(15) ? null : reader.GetString(15),
+                    DealerName = reader.IsDBNull(16) ? null : reader.GetString(16),
 
-                    DealerAddress = reader.IsDBNull(16) ? null : reader.GetString(16),
-                    DealerContactNumber = reader.IsDBNull(17) ? null : reader.GetString(17),
-                    WarrantyStatus = reader.IsDBNull(18) ? null : reader.GetString(18),
-                    DisplayProduct = reader.IsDBNull(19) ? null : reader.GetString(19),
-                    ProductionDate = reader.IsDBNull(20) ? null : reader.GetDateTime(20),
+                    DealerAddress = reader.IsDBNull(17) ? null : reader.GetString(17),
+                    DealerContactNumber = reader.IsDBNull(18) ? null : reader.GetString(18),
+                    WarrantyStatus = reader.IsDBNull(19) ? null : reader.GetString(19),
+                    DisplayProduct = reader.IsDBNull(20) ? null : reader.GetString(20),
+                    ProductionDate = reader.IsDBNull(21) ? null : reader.GetDateTime(21),
 
-                    FactoryWarehouseDeliveryDate = reader.IsDBNull(21) ? null : reader.GetDateTime(21),
-                    SalesDate = reader.IsDBNull(22) ? null : reader.GetDateTime(22),
-                    WarrantyCardSalesDate = reader.IsDBNull(23) ? null : reader.GetDateTime(23),
-                    CustomerProblem = reader.IsDBNull(24) ? null : reader.GetString(24),
-                    ServiceEngineerAssignDate = reader.IsDBNull(25) ? null : reader.GetDateTime(25),
+                    FactoryWarehouseDeliveryDate = reader.IsDBNull(22) ? null : reader.GetDateTime(22),
+                    SalesDate = reader.IsDBNull(23) ? null : reader.GetDateTime(23),
+                    WarrantyCardSalesDate = reader.IsDBNull(24) ? null : reader.GetDateTime(24),
+                    CustomerProblem = reader.IsDBNull(25) ? null : reader.GetString(25),
+                    ServiceEngineerAssignDate = reader.IsDBNull(26) ? null : reader.GetDateTime(26),
 
-                    TechnicianID = reader.IsDBNull(26) ? null : reader.GetString(26),
-                    TechnicianName = reader.IsDBNull(27) ? null : reader.GetString(27),
-                    ProblematicPCBBarcode = reader.IsDBNull(28) ? null : reader.GetString(28),
-                    TechnicianFoundProblem = reader.IsDBNull(29) ? null : reader.GetString(29),
-                    TechnicianSolution = reader.IsDBNull(30) ? null : reader.GetString(30),
+                    TechnicianID = reader.IsDBNull(27) ? null : reader.GetString(27),
+                    TechnicianName = reader.IsDBNull(28) ? null : reader.GetString(28),
+                    ProblematicPCBBarcode = reader.IsDBNull(29) ? null : reader.GetString(29),
+                    TechnicianFoundProblem = reader.IsDBNull(30) ? null : reader.GetString(30),
+                    TechnicianSolution = reader.IsDBNull(31) ? null : reader.GetString(31),
 
-                    ReplacementBatteryBarcode = reader.IsDBNull(31) ? null : reader.GetString(31),
-                    TechnicianRemarks = reader.IsDBNull(32) ? null : reader.GetString(32),
-                    ServiceCharge = reader.IsDBNull(33) ? 0m : reader.GetDecimal(33),
-                    PartsCharge = reader.IsDBNull(34) ? 0m : reader.GetDecimal(34),
-                    TakenAmount = reader.IsDBNull(35) ? 0m : reader.GetDecimal(35),
+                    ReplacementBatteryBarcode = reader.IsDBNull(32) ? null : reader.GetString(32),
+                    TechnicianRemarks = reader.IsDBNull(33) ? null : reader.GetString(33),
+                    ServiceCharge = reader.IsDBNull(34) ? 0m : reader.GetDecimal(34),
+                    PartsCharge = reader.IsDBNull(35) ? 0m : reader.GetDecimal(35),
+                    TakenAmount = reader.IsDBNull(36) ? 0m : reader.GetDecimal(36),
 
-                    HAPSBillNumber = reader.IsDBNull(36) ? null : reader.GetString(36),
-                    FaultyType = reader.IsDBNull(37) ? null : reader.GetString(37),
-                    JobStatus = reader.IsDBNull(38) ? null : reader.GetString(38),
-                    ServiceType = reader.IsDBNull(39) ? null : reader.GetString(39),
-                    JobCompletedDate = reader.IsDBNull(40) ? null : reader.GetDateTime(40),
+                    HAPSBillNumber = reader.IsDBNull(37) ? null : reader.GetString(37),
+                    FaultyType = reader.IsDBNull(38) ? null : reader.GetString(38),
+                    JobStatus = reader.IsDBNull(39) ? null : reader.GetString(39),
+                    StatusReason = reader.IsDBNull(40) ? null : reader.GetString(40),
+                    JobCompletedDate = reader.IsDBNull(41) ? null : reader.GetDateTime(41),
 
-                    DeliveryDateTime = reader.IsDBNull(41) ? null : reader.GetDateTime(41),
-                    TransportType = reader.IsDBNull(42) ? null : reader.GetString(42),
-                    CourierIdentificationRecv = reader.IsDBNull(43) ? null : reader.GetString(43),
-                    CourierIdentificationDelv = reader.IsDBNull(44) ? null : reader.GetString(44),
-                    ReceiverID = reader.IsDBNull(45) ? null : reader.GetString(45),
-
-                    ReceiverName = reader.IsDBNull(46) ? null : reader.GetString(46),
-                    TotalService = reader.IsDBNull(47) ? 0 : reader.GetDouble(47),
-                    TotalSpares = reader.IsDBNull(48) ? 0 : reader.GetDouble(48),
+                    DeliveryDateTime = reader.IsDBNull(42) ? null : reader.GetDateTime(42),
+                    TransportType = reader.IsDBNull(43) ? null : reader.GetString(43),
+                    CourierIdentificationRecv = reader.IsDBNull(44) ? null : reader.GetString(44),
+                    CourierIdentificationDelv = reader.IsDBNull(45) ? null : reader.GetString(45),
+                    ReceiverID = reader.IsDBNull(46) ? null : reader.GetString(46),
+                    ReceiverName = reader.IsDBNull(47) ? null : reader.GetString(47),
+                    ProductSource = reader.IsDBNull(48) ? null : reader.GetString(48),
                     CreatedDateTime = reader.IsDBNull(49) ? DateTime.Now : reader.GetDateTime(49),
                     UpdatedDateTime = reader.IsDBNull(50) ? null : reader.GetDateTime(50)
                 });

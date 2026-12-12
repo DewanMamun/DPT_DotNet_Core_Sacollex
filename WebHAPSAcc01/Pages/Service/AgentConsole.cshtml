@@ -60,9 +60,14 @@
     string getReceiverCombinedForEdit = string.Join(" | ", new[] { editJob?.ReceiverID, editJob?.ReceiverName }
         .Where(s => !string.IsNullOrWhiteSpace(s)));
 
+    string getProductSourceForEdit = editJob?.ProductSource ?? "Pending";
+
+    string getStatusReasonForEdit = editJob?.StatusReason ?? string.Empty;
+
     // To make customer Name readonly if existing customer is found
     bool hasCustomerName = !string.IsNullOrWhiteSpace(getCustomerNameForEdit);
     bool hasCustomerMobile = !string.IsNullOrWhiteSpace(getCustomerMobileForEdit);
+    
     bool hasBarcode = !string.IsNullOrWhiteSpace(getBarcodeForEdit);
     bool hasBrand = !string.IsNullOrWhiteSpace(getBrandForEdit);
     bool hasSegment = !string.IsNullOrWhiteSpace(getSegmentForEdit);
@@ -216,7 +221,7 @@
 
 
 <!-- MAIN CONSOLE BODY -->
-<div class="container-fluid py-4 px-lg-5">
+<div class="container-fluid py-4 px-lg-3">
 
     <!-- TOP HEADER: TITLE & PRIMARY FORM ACTIONS -->
     <div class="top-control-bar p-4 mb-3 shadow-sm">
@@ -227,6 +232,9 @@
             </div>
 
             <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                <a href="/Service/AgentConsole" class="btn btn-outline-light btn-sm px-3">
+                   Refresh
+                </a>
                 <button type="button" id="btnBilling" class="btn btn-sm btn-outline-warning">
                     Billing
                 </button>
@@ -280,16 +288,16 @@
         <!-- 1. TICKET & SERVICE CENTER INFO -->
         <div class="card shadow-sm border-0 mb-4">
             <div class="card-header card-header-custom py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <span><i class="bi bi-ticket-detailed text-primary me-2"></i>1. Ticket &amp; Service Information</span>
+                <span><i class="bi bi-ticket-detailed text-primary me-2"></i>Ticket &amp; Service Information</span>
 
                 <div class="d-flex align-items-center gap-2 ms-auto">
                     <label for="AgentMobile" class="form-label mb-0 text-nowrap">
                         Agent Mobile <span class="required-star">*</span>:
                     </label>
                     <select id="AgentMobile" name="AgentMobile" form="callCenterForm" class="form-select form-select-sm fw-semibold text-dark border shadow-sm" style="min-width: 215px;" required>
-                        <option value="01716199557" selected>01716199557 (Momy)</option>
-                        <option value="01711223344">01711223344 (Nadia)</option>
-                        <option value="01819887766">01819887766 (Sajib)</option>
+                        <option value="01716199557" selected>01716199557</option>
+                        <option value="01711223344">01711223344</option>
+                        <option value="01819887766">01819887766</option>
                     </select>
                 </div>
             </div>
@@ -333,7 +341,7 @@
         <!-- 2. CUSTOMER DETAILS -->
         <div class="card shadow-sm border-0 mb-4">
             <div class="card-header card-header-custom py-3 d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-person-vcard text-primary me-2"></i>2. Customer Details</span>
+                <span><i class="bi bi-person-vcard text-primary me-2"></i>Customer Details</span>
                 <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle" id="customerStatusBadge">New Customer</span>
             </div>
             <div class="card-body">
@@ -374,8 +382,8 @@
         <!-- 3. PRODUCT & WARRANTY DETAILS -->
         <div class="card shadow-sm border-0 mb-4">
             <div class="card-header card-header-custom py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <span><i class="bi bi-box-seam text-primary me-2"></i>3. Product &amp; Warranty Information</span>
-                <span id="barcodeSearchStatus" class="small text-muted d-none d-md-inline"></span>
+                <span><i class="bi bi-box-seam text-primary me-2"></i>Product &amp; Warranty Information</span>
+                @* <span id="barcodeSearchStatus" class="small text-muted d-none d-md-inline"></span> *@
             </div>
             <div class="card-body">
                 <div class="row g-3 mb-3 align-items-end">
@@ -394,9 +402,9 @@
                         <label class="form-label d-block">Product Source</label>
                         <div class="product-source-box" id="productSourceBox" role="status" aria-live="polite">
                             <span class="product-source-text" id="productSourceText">-- Not Searched --</span>
-                            <span class="product-source-tag tag-pending" id="productSourceBadge">PENDING</span>
+                            <span class="product-source-tag tag-pending" id="productSourceBadge">@getProductSourceForEdit</span>
                         </div>
-                        <input type="hidden" id="ProductSourceStatus" name="ProductSourceStatus" value="Pending" />
+                        <input type="hidden" id="ProductSourceStatus" name="ProductSourceStatus" value="@getProductSourceForEdit" />
                     </div>
                 </div>
 
@@ -429,7 +437,6 @@
                     <div class="col-lg-3 col-sm-6">
                         <label for="WarrantyStatus" class="form-label">Warranty Status <span class="required-star">*</span></label>
                         <select id="WarrantyStatus" name="WarrantyStatus" class="form-select" required>
-                            <option value="">-- Select Status --</option>
                             <option value="No" selected="@(getWarrantyStatusForEdit == "No")">No</option>
                             <option value="Yes" selected="@(getWarrantyStatusForEdit == "Yes")">Yes</option>
                         </select>
@@ -463,7 +470,7 @@
         <!-- 4. DEALER INFORMATION -->
         <div class="card shadow-sm border-0 mb-4">
             <div class="card-header card-header-custom py-3">
-                <i class="bi bi-shop text-primary me-2"></i>4. Dealer Information
+                <i class="bi bi-shop text-primary me-2"></i>Dealer Information
             </div>
             <div class="card-body">
                 <div class="row g-3 mb-3">
@@ -495,7 +502,7 @@
         <!-- 5. COMPLAIN TYPE, PROBLEM, ASSIGNMENT & BILLING -->
         <div class="card shadow-sm border-0 mb-4">
             <div class="card-header card-header-custom py-3">
-                <i class="bi bi-wrench-adjustable-circle text-primary me-2"></i>5. Complain Type, Problem Description, Assignment &amp; Charges
+                <i class="bi bi-wrench-adjustable-circle text-primary me-2"></i>Complain Type, Problem Description, Assignment &amp; Charges
             </div>
             <div class="card-body">
                 <div class="row g-3">
@@ -555,17 +562,66 @@
                         <label for="TechnicianIdName" class="form-label">Technician ID &amp; Name</label>
                         <select id="TechnicianIdName" name="TechnicianIdName" class="form-select">
                             <option value="">-- Assign Technician --</option>
-                            <option value="TECH-101 | Rahim Uddin">TECH-101 | Rahim Uddin</option>
-                            <option value="TECH-102 | Karim Hasan">TECH-102 | Karim Hasan</option>
-                            <option value="TECH-103 | Tanvir Ahmed">TECH-103 | Tanvir Ahmed</option>
+                            <option value="TECH-101 | Rahim Uddin" selected="@(getTechnicianCombinedForEdit == "TECH-101 | Rahim Uddin")">TECH-101 | Rahim Uddin</option>
+                            <option value="TECH-102 | Karim Hasan" selected="@(getTechnicianCombinedForEdit == "TECH-102 | Karim Hasan")">TECH-102 | Karim Hasan</option>
+                            <option value="TECH-103 | Tanvir Ahmed" selected="@(getTechnicianCombinedForEdit == "TECH-103 | Tanvir Ahmed")">TECH-103 | Tanvir Ahmed</option>
                         </select>
                     </div>
 
                     <div class="col-md-6">
                         <label for="SeAssignDateTime" class="form-label">SE Assign Date &amp; Time</label>
-                        <input type="datetime-local" id="SeAssignDateTime" name="SeAssignDateTime" class="form-control" />
+                        <input type="datetime-local" value="@getSeAssignDateTimeForEdit" id="SeAssignDateTime" name="SeAssignDateTime" class="form-control" />
                     </div>
 
+                   
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. INDOOR LOGISTICS & COURIER DETAILS (INDOOR ONLY) -->
+        <div class="card shadow-sm border-0 mb-4 border-start border-4 border-primary" id="indoorLogisticsSection">
+            <div class="card-header card-header-custom py-3 d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-truck text-primary me-2"></i>Indoor Logistics &amp; Receiving Details</span>
+                <span class="badge bg-primary">Indoor Only</span>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6 col-lg-3">
+                        <label for="TransportType" class="form-label">Transport Type</label>
+                        <select id="TransportType" name="TransportType" class="form-select indoor-field">
+                            <option value="">-- Select Transport --</option>
+                            <option value="Customer Drop-off" selected="@(getTransportTypeForEdit == "Customer Drop-off")">Customer Drop-off</option>
+                            <option value="Courier" selected="@(getTransportTypeForEdit == "Courier")">Courier Service</option>
+                            <option value="Company Van" selected="@(getTransportTypeForEdit == "Company Van")">Company Van</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 col-lg-3">
+                        <label for="CourierReceiving" class="form-label">Courier Identification (Receiving)</label>
+                        <input type="text" value="@getCourierRecvForEdit" id="CourierReceiving" name="CourierReceiving" class="form-control indoor-field" placeholder="Courier Name / CN No." />
+                    </div>
+
+                    <div class="col-md-6 col-lg-3">
+                        <label for="CourierDelivery" class="form-label">Courier Identification (Delivery)</label>
+                        <input type="text" value="@getCourierDelvForEdit" id="CourierDelivery" name="CourierDelivery" class="form-control indoor-field" placeholder="Delivery CN / Tracking No." />
+                    </div>
+
+                    <div class="col-md-6 col-lg-3">
+                        <label for="ReceiverIdName" class="form-label">Receiver ID &amp; Name</label>
+                        <input type="text" value="@getReceiverCombinedForEdit" id="ReceiverIdName" name="ReceiverIdName" class="form-control indoor-field" placeholder="EMP-ID | Receiver Name" />
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- 7. Billing to Customer-->
+        <div class="card shadow-sm border-0 mb-4 border-start border-4 border-success" id="jobStatusSection">
+            <div class="card-header card-header-custom py-3 d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-receipt-cutoff text-success me-2"></i>Customer Billing Invoice</span>
+                <span class="badge bg-success-subtle text-success border border-success-subtle">Invoice / Job Bill</span>
+            </div>
+
+            <div class="card-body p-4">
+                <div class="row g-3 mb-4">
                     <div class="col-md-3">
                         <label for="ServiceCharge" class="form-label">Service Charge</label>
                         <div class="input-group">
@@ -600,38 +656,27 @@
                 </div>
             </div>
         </div>
-
-        <!-- 6. INDOOR LOGISTICS & COURIER DETAILS (INDOOR ONLY) -->
-        <div class="card shadow-sm border-0 mb-4 border-start border-4 border-primary" id="indoorLogisticsSection">
+        <!-- 8. JOB Status & REASON -->
+        <div class="card shadow-sm border-0 mb-4 border-start border-4 border-info" id="jobStatusSection">
             <div class="card-header card-header-custom py-3 d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-truck text-primary me-2"></i>6. Indoor Logistics &amp; Receiving Details</span>
-                <span class="badge bg-primary">Indoor Only</span>
+                <span><i class="bi bi-clipboard-check text-info me-2"></i>Job Status &amp; Reason</span>
+                <span class="badge bg-secondary" id="jobStatusHeaderBadge"></span>
             </div>
             <div class="card-body">
                 <div class="row g-3">
-                    <div class="col-md-6 col-lg-3">
-                        <label for="TransportType" class="form-label">Transport Type</label>
-                        <select id="TransportType" name="TransportType" class="form-select indoor-field">
-                            <option value="">-- Select Transport --</option>
-                            <option value="Customer Drop-off">Customer Drop-off</option>
-                            <option value="Courier">Courier Service</option>
-                            <option value="Company Van">Company Van</option>
+                    <div class="col-md-6">
+                        <label for="JobStatus" class="form-label">Job Status <span class="required-star">*</span></label>
+                        <select id="JobStatus" name="JobStatus" class="form-select" required>
+                            <option value="Open" >Open</option>
+                            <option value="Close">Close</option>
                         </select>
                     </div>
 
-                    <div class="col-md-6 col-lg-3">
-                        <label for="CourierReceiving" class="form-label">Courier Identification (Receiving)</label>
-                        <input type="text" id="CourierReceiving" name="CourierReceiving" class="form-control indoor-field" placeholder="Courier Name / CN No." />
-                    </div>
-
-                    <div class="col-md-6 col-lg-3">
-                        <label for="CourierDelivery" class="form-label">Courier Identification (Delivery)</label>
-                        <input type="text" id="CourierDelivery" name="CourierDelivery" class="form-control indoor-field" placeholder="Delivery CN / Tracking No." />
-                    </div>
-
-                    <div class="col-md-6 col-lg-3">
-                        <label for="ReceiverIdName" class="form-label">Receiver ID &amp; Name</label>
-                        <input type="text" id="ReceiverIdName" name="ReceiverIdName" class="form-control indoor-field" placeholder="EMP-ID | Receiver Name" />
+                    <div class="col-md-6">
+                        <label for="StatusReason" class="form-label">Status Reason <span class="required-star">*</span></label>
+                        <select id="StatusReason" name="StatusReason" class="form-select" data-selected="@getStatusReasonForEdit" required>
+                            
+                        </select>
                     </div>
                 </div>
             </div>
@@ -639,15 +684,37 @@
 
     </form>
 </div>
-
 @section Scripts {
     <script>
         (function () {
             "use strict";
 
             // =========================================================
-            // SHARED HELPERS
+            // 0. SHARED HELPERS & CONFIGURATION
             // =========================================================
+
+            // Dependent reason lists for Job Status ("Open" vs. "Close")
+            const STATUS_REASON_OPTIONS = {
+                Open: [
+                    "Job Ongoing",
+                    "Engineer Unavailable",
+                    "Spare Parts Shortage",
+                    "Waiting for Customer Approval",
+                    "Pending Inspection",
+                    "On Hold"
+                ],
+                Close: [
+                    "Complete Billing",
+                    "Repair Completed & Delivered",
+                    "Customer Cancelled",
+                    "Beyond Repair"
+                ]
+            };
+
+            // Fields that become editable when Product Source is "Outside"
+            const OUTSIDE_EDITABLE_SELECTOR = "#Brand, #Product, #Model, .dealer-input";
+
+            // Safely reads the first non-null/non-undefined property matching any provided key
             function pickValue(obj, ...keys) {
                 if (!obj || typeof obj !== "object") return "";
                 for (const key of keys) {
@@ -658,6 +725,7 @@
                 return "";
             }
 
+            // Converts API/server date strings into YYYY-MM-DD for <input type="date">
             function toDateInput(rawVal) {
                 if (!rawVal) return "";
                 const str = String(rawVal).trim();
@@ -674,6 +742,7 @@
                 return local.toISOString().slice(0, 10);
             }
 
+            // Converts YYYY-MM-DD date string to ISO string or null for JSON payloads
             function toNullableDate(dateStr) {
                 if (!dateStr) return null;
                 const trimmed = String(dateStr).trim();
@@ -687,6 +756,7 @@
                 return Number.isNaN(dt.getTime()) ? null : dt.toISOString();
             }
 
+            // Keeps a hidden input in sync when a <select> is disabled so form posts still capture its value
             function syncDisabledSelectHiddenInput(selectEl, isDisabled) {
                 if (!selectEl || !selectEl.name) return;
                 const hiddenId = `hidden_${selectEl.id || selectEl.name}`;
@@ -706,6 +776,7 @@
                 }
             }
 
+            // Sets value and readOnly/disabled state for inputs and <select> elements
             function setFieldValueAndLock(fieldId, value, lockState = false) {
                 const el = document.getElementById(fieldId);
                 if (!el) return;
@@ -741,13 +812,14 @@
             }
 
             // =========================================================
-            // 1. SERVICE MODE & INITIAL DEFAULTS
+            // 1. SERVICE MODE, DEFAULTS & DUE AMOUNT CALCULATION
             // =========================================================
             function initServiceModeAndDefaults() {
                 const serviceLocationSelect = document.getElementById("serviceLocationType");
                 const indoorLogisticsSection = document.getElementById("indoorLogisticsSection");
                 const indoorFields = document.querySelectorAll(".indoor-field");
 
+                // Shows/hides Indoor Logistics fields based on Service Location Type
                 function toggleServiceMode() {
                     if (!serviceLocationSelect || !indoorLogisticsSection) return;
                     const isIndoor = serviceLocationSelect.value === "Indoor";
@@ -764,6 +836,7 @@
                     toggleServiceMode();
                 }
 
+                // Default Complain Received Date/Time to current local datetime if empty
                 const complainDateInput = document.getElementById("ComplainReceivedDateTime");
                 if (complainDateInput && !complainDateInput.value) {
                     const now = new Date();
@@ -771,7 +844,7 @@
                     complainDateInput.value = now.toISOString().slice(0, 16);
                 }
 
-                // Auto-calculate Due Amount when charges/taken amount change
+                // Recalculate Due Amount = max(0, ServiceCharge + PartsCharge - TakenAmount)
                 const serviceChargeEl = document.getElementById("ServiceCharge");
                 const partsChargeEl = document.getElementById("PartsCharge");
                 const takenAmountEl = document.getElementById("TakenAmount");
@@ -794,7 +867,7 @@
             }
 
             // =========================================================
-            // 2. CUSTOMER SEARCH
+            // 2. CUSTOMER SEARCH & FIELD LOCKING
             // =========================================================
             function initCustomerSearch() {
                 const btnSearch = document.getElementById("btnSearchCustomer");
@@ -946,8 +1019,45 @@
             }
 
             // =========================================================
-            // 3. BARCODE & PRODUCTION DATE LOOKUPS
+            // 3. PRODUCT SOURCE STATUS, BADGE COLOR & OUTSIDE FIELD EDITING
             // =========================================================
+
+            // Updates badge color based on status text: In-House (Green), Pending (Gray), Else (Yellow)
+            function updateProductSourceBadgeColor() {
+                const badge = document.getElementById("productSourceBadge");
+                if (!badge) return;
+
+                const status = badge.textContent.trim();
+
+                badge.classList.remove(
+                    "tag-pending", "tag-own", "tag-outside",
+                    "bg-success", "bg-warning", "bg-secondary", "text-dark", "text-white"
+                );
+
+                if (status === "In-House") {
+                    badge.style.backgroundColor = "#198754";
+                    badge.style.color = "#ffffff";
+                } else if (status === "Pending") {
+                    badge.style.backgroundColor = "#6c757d";
+                    badge.style.color = "#ffffff";
+                } else {
+                    badge.style.backgroundColor = "#ffc107";
+                    badge.style.color = "#000000";
+                }
+            }
+
+            // Enables product/dealer inputs when Outside; restores initial Razor disabled state otherwise
+            function setOutsideFieldsEditable(isOutside) {
+                const inputs = document.querySelectorAll(OUTSIDE_EDITABLE_SELECTOR);
+                inputs.forEach((input) => {
+                    if (isOutside) {
+                        input.disabled = false;
+                    } else {
+                        input.disabled = input.dataset.initialDisabled === "true";
+                    }
+                });
+            }
+
             function setProductSourceStatus(sourceType) {
                 const box = document.getElementById("productSourceBox");
                 const textEl = document.getElementById("productSourceText");
@@ -956,6 +1066,10 @@
 
                 if (hiddenInput) hiddenInput.value = sourceType;
                 if (box) box.classList.remove("is-inhouse", "is-outside");
+
+                const isOutside = sourceType === "Outside";
+                setOutsideFieldsEditable(isOutside);
+
                 if (!textEl || !badge) return;
 
                 if (sourceType === "In-House") {
@@ -963,7 +1077,7 @@
                     textEl.textContent = "In-House Product";
                     badge.className = "product-source-tag tag-own";
                     badge.textContent = "OWN";
-                } else if (sourceType === "Outside") {
+                } else if (isOutside) {
                     box?.classList.add("is-outside");
                     textEl.textContent = "Outside Product";
                     badge.className = "product-source-tag tag-outside";
@@ -973,12 +1087,31 @@
                     badge.className = "product-source-tag tag-pending";
                     badge.textContent = "PENDING";
                 }
+
+                updateProductSourceBadgeColor();
             }
 
             window.setProductSource = function (isFound) {
                 setProductSourceStatus(isFound ? "In-House" : "Outside");
             };
 
+            function initProductSourceControls() {
+                const inputs = document.querySelectorAll(OUTSIDE_EDITABLE_SELECTOR);
+                inputs.forEach((input) => {
+                    input.dataset.initialDisabled = input.disabled ? "true" : "false";
+                });
+
+                const statusInput = document.getElementById("ProductSourceStatus");
+                if (statusInput && statusInput.value === "Outside") {
+                    setOutsideFieldsEditable(true);
+                }
+
+                updateProductSourceBadgeColor();
+            }
+
+            // =========================================================
+            // 4. BARCODE & PRODUCTION DATE LOOKUPS
+            // =========================================================
             async function loadProductionDateForBarcode(serialOverride, shouldLock = false) {
                 const inputEl = document.getElementById("ProductionDate");
                 if (!inputEl) return;
@@ -1131,7 +1264,7 @@
             }
 
             // =========================================================
-            // 4. MULTI-SELECT COMPLAIN TYPE CHIPS & FORM VALIDATION
+            // 5. MULTI-SELECT COMPLAIN TYPE CHIPS & VALIDATION
             // =========================================================
             function initComplainTypes() {
                 const complainGrid = document.getElementById("complainTypeGrid");
@@ -1193,465 +1326,513 @@
                 updateComplainSelectionState();
             }
 
-                   // =========================================================
-        // 5. PENDING JOBS MODAL: SEARCH, SERIAL EDIT & LOAD JOB CARD
-        // =========================================================
-        function unlockLoadedFields() {
-            const isIndoor = document.getElementById("serviceLocationType")?.value === "Indoor";
+            // =========================================================
+            // 6. JOB STATUS & DEPENDENT STATUS REASON DROPDOWN
+            // =========================================================
+            function populateStatusReasons(statusValue, preselectedValue = "") {
+                const reasonSelect = document.getElementById("StatusReason");
+                const headerBadge = document.getElementById("jobStatusHeaderBadge");
+                if (!reasonSelect) return;
 
-            document.querySelectorAll("#callCenterForm input, #callCenterForm select, #callCenterForm textarea").forEach(el => {
-                if (el.id === "JobNo") return;
-                if (el.classList.contains("indoor-field") && !isIndoor) return;
+                // Keep placeholder option intact so required validation works properly
+                //reasonSelect.innerHTML = '<option value="">-- Select Status Reason --</option>';
+                 reasonSelect.innerHTML = '';
 
-                el.disabled = false;
-                el.readOnly = false;
-                el.classList.remove("bg-light");
-
-                if (el.tagName === "SELECT" && el.id) {
-                    document.getElementById(`hidden_${el.id}`)?.remove();
+                if (headerBadge) {
+                    headerBadge.textContent = statusValue || "Not Set";
+                    headerBadge.className = "badge " + (
+                        statusValue === "Open" ? "bg-warning text-dark" :
+                        statusValue === "Close" ? "bg-success" : "bg-secondary"
+                    );
                 }
-            });
-        }
 
-        function populateJobCardForm(data) {
-            if (!data || typeof data !== "object") return;
+                const reasons = STATUS_REASON_OPTIONS[statusValue] || [];
+                reasonSelect.disabled = reasons.length === 0;
 
-            // Normalize keys case-insensitively so camelCase / PascalCase both work
-            const map = {};
-            Object.entries(data).forEach(([k, v]) => {
-                if (v !== null && v !== undefined) {
-                    map[k.toLowerCase()] = v;
+                reasons.forEach((reason) => {
+                    const option = document.createElement("option");
+                    option.value = reason;
+                    option.textContent = reason;
+                    if (preselectedValue && preselectedValue === reason) {
+                        option.selected = true;
+                    }
+                    reasonSelect.appendChild(option);
+                });
+            }
+
+            function initJobStatusDropdowns() {
+                const statusSelect = document.getElementById("JobStatus");
+                const reasonSelect = document.getElementById("StatusReason");
+                if (!statusSelect || !reasonSelect) return;
+
+                const initialReason = reasonSelect.dataset.selected || "";
+                populateStatusReasons(statusSelect.value, initialReason);
+
+                statusSelect.addEventListener("change", () => {
+                    populateStatusReasons(statusSelect.value, "");
+                });
+            }
+
+            // =========================================================
+            // 7. PENDING JOBS MODAL: SEARCH, SERIAL EDIT & LOAD JOB CARD
+            // =========================================================
+            function cleanupModalAndPageLocks() {
+                // 1. Remove any stuck Bootstrap modal backdrops and body lock classes
+                document.querySelectorAll(".modal-backdrop").forEach((backdrop) => backdrop.remove());
+                document.body.classList.remove("modal-open");
+                document.body.style.removeProperty("overflow");
+                document.body.style.removeProperty("padding-right");
+
+                // 2. Remove any inert/disabled/overlay states on the main layout or form
+                document.querySelectorAll("[inert]").forEach((el) => el.removeAttribute("inert"));
+
+                const form = document.getElementById("callCenterForm");
+                if (form) {
+                    form.removeAttribute("disabled");
+                    form.style.removeProperty("pointer-events");
+                    form.style.removeProperty("opacity");
                 }
-            });
 
-            const getVal = (...keys) => {
-                for (const k of keys) {
-                    const found = map[k.toLowerCase()];
-                    if (found !== undefined && found !== null) return found;
-                }
-                return undefined;
-            };
+                // 3. Re-enable inputs/selects/textareas (except JobNo and DueAmount)
+                const isIndoor = document.getElementById("serviceLocationType")?.value === "Indoor";
+                document.querySelectorAll("#callCenterForm input, #callCenterForm select, #callCenterForm textarea").forEach((el) => {
+                    if (el.id === "JobNo" || el.id === "DueAmount") return;
+                    if (el.classList.contains("indoor-field") && !isIndoor) return;
 
-            const toLocalDateStr = (raw) => {
-                if (!raw) return "";
-                const s = String(raw).trim();
-                if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-                const d = new Date(s);
-                if (Number.isNaN(d.getTime()) || d.getFullYear() <= 1) return "";
-                const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
-                return local.toISOString().slice(0, 10);
-            };
+                    el.disabled = false;
+                    el.readOnly = false;
+                    el.style.removeProperty("pointer-events");
+                    el.classList.remove("bg-light", "disabled");
 
-            const toLocalDateTimeStr = (raw) => {
-                if (!raw) return "";
-                const s = String(raw).trim();
-                const d = new Date(s);
-                if (Number.isNaN(d.getTime()) || d.getFullYear() <= 1) return "";
-                const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
-                return local.toISOString().slice(0, 16);
-            };
+                    if (el.tagName === "SELECT" && el.id) {
+                        document.getElementById(`hidden_${el.id}`)?.remove();
+                    }
+                });
+            }
 
-            const setInputOrSelect = (elementId, rawValue) => {
-                if (rawValue === undefined || rawValue === null) return;
-                const el = document.getElementById(elementId) || document.querySelector(`[name="${elementId}"]`);
-                if (!el) return;
+            function unlockLoadedFields() {
+                const isIndoor = document.getElementById("serviceLocationType")?.value === "Indoor";
 
-                if (el.tagName === "SELECT") {
-                    const target = String(rawValue).trim().toLowerCase();
-                    if (!target) {
-                        el.selectedIndex = 0;
-                    } else {
-                        const matchedOpt = Array.from(el.options).find(opt => {
-                            const v = opt.value.trim().toLowerCase();
-                            const t = opt.text.trim().toLowerCase();
-                            return v === target || t === target || v.startsWith(target + " |") || t.includes(target);
-                        });
-                        if (matchedOpt) {
-                            el.value = matchedOpt.value;
+                document.querySelectorAll("#callCenterForm input, #callCenterForm select, #callCenterForm textarea").forEach(el => {
+                    if (el.id === "JobNo") return;
+                    if (el.classList.contains("indoor-field") && !isIndoor) return;
+
+                    el.disabled = false;
+                    el.readOnly = false;
+                    el.classList.remove("bg-light");
+
+                    if (el.tagName === "SELECT" && el.id) {
+                        document.getElementById(`hidden_${el.id}`)?.remove();
+                    }
+                });
+            }
+
+            function populateJobCardForm(data) {
+                if (!data || typeof data !== "object") return;
+
+                // Normalize keys case-insensitively so camelCase / PascalCase both work
+                const map = {};
+                Object.entries(data).forEach(([k, v]) => {
+                    if (v !== null && v !== undefined) {
+                        map[k.toLowerCase()] = v;
+                    }
+                });
+
+                const getVal = (...keys) => {
+                    for (const k of keys) {
+                        const found = map[k.toLowerCase()];
+                        if (found !== undefined && found !== null) return found;
+                    }
+                    return undefined;
+                };
+
+                const toLocalDateStr = (raw) => {
+                    if (!raw) return "";
+                    const s = String(raw).trim();
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+                    const d = new Date(s);
+                    if (Number.isNaN(d.getTime()) || d.getFullYear() <= 1) return "";
+                    const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+                    return local.toISOString().slice(0, 10);
+                };
+
+                const toLocalDateTimeStr = (raw) => {
+                    if (!raw) return "";
+                    const s = String(raw).trim();
+                    const d = new Date(s);
+                    if (Number.isNaN(d.getTime()) || d.getFullYear() <= 1) return "";
+                    const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+                    return local.toISOString().slice(0, 16);
+                };
+
+                const setInputOrSelect = (elementId, rawValue) => {
+                    if (rawValue === undefined || rawValue === null) return;
+                    const el = document.getElementById(elementId) || document.querySelector(`[name="${elementId}"]`);
+                    if (!el) return;
+
+                    if (el.tagName === "SELECT") {
+                        const target = String(rawValue).trim().toLowerCase();
+                        if (!target) {
+                            el.selectedIndex = 0;
                         } else {
-                            el.add(new Option(String(rawValue), String(rawValue), true, true));
+                            const matchedOpt = Array.from(el.options).find(opt => {
+                                const v = opt.value.trim().toLowerCase();
+                                const t = opt.text.trim().toLowerCase();
+                                return v === target || t === target || v.startsWith(target + " |") || t.includes(target);
+                            });
+                            if (matchedOpt) {
+                                el.value = matchedOpt.value;
+                            } else {
+                                el.add(new Option(String(rawValue), String(rawValue), true, true));
+                            }
                         }
+                        el.dispatchEvent(new Event("change", { bubbles: true }));
+                        return;
                     }
+
+                    if (el.type === "checkbox") {
+                        el.checked = Boolean(rawValue);
+                    } else if (el.type === "date") {
+                        el.value = toLocalDateStr(rawValue);
+                    } else if (el.type === "datetime-local") {
+                        el.value = toLocalDateTimeStr(rawValue);
+                    } else {
+                        el.value = String(rawValue);
+                    }
+
                     el.dispatchEvent(new Event("change", { bubbles: true }));
-                    return;
-                }
+                };
 
-                if (el.type === "checkbox") {
-                    el.checked = Boolean(rawValue);
-                } else if (el.type === "date") {
-                    el.value = toLocalDateStr(rawValue);
-                } else if (el.type === "datetime-local") {
-                    el.value = toLocalDateTimeStr(rawValue);
-                } else {
-                    el.value = String(rawValue);
-                }
+                // Map JobCardInputModel properties -> AgentConsole.cshtml field IDs
+                const fieldMap = {
+                    JobNo: getVal("JobNo"),
+                    ComplainReceivedDateTime: getVal("ReceivedDateTime", "ComplainReceivedDateTime"),
+                    ddlBranch: getVal("BranchID", "ServiceCenterName"),
+                    CustomerType: getVal("CustomerType"),
+                    CustomerName: getVal("CustomerName"),
+                    CustomerMobile: getVal("CustomerMobile"),
+                    CustomerMobileAltr: getVal("CustomerMobileAlt", "CustomerMobileAltr"),
+                    Address: getVal("Address"),
+                    DisplayProduct: getVal("DisplayProduct"),
+                    Brand: getVal("Brand"),
+                    Product: getVal("Segment", "Product"),
+                    Model: getVal("Model"),
+                    Barcode: getVal("Barcode"),
+                    DealerCode: getVal("DealerCode"),
+                    DealerName: getVal("DealerName"),
+                    DealerAddress: getVal("DealerAddress"),
+                    DealerContactNumber: getVal("DealerContactNumber"),
+                    WarrantyStatus: getVal("WarrantyStatus"),
+                    ProductionDate: getVal("ProductionDate"),
+                    FactoryDeliveryDate: getVal("FactoryWarehouseDeliveryDate", "FactoryDeliveryDate"),
+                    SalesDate: getVal("SalesDate"),
+                    WarrantyCardSalesDate: getVal("WarrantyCardSalesDate"),
+                    CustomerProblem: getVal("CustomerProblem"),
+                    TechnicianIdName: getVal("TechnicianID", "TechnicianName")
+                        ? `${getVal("TechnicianID") || ""} | ${getVal("TechnicianName") || ""}`.replace(/^\s*\|\s*|\s*\|\s*$/g, "")
+                        : "",
+                    SeAssignDateTime: getVal("ServiceEngineerAssignDate", "SeAssignDateTime"),
+                    ServiceCharge: getVal("ServiceCharge"),
+                    PartsCharge: getVal("PartsCharge"),
+                    TakenAmount: getVal("TakenAmount"),
+                    TransportType: getVal("TransportType"),
+                    CourierReceiving: getVal("CourierIdentificationRecv", "CourierReceiving"),
+                    CourierDelivery: getVal("CourierIdentificationDelv", "CourierDelivery"),
+                    ReceiverIdName: getVal("ReceiverID", "ReceiverName")
+                        ? `${getVal("ReceiverID") || ""} | ${getVal("ReceiverName") || ""}`.replace(/^\s*\|\s*|\s*\|\s*$/g, "")
+                        : ""
+                };
 
-                el.dispatchEvent(new Event("change", { bubbles: true }));
-            };
+                Object.entries(fieldMap).forEach(([elId, val]) => setInputOrSelect(elId, val));
 
-            // Map JobCardInputModel properties -> AgentConsole.cshtml field IDs
-            const fieldMap = {
-                JobNo: getVal("JobNo"),
-                ComplainReceivedDateTime: getVal("ReceivedDateTime", "ComplainReceivedDateTime"),
-                ddlBranch: getVal("BranchID", "ServiceCenterName"),
-                CustomerType: getVal("CustomerType"),
-                CustomerName: getVal("CustomerName"),
-                CustomerMobile: getVal("CustomerMobile"),
-                CustomerMobileAltr: getVal("CustomerMobileAlt", "CustomerMobileAltr"),
-                Address: getVal("Address"),
-                DisplayProduct: getVal("DisplayProduct"),
-                Brand: getVal("Brand"),
-                Product: getVal("Segment", "Product"),
-                Model: getVal("Model"),
-                Barcode: getVal("Barcode"),
-                DealerCode: getVal("DealerCode"),
-                DealerName: getVal("DealerName"),
-                DealerAddress: getVal("DealerAddress"),
-                DealerContactNumber: getVal("DealerContactNumber"),
-                WarrantyStatus: getVal("WarrantyStatus"),
-                ProductionDate: getVal("ProductionDate"),
-                FactoryDeliveryDate: getVal("FactoryWarehouseDeliveryDate", "FactoryDeliveryDate"),
-                SalesDate: getVal("SalesDate"),
-                WarrantyCardSalesDate: getVal("WarrantyCardSalesDate"),
-                CustomerProblem: getVal("CustomerProblem"),
-                TechnicianIdName: getVal("TechnicianID", "TechnicianName")
-                    ? `${getVal("TechnicianID") || ""} | ${getVal("TechnicianName") || ""}`.replace(/^\s*\|\s*|\s*\|\s*$/g, "")
-                    : "",
-                SeAssignDateTime: getVal("ServiceEngineerAssignDate", "SeAssignDateTime"),
-                ServiceCharge: getVal("ServiceCharge"),
-                PartsCharge: getVal("PartsCharge"),
-                TakenAmount: getVal("TakenAmount"),
-                TransportType: getVal("TransportType"),
-                CourierReceiving: getVal("CourierIdentificationRecv", "CourierReceiving"),
-                CourierDelivery: getVal("CourierIdentificationDelv", "CourierDelivery"),
-                ReceiverIdName: getVal("ReceiverID", "ReceiverName")
-                    ? `${getVal("ReceiverID") || ""} | ${getVal("ReceiverName") || ""}`.replace(/^\s*\|\s*|\s*\|\s*$/g, "")
-                    : ""
-            };
-
-            Object.entries(fieldMap).forEach(([elId, val]) => setInputOrSelect(elId, val));
-
-            // Sync Complain Type checkboxes if ComplainType string is returned
-            const complainRaw = getVal("ComplainType");
-            if (typeof complainRaw === "string") {
-                const selectedSet = new Set(
-                    complainRaw.split(",").map(s => s.trim().toLowerCase()).filter(Boolean)
-                );
-                document.querySelectorAll(".complain-chk").forEach(chk => {
-                    const chkVal = chk.value.trim().toLowerCase();
-                    const isMatch = selectedSet.has(chkVal);
-                    chk.checked = isMatch;
-                    chk.closest(".form-check")?.classList.toggle("is-checked", isMatch);
-                });
-                const countBadge = document.getElementById("complainSelectedCount");
-                if (countBadge) {
-                    const totalChecked = document.querySelectorAll(".complain-chk:checked").length;
-                    countBadge.textContent = `${totalChecked} Selected`;
-                }
-            }
-
-            // Trigger DueAmount recalculation if present
-            document.getElementById("TakenAmount")?.dispatchEvent(new Event("input", { bubbles: true }));
-        }
-
-        function initPendingJobsModal() {
-            const modalEl = document.getElementById("pendingJobsModal");
-            const searchInput = document.getElementById("txtPendingJobSearch");
-            const clearSearchBtn = document.getElementById("btnClearPendingSearch");
-            const tableBody = document.getElementById("tblModalPendingJobBody");
-            const noMatchRow = document.getElementById("pendingJobNoMatchRow");
-            const confirmSelectBtn = document.getElementById("btnConfirmSelectJob");
-            const feedbackEl = document.getElementById("serialUpdateFeedback");
-
-            if (!tableBody) return;
-
-            function getJobRows() {
-                return Array.from(tableBody.querySelectorAll("tr[data-job-no]"));
-            }
-
-            function setFeedback(message, isError = false) {
-                if (!feedbackEl) return;
-                feedbackEl.textContent = message || "";
-                feedbackEl.classList.toggle("text-danger", isError);
-                feedbackEl.classList.toggle("text-muted", !isError);
-            }
-
-            function filterPendingJobs() {
-                const query = (searchInput?.value || "").trim().toLowerCase();
-                const rows = getJobRows();
-                let visibleCount = 0;
-
-                rows.forEach(row => {
-                    const searchableText = [
-                        row.dataset.jobNo,
-                        row.dataset.primaryPhone,
-                        row.dataset.customerName,
-                        row.dataset.productName,
-                        row.dataset.serialNumber,
-                        row.dataset.status,
-                        row.textContent
-                    ]
-                        .join(" ")
-                        .toLowerCase();
-
-                    const matches = !query || searchableText.includes(query);
-                    row.classList.toggle("d-none", !matches);
-                    if (matches) visibleCount++;
-                });
-
-                if (noMatchRow) {
-                    noMatchRow.classList.toggle("d-none", !(rows.length > 0 && visibleCount === 0));
-                }
-            }
-
-            function toggleSerialEditMode(row, isEditing) {
-                const wrapper = row.querySelector(".serial-cell-wrapper");
-                if (!wrapper) return;
-
-                const displaySpan = wrapper.querySelector(".serial-display");
-                const editBtn = wrapper.querySelector(".btn-edit-serial");
-                const editInput = wrapper.querySelector(".serial-edit-input");
-                const updateBtn = wrapper.querySelector(".btn-update-serial");
-                const cancelBtn = wrapper.querySelector(".btn-cancel-serial");
-
-                displaySpan?.classList.toggle("d-none", isEditing);
-                editBtn?.classList.toggle("d-none", isEditing);
-                updateBtn?.classList.toggle("d-none", !isEditing);
-                cancelBtn?.classList.toggle("d-none", !isEditing);
-
-                if (editInput) {
-                    editInput.classList.toggle("d-none", !isEditing);
-                    if (isEditing) {
-                        editInput.value = row.dataset.serialNumber || (displaySpan ? displaySpan.textContent.trim() : "");
-                        editInput.focus();
-                        editInput.select();
+                // Sync Complain Type checkboxes if ComplainType string is returned
+                const complainRaw = getVal("ComplainType");
+                if (typeof complainRaw === "string") {
+                    const selectedSet = new Set(
+                        complainRaw.split(",").map(s => s.trim().toLowerCase()).filter(Boolean)
+                    );
+                    document.querySelectorAll(".complain-chk").forEach(chk => {
+                        const chkVal = chk.value.trim().toLowerCase();
+                        const isMatch = selectedSet.has(chkVal);
+                        chk.checked = isMatch;
+                        chk.closest(".form-check")?.classList.toggle("is-checked", isMatch);
+                    });
+                    const countBadge = document.getElementById("complainSelectedCount");
+                    if (countBadge) {
+                        const totalChecked = document.querySelectorAll(".complain-chk:checked").length;
+                        countBadge.textContent = `${totalChecked} Selected`;
                     }
                 }
+
+                // Trigger DueAmount recalculation if present
+                document.getElementById("TakenAmount")?.dispatchEvent(new Event("input", { bubbles: true }));
             }
 
-            async function saveSerialNumber(row, newSerial) {
-                const jobNo = row.dataset.jobNo;
-                const wrapper = row.querySelector(".serial-cell-wrapper");
-                const updateBtn = wrapper?.querySelector(".btn-update-serial");
-                const cancelBtn = wrapper?.querySelector(".btn-cancel-serial");
+            function initPendingJobsModal() {
+                const modalEl = document.getElementById("pendingJobsModal");
+                const searchInput = document.getElementById("txtPendingJobSearch");
+                const clearSearchBtn = document.getElementById("btnClearPendingSearch");
+                const tableBody = document.getElementById("tblModalPendingJobBody");
+                const noMatchRow = document.getElementById("pendingJobNoMatchRow");
+                const confirmSelectBtn = document.getElementById("btnConfirmSelectJob");
+                const feedbackEl = document.getElementById("serialUpdateFeedback");
 
-                if (!jobNo) {
-                    setFeedback("Job No is missing for this row.", true);
-                    return;
+                if (!tableBody) return;
+
+                function getJobRows() {
+                    return Array.from(tableBody.querySelectorAll("tr[data-job-no]"));
                 }
 
-                if (updateBtn) updateBtn.disabled = true;
-                if (cancelBtn) cancelBtn.disabled = true;
+                function setFeedback(message, isError = false) {
+                    if (!feedbackEl) return;
+                    feedbackEl.textContent = message || "";
+                    feedbackEl.classList.toggle("text-danger", isError);
+                    feedbackEl.classList.toggle("text-muted", !isError);
+                }
 
-                const antiForgeryToken = document.querySelector('input[name="__RequestVerificationToken"]')?.value || "";
-                const headers = { "Content-Type": "application/json" };
-                if (antiForgeryToken) headers["RequestVerificationToken"] = antiForgeryToken;
+                function filterPendingJobs() {
+                    const query = (searchInput?.value || "").trim().toLowerCase();
+                    const rows = getJobRows();
+                    let visibleCount = 0;
 
-                try {
-                    const response = await fetch("?handler=UpdateBarcode", {
-                        method: "POST",
-                        headers,
-                        body: JSON.stringify([{ jobNo, barcode: newSerial }])
+                    rows.forEach(row => {
+                        const searchableText = [
+                            row.dataset.jobNo,
+                            row.dataset.primaryPhone,
+                            row.dataset.customerName,
+                            row.dataset.productName,
+                            row.dataset.serialNumber,
+                            row.dataset.status,
+                            row.textContent
+                        ]
+                            .join(" ")
+                            .toLowerCase();
+
+                        const matches = !query || searchableText.includes(query);
+                        row.classList.toggle("d-none", !matches);
+                        if (matches) visibleCount++;
                     });
 
-                    const data = await response.json().catch(() => null);
-                    if (!response.ok || (data && data.success === false)) {
-                        throw new Error((data && data.message) || `Failed to update barcode (HTTP ${response.status}).`);
-                    }
-
-                    row.dataset.serialNumber = newSerial;
-                    const displaySpan = wrapper?.querySelector(".serial-display");
-                    if (displaySpan) displaySpan.textContent = newSerial;
-
-                    const editInput = wrapper?.querySelector(".serial-edit-input");
-                    if (editInput) editInput.value = newSerial;
-
-                    toggleSerialEditMode(row, false);
-                    filterPendingJobs();
-                    setFeedback((data && data.message) || `Barcode updated for Job ${jobNo}.`, false);
-                } catch (err) {
-                    setFeedback(err.message || "Could not update barcode.", true);
-                } finally {
-                    if (updateBtn) updateBtn.disabled = false;
-                    if (cancelBtn) cancelBtn.disabled = false;
-                }
-            }
-
-            searchInput?.addEventListener("input", filterPendingJobs);
-            clearSearchBtn?.addEventListener("click", function () {
-                if (searchInput) {
-                    searchInput.value = "";
-                    searchInput.focus();
-                }
-                filterPendingJobs();
-            });
-
-            tableBody.addEventListener("click", function (e) {
-                const editBtn = e.target.closest(".btn-edit-serial");
-                const updateBtn = e.target.closest(".btn-update-serial");
-                const cancelBtn = e.target.closest(".btn-cancel-serial");
-                const row = e.target.closest("tr[data-job-no]");
-
-                if (!row) return;
-
-                if (editBtn || updateBtn || cancelBtn || e.target.closest(".serial-edit-input")) {
-                    e.stopPropagation();
-                }
-
-                if (editBtn) {
-                    setFeedback("");
-                    toggleSerialEditMode(row, true);
-                    return;
-                }
-
-                if (cancelBtn) {
-                    setFeedback("");
-                    toggleSerialEditMode(row, false);
-                    return;
-                }
-
-                if (updateBtn) {
-                    const editInput = row.querySelector(".serial-edit-input");
-                    const newSerial = editInput ? editInput.value.trim() : "";
-                    if (!newSerial) {
-                        setFeedback("Serial number cannot be empty.", true);
-                        editInput?.focus();
-                        return;
-                    }
-                    saveSerialNumber(row, newSerial);
-                    return;
-                }
-
-                if (!e.target.closest(".job-row-radio")) {
-                    const radio = row.querySelector(".job-row-radio");
-                    if (radio && !radio.disabled) {
-                        radio.checked = true;
-                        radio.dispatchEvent(new Event("change", { bubbles: true }));
+                    if (noMatchRow) {
+                        noMatchRow.classList.toggle("d-none", !(rows.length > 0 && visibleCount === 0));
                     }
                 }
-            });
 
-            tableBody.addEventListener("keydown", function (e) {
-                const editInput = e.target.closest(".serial-edit-input");
-                if (!editInput) return;
+                function toggleSerialEditMode(row, isEditing) {
+                    const wrapper = row.querySelector(".serial-cell-wrapper");
+                    if (!wrapper) return;
 
-                const row = editInput.closest("tr[data-job-no]");
-                if (!row) return;
+                    const displaySpan = wrapper.querySelector(".serial-display");
+                    const editBtn = wrapper.querySelector(".btn-edit-serial");
+                    const editInput = wrapper.querySelector(".serial-edit-input");
+                    const updateBtn = wrapper.querySelector(".btn-update-serial");
+                    const cancelBtn = wrapper.querySelector(".btn-cancel-serial");
 
-                if (e.key === "Enter") {
-                    e.preventDefault();
-                    const newSerial = editInput.value.trim();
-                    if (!newSerial) {
-                        setFeedback("Serial number cannot be empty.", true);
-                        return;
-                    }
-                    saveSerialNumber(row, newSerial);
-                } else if (e.key === "Escape") {
-                    e.preventDefault();
-                    setFeedback("");
-                    toggleSerialEditMode(row, false);
-                }
-            });
+                    displaySpan?.classList.toggle("d-none", isEditing);
+                    editBtn?.classList.toggle("d-none", isEditing);
+                    updateBtn?.classList.toggle("d-none", !isEditing);
+                    cancelBtn?.classList.toggle("d-none", !isEditing);
 
-            confirmSelectBtn?.addEventListener("click", async function () {
-                const selectedRadio = tableBody.querySelector('input[type="radio"][name="rdoSelectedJob"]:checked');
-                if (!selectedRadio) {
-                    setFeedback("Please select a job first.", true);
-                    return;
-                }
-
-                const jobNo = selectedRadio.value.trim();
-                const originalBtnText = confirmSelectBtn.textContent;
-                confirmSelectBtn.disabled = true;
-                confirmSelectBtn.textContent = "Loading...";
-                setFeedback(`Loading job card ${jobNo}...`, false);
-
-                try {
-                    const url = `${window.location.pathname}?handler=JobCardInfo&jobNo=${encodeURIComponent(jobNo)}`;
-                    const response = await fetch(url, {
-                        method: "GET",
-                        headers: {
-                            "Accept": "application/json",
-                            "X-Requested-With": "XMLHttpRequest"
+                    if (editInput) {
+                        editInput.classList.toggle("d-none", !isEditing);
+                        if (isEditing) {
+                            editInput.value = row.dataset.serialNumber || (displaySpan ? displaySpan.textContent.trim() : "");
+                            editInput.focus();
+                            editInput.select();
                         }
-                    });
-
-                    if (!response.ok) {
-                        let errorMsg = `Failed to load job info (HTTP ${response.status}).`;
-                        try {
-                            const errBody = await response.json();
-                            if (errBody?.message) errorMsg = errBody.message;
-                        } catch (_) { }
-                        throw new Error(errorMsg);
                     }
-
-                    const jobCard = await response.json();
-
-                    const selectedRow = selectedRadio.closest("tr.pending-job-row");
-                    const editedSerial = selectedRow?.querySelector(".serial-display")?.textContent?.trim();
-                    if (editedSerial && !jobCard.barcode && !jobCard.Barcode) {
-                        jobCard.barcode = editedSerial;
-                    }
-
-                    populateJobCardForm(jobCard);
-                    unlockLoadedFields();
-
-                    document.dispatchEvent(new CustomEvent("jobcard:loaded", { detail: jobCard }));
-
-                    if (modalEl && window.bootstrap?.Modal) {
-                        const bsModal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
-                        bsModal.hide();
-                        cleanupModalAndPageLocks()
-                    }
-
-                    setFeedback("", false);
-                } catch (err) {
-                    console.error("Error loading JobCardInfo:", err);
-                    setFeedback(err.message || "Error loading job card details.", true);
-                } finally {
-                    confirmSelectBtn.disabled = false;
-                    confirmSelectBtn.textContent = originalBtnText;
                 }
-            });
-        }
-                function cleanupModalAndPageLocks() {
-            // 1. Remove any stuck Bootstrap modal backdrops and body lock classes
-            document.querySelectorAll(".modal-backdrop").forEach((backdrop) => backdrop.remove());
-            document.body.classList.remove("modal-open");
-            document.body.style.removeProperty("overflow");
-            document.body.style.removeProperty("padding-right");
 
-            // 2. Remove any inert/disabled/overlay states on the main layout or form
-            document.querySelectorAll("[inert]").forEach((el) => el.removeAttribute("inert"));
+                async function saveSerialNumber(row, newSerial) {
+                    const jobNo = row.dataset.jobNo;
+                    const wrapper = row.querySelector(".serial-cell-wrapper");
+                    const updateBtn = wrapper?.querySelector(".btn-update-serial");
+                    const cancelBtn = wrapper?.querySelector(".btn-cancel-serial");
 
-            const form = document.getElementById("callCenterForm");
-            if (form) {
-                form.removeAttribute("disabled");
-                form.style.removeProperty("pointer-events");
-                form.style.removeProperty("opacity");
+                    if (!jobNo) {
+                        setFeedback("Job No is missing for this row.", true);
+                        return;
+                    }
+
+                    if (updateBtn) updateBtn.disabled = true;
+                    if (cancelBtn) cancelBtn.disabled = true;
+
+                    const antiForgeryToken = document.querySelector('input[name="__RequestVerificationToken"]')?.value || "";
+                    const headers = { "Content-Type": "application/json" };
+                    if (antiForgeryToken) headers["RequestVerificationToken"] = antiForgeryToken;
+
+                    try {
+                        const response = await fetch("?handler=UpdateBarcode", {
+                            method: "POST",
+                            headers,
+                            body: JSON.stringify([{ jobNo, barcode: newSerial }])
+                        });
+
+                        const data = await response.json().catch(() => null);
+                        if (!response.ok || (data && data.success === false)) {
+                            throw new Error((data && data.message) || `Failed to update barcode (HTTP ${response.status}).`);
+                        }
+
+                        row.dataset.serialNumber = newSerial;
+                        const displaySpan = wrapper?.querySelector(".serial-display");
+                        if (displaySpan) displaySpan.textContent = newSerial;
+
+                        const editInput = wrapper?.querySelector(".serial-edit-input");
+                        if (editInput) editInput.value = newSerial;
+
+                        toggleSerialEditMode(row, false);
+                        filterPendingJobs();
+                        setFeedback((data && data.message) || `Barcode updated for Job ${jobNo}.`, false);
+                    } catch (err) {
+                        setFeedback(err.message || "Could not update barcode.", true);
+                    } finally {
+                        if (updateBtn) updateBtn.disabled = false;
+                        if (cancelBtn) cancelBtn.disabled = false;
+                    }
+                }
+
+                searchInput?.addEventListener("input", filterPendingJobs);
+                clearSearchBtn?.addEventListener("click", function () {
+                    if (searchInput) {
+                        searchInput.value = "";
+                        searchInput.focus();
+                    }
+                    filterPendingJobs();
+                });
+
+                tableBody.addEventListener("click", function (e) {
+                    const editBtn = e.target.closest(".btn-edit-serial");
+                    const updateBtn = e.target.closest(".btn-update-serial");
+                    const cancelBtn = e.target.closest(".btn-cancel-serial");
+                    const row = e.target.closest("tr[data-job-no]");
+
+                    if (!row) return;
+
+                    if (editBtn || updateBtn || cancelBtn || e.target.closest(".serial-edit-input")) {
+                        e.stopPropagation();
+                    }
+
+                    if (editBtn) {
+                        setFeedback("");
+                        toggleSerialEditMode(row, true);
+                        return;
+                    }
+
+                    if (cancelBtn) {
+                        setFeedback("");
+                        toggleSerialEditMode(row, false);
+                        return;
+                    }
+
+                    if (updateBtn) {
+                        const editInput = row.querySelector(".serial-edit-input");
+                        const newSerial = editInput ? editInput.value.trim() : "";
+                        if (!newSerial) {
+                            setFeedback("Serial number cannot be empty.", true);
+                            editInput?.focus();
+                            return;
+                        }
+                        saveSerialNumber(row, newSerial);
+                        return;
+                    }
+
+                    if (!e.target.closest(".job-row-radio")) {
+                        const radio = row.querySelector(".job-row-radio");
+                        if (radio && !radio.disabled) {
+                            radio.checked = true;
+                            radio.dispatchEvent(new Event("change", { bubbles: true }));
+                        }
+                    }
+                });
+
+                tableBody.addEventListener("keydown", function (e) {
+                    const editInput = e.target.closest(".serial-edit-input");
+                    if (!editInput) return;
+
+                    const row = editInput.closest("tr[data-job-no]");
+                    if (!row) return;
+
+                    if (e.key === "Enter") {
+                        e.preventDefault();
+                        const newSerial = editInput.value.trim();
+                        if (!newSerial) {
+                            setFeedback("Serial number cannot be empty.", true);
+                            return;
+                        }
+                        saveSerialNumber(row, newSerial);
+                    } else if (e.key === "Escape") {
+                        e.preventDefault();
+                        setFeedback("");
+                        toggleSerialEditMode(row, false);
+                    }
+                });
+
+                confirmSelectBtn?.addEventListener("click", async function () {
+                    const selectedRadio = tableBody.querySelector('input[type="radio"][name="rdoSelectedJob"]:checked');
+                    if (!selectedRadio) {
+                        setFeedback("Please select a job first.", true);
+                        return;
+                    }
+
+                    const jobNo = selectedRadio.value.trim();
+                    const originalBtnText = confirmSelectBtn.textContent;
+                    confirmSelectBtn.disabled = true;
+                    confirmSelectBtn.textContent = "Loading...";
+                    setFeedback(`Loading job card ${jobNo}...`, false);
+
+                    try {
+                        const url = `${window.location.pathname}?handler=JobCardInfo&jobNo=${encodeURIComponent(jobNo)}`;
+                        const response = await fetch(url, {
+                            method: "GET",
+                            headers: {
+                                "Accept": "application/json",
+                                "X-Requested-With": "XMLHttpRequest"
+                            }
+                        });
+
+                        if (!response.ok) {
+                            let errorMsg = `Failed to load job info (HTTP ${response.status}).`;
+                            try {
+                                const errBody = await response.json();
+                                if (errBody?.message) errorMsg = errBody.message;
+                            } catch (_) { }
+                            throw new Error(errorMsg);
+                        }
+
+                        const jobCard = await response.json();
+
+                        const selectedRow = selectedRadio.closest("tr.pending-job-row");
+                        const editedSerial = selectedRow?.querySelector(".serial-display")?.textContent?.trim();
+                        if (editedSerial && !jobCard.barcode && !jobCard.Barcode) {
+                            jobCard.barcode = editedSerial;
+                        }
+
+                        populateJobCardForm(jobCard);
+                        unlockLoadedFields();
+
+                        document.dispatchEvent(new CustomEvent("jobcard:loaded", { detail: jobCard }));
+
+                        if (modalEl && window.bootstrap?.Modal) {
+                            const bsModal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+                            bsModal.hide();
+                            cleanupModalAndPageLocks();
+                        }
+
+                        setFeedback("", false);
+                    } catch (err) {
+                        console.error("Error loading JobCardInfo:", err);
+                        setFeedback(err.message || "Error loading job card details.", true);
+                    } finally {
+                        confirmSelectBtn.disabled = false;
+                        confirmSelectBtn.textContent = originalBtnText;
+                    }
+                });
             }
 
-            // 3. Re-enable inputs/selects/textareas (except JobNo and DueAmount)
-            const isIndoor = document.getElementById("serviceLocationType")?.value === "Indoor";
-            document.querySelectorAll("#callCenterForm input, #callCenterForm select, #callCenterForm textarea").forEach((el) => {
-                if (el.id === "JobNo" || el.id === "DueAmount") return;
-                if (el.classList.contains("indoor-field") && !isIndoor) return;
-
-                el.disabled = false;
-                el.readOnly = false;
-                el.style.removeProperty("pointer-events");
-                el.classList.remove("bg-light", "disabled");
-
-                if (el.tagName === "SELECT" && el.id) {
-                    document.getElementById(`hidden_${el.id}`)?.remove();
-                }
-            });
-        }
-
             // =========================================================
-            // 6. SAVE JOB CARD TO DB
+            // 8. SAVE JOB CARD TO DATABASE
             // =========================================================
-            window.StoreJobCard2DB = function (serviceType = "Draft") {
+            window.StoreJobCard2DB = function () {
                 const jobNo = ($("#JobNo").val() || "").trim();
                 const receivedDateTime = ($("#ComplainReceivedDateTime").val() || "").trim();
                 const serviceCenterName = ($("#ddlBranch option:selected").text() || "").trim();
@@ -1707,9 +1888,10 @@
                 const replacementBatteryBarcode = ($("#txtReplacementBatteryBarcode").val() || "").trim();
                 const technicianRemarks = ($("#txtTechnicianRemarks").val() || "").trim();
                 const faultyType = ($("#txtFaultyType").val() || "").trim();
-                //const jobStatus = ($("#ddlJobStatus").val() || "").trim() || (serviceType === "Draft" ? "Draft" : "Open");
-                const jobStatus = "Open";
+                const jobStatus = ($("#JobStatus").val() || "").trim();
+                const statusReason = ($("#StatusReason").val() || "").trim();
                 const labourHr = parseFloat($("#txtLabourHr").val()) || 0;
+                const productSource = ($("#ProductSourceStatus").val() || "").trim();
 
                 const selectedComplains = [];
                 $(".complain-chk:checked").each(function () {
@@ -1718,24 +1900,42 @@
                 });
                 const complainType = selectedComplains.join(", ");
 
+                // Required field validation
+                if (!jobNo) {
+                    alert("Job number is required.");
+                    $("#JobNo").focus();
+                    return false;
+                }
                 if (!branchId) {
                     alert("Please select a Service Center Name first.");
                     $("#ddlBranch").focus();
                     return false;
                 }
-
                 if (!customerName) {
                     alert("Please enter Customer Name.");
                     $("#CustomerName").focus();
                     return false;
                 }
-
+                if (!customerMobile) {
+                    alert("Please enter Customer Mobile Number.");
+                    $("#CustomerMobile").focus();
+                    return false;
+                }
+                if (!brand) {
+                    alert("Please enter Product Brand.");
+                    $("#Brand").focus();
+                    return false;
+                }
+                if (!segment) {
+                    alert("Please enter Product Segment.");
+                    $("#Segment").focus();
+                    return false;
+                }
                 if (!model) {
                     alert("Please enter Product Model.");
                     $("#Model").focus();
                     return false;
                 }
-
                 if (!complainType) {
                     $("#complainTypeValidationMsg").removeClass("d-none");
                     alert("Please select at least one Complain Type.");
@@ -1748,7 +1948,7 @@
                     JobNo: jobNo || null,
                     ReceivedDateTime: receivedDateTime ? new Date(receivedDateTime).toISOString() : new Date().toISOString(),
                     ServiceCenterName: serviceCenterName || null,
-                    BranchID: branchId || null,
+                    BrID: branchId || null,
                     ServiceLocationType: serviceLocationType || null,
                     AgentMobile: agentMobile || null,
                     ComplainType: complainType,
@@ -1786,7 +1986,7 @@
                     HAPSBillNumber: null,
                     FaultyType: faultyType || null,
                     JobStatus: jobStatus,
-                    ServiceType: serviceType,
+                    StatusReason: statusReason,
                     JobCompletedDate: null,
                     DeliveryDateTime: null,
                     TransportType: transportType || null,
@@ -1795,6 +1995,7 @@
                     ReceiverID: receiverId || null,
                     ReceiverName: receiverName || null,
                     LabourHr: labourHr,
+                    ProductSource: productSource || null,
                     CreatedDateTime: new Date().toISOString(),
                     UpdatedDateTime: null
                 }];
@@ -1824,7 +2025,6 @@
                                 });
                         } else {
                             alert(data.message || "Job card saved successfully!");
-                            //location.reload();
                             window.location.href = "/Service/AgentConsole";
                         }
                     },
@@ -1838,14 +2038,24 @@
             };
 
             // =========================================================
-            // BOOTSTRAP ALL PAGE MODULES
+            // 9. NAVIGATION BUTTONS & PAGE INITIALIZATION
             // =========================================================
+            function initNavigationButtons() {
+                document.getElementById("btnFetchJobNo")?.addEventListener("click", function () {
+                    const url = new URL("./AgentConsoleList", window.location.href);
+                    window.location.href = url.toString();
+                });
+            }
+
             document.addEventListener("DOMContentLoaded", function () {
                 initServiceModeAndDefaults();
                 initCustomerSearch();
+                initProductSourceControls();
                 initBarcodeLookup();
                 initComplainTypes();
+                initJobStatusDropdowns();
                 initPendingJobsModal();
+                initNavigationButtons();
 
                 document.getElementById("btnSaveJobCard")?.addEventListener("click", function (e) {
                     e.preventDefault();
@@ -1853,19 +2063,5 @@
                 });
             });
         })();
-
-
-
-
-
-
-
     </script>
 }
-
-<script>
-   document.getElementById("btnFetchJobNo")?.addEventListener("click", function () {
-        const url = new URL("./AgentConsoleList", window.location.href);
-        window.location.href = url.toString();
-    });
-</script>
