@@ -295,9 +295,10 @@
                         Agent Mobile <span class="required-star">*</span>:
                     </label>
                     <select id="AgentMobile" name="AgentMobile" form="callCenterForm" class="form-select form-select-sm fw-semibold text-dark border shadow-sm" style="min-width: 215px;" required>
-                        <option value="01716199557" selected>01716199557</option>
-                        <option value="01711223344">01711223344</option>
-                        <option value="01819887766">01819887766</option>
+                        @foreach (var item in Model.UserMobileList)
+                        {
+                            <option value="@item.UserMobile">@item.UserMobile</option>
+                        }
                     </select>
                 </div>
             </div>
@@ -594,9 +595,13 @@
                         <label for="TransportType" class="form-label">Transport Type</label>
                         <select id="TransportType" name="TransportType" class="form-select indoor-field">
                             <option value="">-- Select Transport --</option>
-                            <option value="Customer Drop-off" selected="@(getTransportTypeForEdit == "Customer Drop-off")">Customer Drop-off</option>
-                            <option value="Courier" selected="@(getTransportTypeForEdit == "Courier")">Courier Service</option>
-                            <option value="Company Van" selected="@(getTransportTypeForEdit == "Company Van")">Company Van</option>
+                            @foreach (var item in Model.TransportList)
+                            {
+                                <option value="@item.TransportName" selected="@(getTransportTypeForEdit == item.TransportName)">
+                                    @item.TransportName
+                                </option>
+                            }
+                           
                         </select>
                     </div>
 
@@ -678,8 +683,13 @@
 
                     <div class="col-md-6">
                         <label for="StatusReason" class="form-label">Status Reason <span class="required-star">*</span></label>
-                        <select id="StatusReason" name="StatusReason" class="form-select" data-selected="@getStatusReasonForEdit" required>
-                            
+                        <select id="StatusReason" name="StatusReason" class="form-select"  required>
+                            @foreach (var item in Model.StatusReasonList)
+                            {
+                                <option value="@item.StatusReasonName" selected="@(getStatusReasonForEdit == item.StatusReasonName)">
+                                    @item.StatusReasonName
+                                </option>
+                            }
                         </select>
                     </div>
                 </div>
@@ -698,22 +708,7 @@
             // =========================================================
 
             // Dependent reason lists for Job Status ("Open" vs. "Close")
-            const STATUS_REASON_OPTIONS = {
-                Open: [
-                    "Job Ongoing",
-                    "Engineer Unavailable",
-                    "Spare Parts Shortage",
-                    "Waiting for Customer Approval",
-                    "Pending Inspection",
-                    "On Hold"
-                ],
-                Close: [
-                    "Complete Billing",
-                    "Repair Completed & Delivered",
-                    "Customer Cancelled",
-                    "Beyond Repair"
-                ]
-            };
+           
 
             // Fields that become editable when Product Source is "Outside"
             const OUTSIDE_EDITABLE_SELECTOR = "#Brand, #Product, #Model, .dealer-input";
@@ -1333,49 +1328,8 @@
             // =========================================================
             // 6. JOB STATUS & DEPENDENT STATUS REASON DROPDOWN
             // =========================================================
-            function populateStatusReasons(statusValue, preselectedValue = "") {
-                const reasonSelect = document.getElementById("StatusReason");
-                const headerBadge = document.getElementById("jobStatusHeaderBadge");
-                if (!reasonSelect) return;
-
-                // Keep placeholder option intact so required validation works properly
-                //reasonSelect.innerHTML = '<option value="">-- Select Status Reason --</option>';
-                 reasonSelect.innerHTML = '';
-
-                if (headerBadge) {
-                    headerBadge.textContent = statusValue || "Not Set";
-                    headerBadge.className = "badge " + (
-                        statusValue === "Open" ? "bg-warning text-dark" :
-                        statusValue === "Close" ? "bg-success" : "bg-secondary"
-                    );
-                }
-
-                const reasons = STATUS_REASON_OPTIONS[statusValue] || [];
-                reasonSelect.disabled = reasons.length === 0;
-
-                reasons.forEach((reason) => {
-                    const option = document.createElement("option");
-                    option.value = reason;
-                    option.textContent = reason;
-                    if (preselectedValue && preselectedValue === reason) {
-                        option.selected = true;
-                    }
-                    reasonSelect.appendChild(option);
-                });
-            }
-
-            function initJobStatusDropdowns() {
-                const statusSelect = document.getElementById("JobStatus");
-                const reasonSelect = document.getElementById("StatusReason");
-                if (!statusSelect || !reasonSelect) return;
-
-                const initialReason = reasonSelect.dataset.selected || "";
-                populateStatusReasons(statusSelect.value, initialReason);
-
-                statusSelect.addEventListener("change", () => {
-                    populateStatusReasons(statusSelect.value, "");
-                });
-            }
+          
+         
 
             // =========================================================
             // 7. PENDING JOBS MODAL: SEARCH, SERIAL EDIT & LOAD JOB CARD
@@ -2057,7 +2011,6 @@
                 initProductSourceControls();
                 initBarcodeLookup();
                 initComplainTypes();
-                initJobStatusDropdowns();
                 initPendingJobsModal();
                 initNavigationButtons();
 

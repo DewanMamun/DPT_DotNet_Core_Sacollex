@@ -62,6 +62,7 @@ namespace WebSacollex.Pages.Service
             jobWorkshopSalesLabourAccList = await LoadjobWorkshopSalesLabourAccAsync();
             jobWorkshopCardChargesAccList = await LoadjobWorkshopCardChargesAccAsync();
 
+            StatusReasonList = await LoadStatusReasonsAsync();
         }
 
         // GET: /CallCenter/AgentConsole?handler=SearchCustomerMobile&mobile=09
@@ -1277,6 +1278,40 @@ namespace WebSacollex.Pages.Service
 
             return new JsonResult(new { isAvailable = false });
         }
+
+        public List<StatusReasonModel> StatusReasonList { get; set; } = new();
+
+        public class StatusReasonModel
+        {
+            public string StatusReasonName { get; set; } = string.Empty;
+        }
+
+        private async Task<List<StatusReasonModel>> LoadStatusReasonsAsync()
+        {
+            var statusReasons = new List<StatusReasonModel>();
+            string query;
+            query = @"SELECT     StatusReasonName
+                FROM         dbo.JobCardStatusReason";
+
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+
+            await conn.OpenAsync();
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                statusReasons.Add(new StatusReasonModel
+                {
+                    StatusReasonName = reader.IsDBNull(0) ? string.Empty : reader.GetString(0)
+                });
+            }
+
+            return statusReasons;
+        }
+
+
 
 
 

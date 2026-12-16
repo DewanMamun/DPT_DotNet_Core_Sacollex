@@ -1400,8 +1400,13 @@
 
                     <div class="col-md-6">
                         <label for="StatusReason" class="form-label">Status Reason <span class="required-star">*</span></label>
-                        <select id="StatusReason" name="StatusReason" class="form-select" data-selected="@getStatusReasonForEdit" required>
-                            
+                        <select id="StatusReason" name="StatusReason" class="form-select" required>
+                            @foreach (var item in Model.StatusReasonList)
+                            {
+                                <option value="@item.StatusReasonName" selected="@(getStatusReasonForEdit == item.StatusReasonName)">
+                                    @item.StatusReasonName
+                                </option>
+                            }
                         </select>
                     </div>
                 </div>
@@ -1419,23 +1424,7 @@
             // 0. SHARED HELPERS & CONFIGURATION
             // =========================================================
 
-            // Dependent reason lists for Job Status ("Open" vs. "Close")
-            const STATUS_REASON_OPTIONS = {
-                Open: [
-                    "Job Ongoing",
-                    "Engineer Unavailable",
-                    "Spare Parts Shortage",
-                    "Waiting for Customer Approval",
-                    "Pending Inspection",
-                    "On Hold"
-                ],
-                Close: [
-                    "Complete Billing",
-                    "Repair Completed & Delivered",
-                    "Customer Cancelled",
-                    "Beyond Repair"
-                ]
-            };
+           
 
             // Fields that become editable when Product Source is "Outside"
             const OUTSIDE_EDITABLE_SELECTOR = "#Brand, #Product, #Model, .dealer-input";
@@ -2055,49 +2044,8 @@
             // =========================================================
             // 6. JOB STATUS & DEPENDENT STATUS REASON DROPDOWN
             // =========================================================
-            function populateStatusReasons(statusValue, preselectedValue = "") {
-                const reasonSelect = document.getElementById("StatusReason");
-                const headerBadge = document.getElementById("jobStatusHeaderBadge");
-                if (!reasonSelect) return;
-
-                // Keep placeholder option intact so required validation works properly
-                //reasonSelect.innerHTML = '<option value="">-- Select Status Reason --</option>';
-                 reasonSelect.innerHTML = '';
-
-                if (headerBadge) {
-                    headerBadge.textContent = statusValue || "Not Set";
-                    headerBadge.className = "badge " + (
-                        statusValue === "Open" ? "bg-warning text-dark" :
-                        statusValue === "Close" ? "bg-success" : "bg-secondary"
-                    );
-                }
-
-                const reasons = STATUS_REASON_OPTIONS[statusValue] || [];
-                reasonSelect.disabled = reasons.length === 0;
-
-                reasons.forEach((reason) => {
-                    const option = document.createElement("option");
-                    option.value = reason;
-                    option.textContent = reason;
-                    if (preselectedValue && preselectedValue === reason) {
-                        option.selected = true;
-                    }
-                    reasonSelect.appendChild(option);
-                });
-            }
-
-            function initJobStatusDropdowns() {
-                const statusSelect = document.getElementById("JobStatus");
-                const reasonSelect = document.getElementById("StatusReason");
-                if (!statusSelect || !reasonSelect) return;
-
-                const initialReason = reasonSelect.dataset.selected || "";
-                populateStatusReasons(statusSelect.value, initialReason);
-
-                statusSelect.addEventListener("change", () => {
-                    populateStatusReasons(statusSelect.value, "");
-                });
-            }
+          
+           
 
             // =========================================================
             // 7. PENDING JOBS MODAL: SEARCH, SERIAL EDIT & LOAD JOB CARD
@@ -2779,7 +2727,6 @@
                 initProductSourceControls();
                 initBarcodeLookup();
                 initComplainTypes();
-                initJobStatusDropdowns();
                 initPendingJobsModal();
                 initNavigationButtons();
 

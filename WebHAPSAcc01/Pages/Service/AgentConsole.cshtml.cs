@@ -52,6 +52,10 @@ namespace WebSacollex.Pages.CallCenter
             JobRefNumber = await GetLastJobRefNumberAsync(jobDate);
             myComplainCategories = await LoadComplainCategoriesAsync();
             technicaianList = await LoadTechnicaianAsync();
+            UserMobileList = await LoadUserMobilesAsync();
+            TransportList = await LoadTransportsAsync();
+            StatusReasonList = await LoadStatusReasonsAsync();
+
 
         }
 
@@ -685,13 +689,8 @@ namespace WebSacollex.Pages.CallCenter
         FROM dbo.JobCard
         WHERE [JobNo] = @JobNo;";
 
-            // 2. Update Status of the complaint in CC_Complaints table to 'Close' for each JobNo in the model
-            const string updateStatusSql = @"
-        UPDATE dbo.CC_Complaints
-        SET [Status] = 'Close'
-        WHERE [TicketNo] = @JobNo;";
 
-            // 3. Update existing JobCard row when JobNo exists (preserves CreatedDateTime)
+            // 2. Update existing JobCard row when JobNo exists (preserves CreatedDateTime)
             const string updateJobCardSql = @"
         UPDATE dbo.JobCard
         SET [ReceivedDateTime] = @ReceivedDateTime,[BrID] = @BrID, [ServiceCenterName] = @ServiceCenterName,[ServiceLocationType] = @ServiceLocationType, [ComplainType] = @ComplainType,
@@ -714,7 +713,7 @@ namespace WebSacollex.Pages.CallCenter
             [ReceiverName] = @ReceiverName,[ProductSource] = @ProductSource, [UpdatedDateTime] = @UpdatedDateTime
         WHERE [JobNo] = @JobNo;";
 
-            // 4. Insert new JobCard row when JobNo does not exist
+            // 3. Insert new JobCard row when JobNo does not exist
             const string insertSql = @"
         INSERT INTO dbo.JobCard
             ([JobNo], [ReceivedDateTime], [BrID], [ServiceCenterName], [ServiceLocationType], [ComplainType], [CustomerType], [CustomerName],
@@ -748,13 +747,7 @@ namespace WebSacollex.Pages.CallCenter
                     var jobStatus = item.JobStatus?.Trim();
                     var receiverId = string.IsNullOrWhiteSpace(item.ReceiverID) ? username : item.ReceiverID;
 
-                    // Update CC_Complaints status when JobNo / TicketNo is provided
-                    if (!string.IsNullOrWhiteSpace(jobNoTrimmed))
-                    {
-                        await using var updateStatusCmd = new SqlCommand(updateStatusSql, conn, tx);
-                        updateStatusCmd.Parameters.Add("@JobNo", SqlDbType.VarChar, 30).Value = jobNoTrimmed;
-                        await updateStatusCmd.ExecuteNonQueryAsync();
-                    }
+                    
 
                     // Check whether JobNo already exists in dbo.JobCard
                     bool exists = false;
@@ -999,6 +992,113 @@ namespace WebSacollex.Pages.CallCenter
 
             return technicians;
         }
+
+
+        public List<UserMobileModel> UserMobileList { get; set; } = new();
+
+        public class UserMobileModel
+        {
+            public string UserMobile { get; set; } = string.Empty;
+        }
+
+        private async Task<List<UserMobileModel>> LoadUserMobilesAsync()
+        {
+            var userMobiles = new List<UserMobileModel>();
+            var username = HttpContext.Session.GetString("Username");
+            string query;
+            query = @"
+                   SELECT     UserName, UserMobile
+                    FROM         dbo.TBLCOM110070300
+                    WHERE     (UserName = @UserName)";
+
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+
+            cmd.Parameters.AddWithValue("@UserName", username);
+
+            await conn.OpenAsync();
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                userMobiles.Add(new UserMobileModel
+                {
+                    UserMobile = reader.IsDBNull(1) ? string.Empty : reader.GetString(1)
+                });
+            }
+
+            return userMobiles;
+        }
+
+
+        public List<TransportModel> TransportList { get; set; } = new();
+
+        public class TransportModel
+        {
+            public string TransportName { get; set; } = string.Empty;
+        }
+
+        private async Task<List<TransportModel>> LoadTransportsAsync()
+        {
+            var transports = new List<TransportModel>();
+            string query;
+            query = @"SELECT     TransportName
+                    FROM         dbo.JobCardTransport";
+
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+
+            await conn.OpenAsync();
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                transports.Add(new TransportModel
+                {
+                    TransportName = reader.IsDBNull(0) ? string.Empty : reader.GetString(0)
+                });
+            }
+
+            return transports;
+        }
+
+
+        public List<StatusReasonModel> StatusReasonList { get; set; } = new();
+
+        public class StatusReasonModel
+        {
+            public string StatusReasonName { get; set; } = string.Empty;
+        }
+
+        private async Task<List<StatusReasonModel>> LoadStatusReasonsAsync()
+        {
+            var statusReasons = new List<StatusReasonModel>();
+            string query;
+            query = @"SELECT     StatusReasonName
+                FROM         dbo.JobCardStatusReason";
+
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+
+            await conn.OpenAsync();
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                statusReasons.Add(new StatusReasonModel
+                {
+                    StatusReasonName = reader.IsDBNull(0) ? string.Empty : reader.GetString(0)
+                });
+            }
+
+            return statusReasons;
+        }
+
+
+
 
 
 
