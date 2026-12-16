@@ -51,8 +51,17 @@ namespace WebSacollex.Pages.Service
             PendingJobList = await LoadPendingJobAsync();
             JobRefNumber = await GetLastJobRefNumberAsync(jobDate);
             myComplainCategories = await LoadComplainCategoriesAsync();
-            technicaianList = await LoadTechnicaianAsync();
+            TechnicianList = await LoadTechniciansAsync();
             sparePartsList = await LoadSparePartsAsync();
+
+            jobSparesSalesAccList = await LoadjobSparesSalesAccAsync();
+            jobWorkshopDisAccList = await LoadjobWorkshopDisAccAsync();
+            jobWorkshopVATAccList = await LoadjobWorkshopVATAccAsync();
+            jobWorkshopCashBankAccList = await LoadjobWorkshopCashBankAccAsync();
+            jobWarrantyExpAccList = await LoadjobWarrantyExpAccAsync();
+            jobWorkshopSalesLabourAccList = await LoadjobWorkshopSalesLabourAccAsync();
+            jobWorkshopCardChargesAccList = await LoadjobWorkshopCardChargesAccAsync();
+
         }
 
         // GET: /CallCenter/AgentConsole?handler=SearchCustomerMobile&mobile=09
@@ -326,7 +335,7 @@ namespace WebSacollex.Pages.Service
 
         public class ComplainCategories
         {
-            public int ComplainTypeID { get; set; }
+            public string ComplainTypeCode { get; set; }
             public string ComplainTypeName { get; set; } = string.Empty;
         }
 
@@ -335,10 +344,10 @@ namespace WebSacollex.Pages.Service
             var categories = new List<ComplainCategories>();
 
             const string query = @"
-                                SELECT ComplainTypeID, ComplainTypeName
-                                FROM dbo.JobCardComplainType
-                                WHERE IsActive = 1
-                                ORDER BY DisplayOrder, ComplainTypeName;";
+                                SELECT     TOP (100) PERCENT ComplainTypeCode, ComplainTypeName
+                                FROM         dbo.JobCardComplainType
+                                WHERE     (IsActive = 1)
+                                ORDER BY ComplainTypeCode";
 
             await using var conn = (SqlConnection)CreateConnection();
             await using var cmd = new SqlCommand(query, conn);
@@ -350,7 +359,7 @@ namespace WebSacollex.Pages.Service
             {
                 categories.Add(new ComplainCategories
                 {
-                    ComplainTypeID = reader.GetInt32(0),
+                    ComplainTypeCode = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
                     ComplainTypeName = reader.IsDBNull(1) ? string.Empty : reader.GetString(1)
                 });
             }
@@ -361,41 +370,47 @@ namespace WebSacollex.Pages.Service
 
 
 
-        public List<Technicaian> technicaianList { get; set; } = new();
 
-        public class Technicaian
+
+
+        public List<Technician> TechnicianList { get; set; } = new();
+
+        public class Technician
         {
-            public string Id { get; set; } = string.Empty;
+            public string TechnicianID { get; set; } = string.Empty;
             public string TechnicianName { get; set; } = string.Empty;
-
         }
 
-
-        public async Task<List<Technicaian>> LoadTechnicaianAsync()
+        private async Task<List<Technician>> LoadTechniciansAsync()
         {
-            var technicaians = new List<Technicaian>();
+            var technicians = new List<Technician>();
 
-            const string query = @"
-                                SELECT     TOP (100) PERCENT Id, TechnicianName
-                                FROM         dbo.TBL_TECHNICIAN
-                                ORDER BY Id";
+
+            string query;
+            query = @"
+                            SELECT     TOP (100) PERCENT TechnicianID, TechnicianName
+                FROM         dbo.JobCardTechnician
+                ORDER BY TechnicianID";
+
 
             await using var conn = (SqlConnection)CreateConnection();
             await using var cmd = new SqlCommand(query, conn);
+
+
 
             await conn.OpenAsync();
             await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
 
             while (await reader.ReadAsync())
             {
-                technicaians.Add(new Technicaian
+                technicians.Add(new Technician
                 {
-                    Id = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
+                    TechnicianID = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
                     TechnicianName = reader.IsDBNull(1) ? string.Empty : reader.GetString(1)
                 });
             }
 
-            return technicaians;
+            return technicians;
         }
 
 
@@ -872,19 +887,18 @@ namespace WebSacollex.Pages.Service
             var jobCardInfoList = new List<JobCardInputModel>();
 
             const string query = @"
-        SELECT
-            JobNo, ReceivedDateTime,BrID, ServiceCenterName, ServiceLocationType,ComplainType, CustomerType,
-            CustomerName, Address, CustomerMobile, CustomerMobileAlt, Brand,
-            Segment, Model, Barcode, DealerCode, DealerName,
-            DealerAddress, DealerContactNumber, WarrantyStatus, DisplayProduct, ProductionDate,
-            FactoryWarehouseDeliveryDate, SalesDate, WarrantyCardSalesDate, CustomerProblem, ServiceEngineerAssignDate,
-            TechnicianID, TechnicianName, ProblematicPCBBarcode, TechnicianFoundProblem, TechnicianSolution,
-            ReplacementBatteryBarcode, TechnicianRemarks, ServiceCharge, PartsCharge, TakenAmount,
-            HAPSBillNumber, FaultyType, JobStatus, StatusReason, JobCompletedDate,
-            DeliveryDateTime, TransportType, CourierIdentificationRecv, CourierIdentificationDelv, ReceiverID,
-            ReceiverName, ProductSource, CreatedDateTime, UpdatedDateTime
-        FROM dbo.JobCard
-        WHERE JobNo = @JobNo;";
+                   SELECT     dbo.JobCard.JobNo, dbo.JobCard.ReceivedDateTime, dbo.JobCard.BrID, dbo.JobCard.ServiceCenterName, dbo.JobCard.ServiceLocationType, dbo.JobCard.ComplainType, 
+                      dbo.JobCard.CustomerType, dbo.JobCard.CustomerName, dbo.JobCard.Address, dbo.JobCard.CustomerMobile, dbo.JobCard.CustomerMobileAlt, dbo.JobCard.Brand, dbo.JobCard.Segment, 
+                      dbo.JobCard.Model, dbo.JobCard.Barcode, dbo.JobCard.DealerCode, dbo.JobCard.DealerName, dbo.JobCard.DealerAddress, dbo.JobCard.DealerContactNumber, dbo.JobCard.WarrantyStatus, 
+                      dbo.JobCard.DisplayProduct, dbo.JobCard.ProductionDate, dbo.JobCard.FactoryWarehouseDeliveryDate, dbo.JobCard.SalesDate, dbo.JobCard.WarrantyCardSalesDate, 
+                      dbo.JobCard.CustomerProblem, dbo.JobCard.ServiceEngineerAssignDate, dbo.JobCard.TechnicianID, dbo.JobCardTechnician.TechnicianName, dbo.JobCard.ProblematicPCBBarcode, 
+                      dbo.JobCard.TechnicianFoundProblem, dbo.JobCard.TechnicianSolution, dbo.JobCard.ReplacementBatteryBarcode, dbo.JobCard.TechnicianRemarks, dbo.JobCard.ServiceCharge, 
+                      dbo.JobCard.PartsCharge, dbo.JobCard.TakenAmount, dbo.JobCard.HAPSBillNumber, dbo.JobCard.FaultyType, dbo.JobCard.JobStatus, dbo.JobCard.StatusReason, dbo.JobCard.JobCompletedDate, 
+                      dbo.JobCard.DeliveryDateTime, dbo.JobCard.TransportType, dbo.JobCard.CourierIdentificationRecv, dbo.JobCard.CourierIdentificationDelv, dbo.JobCard.ReceiverID, dbo.JobCard.ReceiverName, 
+                      dbo.JobCard.ProductSource, dbo.JobCard.CreatedDateTime, dbo.JobCard.UpdatedDateTime
+                FROM         dbo.JobCard INNER JOIN
+                                      dbo.JobCardTechnician ON dbo.JobCard.TechnicianID = dbo.JobCardTechnician.TechnicianID
+                WHERE     (dbo.JobCard.JobNo = @JobNo)";
 
             await using var conn = (SqlConnection)CreateConnection();
             await using var cmd = new SqlCommand(query, conn);
@@ -1002,6 +1016,267 @@ namespace WebSacollex.Pages.Service
             return spareParts;
         }
 
+
+        public List<jobSparesSalesAcc> jobSparesSalesAccList { get; set; } = new();
+
+        public class jobSparesSalesAcc
+        {
+            public string AHead { get; set; } = string.Empty;
+
+        }
+
+        public async Task<List<jobSparesSalesAcc>> LoadjobSparesSalesAccAsync()
+        {
+            var spareParts = new List<jobSparesSalesAcc>();
+            const string query = "SELECT AHead FROM dbo.TBLACC110050500 WHERE (GStatus = 'AH') AND (AccConfig = 'Job Sales A/C')";
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+
+            await conn.OpenAsync();
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                spareParts.Add(new jobSparesSalesAcc
+                {
+                    AHead = reader.IsDBNull(0) ? string.Empty : reader.GetString(0)
+                });
+            }
+
+            return spareParts;
+        }
+
+        public List<jobWorkshopDisAcc> jobWorkshopDisAccList { get; set; } = new();
+
+        public class jobWorkshopDisAcc
+        {
+            public string AHead { get; set; } = string.Empty;
+
+        }
+
+        public async Task<List<jobWorkshopDisAcc>> LoadjobWorkshopDisAccAsync()
+        {
+            var spareParts = new List<jobWorkshopDisAcc>();
+            const string query = "SELECT AHead FROM dbo.TBLACC110050500 WHERE (GStatus = 'AH') AND (AccConfig = 'Job Discount A/C')";
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+
+            await conn.OpenAsync();
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                spareParts.Add(new jobWorkshopDisAcc
+                {
+                    AHead = reader.IsDBNull(0) ? string.Empty : reader.GetString(0)
+                });
+            }
+
+            return spareParts;
+        }
+
+
+        public List<jobWorkshopVATAcc> jobWorkshopVATAccList { get; set; } = new();
+
+        public class jobWorkshopVATAcc
+        {
+            public string AHead { get; set; } = string.Empty;
+
+        }
+
+        public async Task<List<jobWorkshopVATAcc>> LoadjobWorkshopVATAccAsync()
+        {
+            var spareParts = new List<jobWorkshopVATAcc>();
+            const string query = "SELECT AHead FROM dbo.TBLACC110050500 WHERE (GStatus = 'AH') AND (AccConfig = 'VAT A/C-Purchases/Sales Invoice')";
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+
+            await conn.OpenAsync();
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                spareParts.Add(new jobWorkshopVATAcc
+                {
+                    AHead = reader.IsDBNull(0) ? string.Empty : reader.GetString(0)
+                });
+            }
+
+            return spareParts;
+        }
+
+
+        public List<jobWorkshopCashBankAcc> jobWorkshopCashBankAccList { get; set; } = new();
+
+        public class jobWorkshopCashBankAcc
+        {
+            public string AHead { get; set; } = string.Empty;
+
+        }
+
+        public async Task<List<jobWorkshopCashBankAcc>> LoadjobWorkshopCashBankAccAsync()
+        {
+            var spareParts = new List<jobWorkshopCashBankAcc>();
+            const string query = "SELECT AHead FROM dbo.TBLACC110050500 WHERE (GStatus = 'AH') AND (AccConfig = 'Job Cash Bank A/C')";
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+
+            await conn.OpenAsync();
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                spareParts.Add(new jobWorkshopCashBankAcc
+                {
+                    AHead = reader.IsDBNull(0) ? string.Empty : reader.GetString(0)
+                });
+            }
+
+            return spareParts;
+        }
+
+        public List<jobWarrantyExpAcc> jobWarrantyExpAccList { get; set; } = new();
+
+        public class jobWarrantyExpAcc
+        {
+            public string AHead { get; set; } = string.Empty;
+
+        }
+
+        public async Task<List<jobWarrantyExpAcc>> LoadjobWarrantyExpAccAsync()
+        {
+            var spareParts = new List<jobWarrantyExpAcc>();
+
+            const string query = "SELECT AHead FROM dbo.TBLACC110050500 WHERE (GStatus = 'AH') AND (AccConfig = 'Job Warranty Expenses A/C')";
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+
+            await conn.OpenAsync();
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                spareParts.Add(new jobWarrantyExpAcc
+                {
+                    AHead = reader.IsDBNull(0) ? string.Empty : reader.GetString(0)
+                });
+            }
+
+            return spareParts;
+        }
+
+
+        public List<jobWorkshopSalesLabourAcc> jobWorkshopSalesLabourAccList { get; set; } = new();
+
+        public class jobWorkshopSalesLabourAcc
+        {
+            public string AHead { get; set; } = string.Empty;
+
+        }
+
+        public async Task<List<jobWorkshopSalesLabourAcc>> LoadjobWorkshopSalesLabourAccAsync()
+        {
+            var spareParts = new List<jobWorkshopSalesLabourAcc>();
+
+            const string query = "SELECT AHead FROM dbo.TBLACC110050500 WHERE (GStatus = 'AH') AND (AccConfig = 'Job Sales Labour A/C')";
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+
+            await conn.OpenAsync();
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                spareParts.Add(new jobWorkshopSalesLabourAcc
+                {
+                    AHead = reader.IsDBNull(0) ? string.Empty : reader.GetString(0)
+                });
+            }
+
+            return spareParts;
+        }
+
+
+        public List<jobWorkshopCardChargesAcc> jobWorkshopCardChargesAccList { get; set; } = new();
+
+        public class jobWorkshopCardChargesAcc
+        {
+            public string AHead { get; set; } = string.Empty;
+
+        }
+
+        public async Task<List<jobWorkshopCardChargesAcc>> LoadjobWorkshopCardChargesAccAsync()
+        {
+            var spareParts = new List<jobWorkshopCardChargesAcc>();
+
+            const string query = "SELECT AHead FROM dbo.TBLACC110050500 WHERE (GStatus = 'AH') AND (AccConfig = 'Job Card Charges A/C')";
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+
+            await conn.OpenAsync();
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                spareParts.Add(new jobWorkshopCardChargesAcc
+                {
+                    AHead = reader.IsDBNull(0) ? string.Empty : reader.GetString(0)
+                });
+            }
+
+            return spareParts;
+        }
+
+
+        // GET: ?handler=CheckBarcode&barcode=XYZ123
+        public async Task<IActionResult> OnGetCheckBarcodeAsync(string barcode, string brID, string productName = "IPS")
+        {
+            if (string.IsNullOrWhiteSpace(barcode) || string.IsNullOrWhiteSpace(brID) || string.IsNullOrWhiteSpace(productName))
+            {
+                return new JsonResult(new { isAvailable = false });
+            }
+
+            const string query = @"
+                  SELECT     TOP (1) dbo.vwInvUniqueQtyRate.ItemCode, dbo.vwInvUniqueQtyRate.ItemName, dbo.vwInvUniqueQtyRate.ProductID, SUM(dbo.vwInvUniqueQtyRate.Qty) AS Qty, 
+                                  dbo.vwInvUniqueQtyRate.Rate
+            FROM         dbo.vwInvUniqueQtyRate INNER JOIN
+                                  dbo.TBLSTC7000207990 ON dbo.vwInvUniqueQtyRate.ItemName = dbo.TBLSTC7000207990.ItemName
+            WHERE     (dbo.TBLSTC7000207990.ProductName = @ProductName) AND (dbo.vwInvUniqueQtyRate.BrID = @BrID) AND (dbo.vwInvUniqueQtyRate.ProductID = @Barcode)
+            GROUP BY dbo.vwInvUniqueQtyRate.ProductID, dbo.vwInvUniqueQtyRate.ItemCode, dbo.vwInvUniqueQtyRate.ItemName, dbo.vwInvUniqueQtyRate.Rate
+            HAVING      (SUM(dbo.vwInvUniqueQtyRate.Qty) > 0)
+            ORDER BY dbo.vwInvUniqueQtyRate.ProductID";
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+            cmd.Parameters.AddWithValue("@ProductName", productName.Trim());
+            cmd.Parameters.AddWithValue("@BrID", brID.Trim());
+            cmd.Parameters.AddWithValue("@Barcode", barcode.Trim());
+
+            await conn.OpenAsync();
+            await using var reader = await cmd.ExecuteReaderAsync();
+
+            if (await reader.ReadAsync())
+            {
+                return new JsonResult(new
+                {
+                    isAvailable = true,
+                    itemCode = reader.IsDBNull(0) ? "" : reader.GetString(0),
+                    itemName = reader.IsDBNull(1) ? "" : reader.GetString(1),
+                    productId = reader.IsDBNull(2) ? "" : reader.GetString(2),
+                    qty = reader.IsDBNull(3) ? 0 : Convert.ToDecimal(reader.GetValue(3)),
+                    rate = reader.IsDBNull(4) ? 0 : Convert.ToDecimal(reader.GetValue(4))
+                });
+            }
+
+            return new JsonResult(new { isAvailable = false });
+        }
 
 
 

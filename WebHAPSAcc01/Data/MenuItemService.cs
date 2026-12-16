@@ -94,6 +94,8 @@ namespace WebHAPSAcc01.Data
 
             var userLevel = FindUserLevel(UserName);
 
+            var userGroup = FindUserGroup(UserName);
+
             var taskItems = new List<RepeatTask >();
 
 
@@ -103,11 +105,12 @@ namespace WebHAPSAcc01.Data
 
                 using (var connection = new SqlConnection(_connectionString))
                 {
-                    var command = new SqlCommand(@"SELECT TDate, ItemName, PrId, GRType, Pages, Controller, UserName, UserLevel
-                                                FROM dbo.RepeatTask
-                                                WHERE UserLevel = @UserLevel Order By PrId", connection);
+                    var command = new SqlCommand(@"SELECT  ItemName, PrId, Pages, Controller, UserName, UserLevel
+                                                FROM dbo.AppMenus
+                                                WHERE UserLevel = @UserLevel AND UserGroup = @UserGroup Order By PrId", connection);
 
                     command.Parameters.AddWithValue("@UserLevel", userLevel);
+                    command.Parameters.AddWithValue("@UserGroup", userGroup);
 
                     connection.Open();
 
@@ -117,13 +120,12 @@ namespace WebHAPSAcc01.Data
                         {
                             taskItems.Add(new RepeatTask
                             {
-                                TDate = reader.GetDateTime(0),
-                                ItemName = reader.GetString(1),
-                                PrId = reader.GetInt32(2),
-                                GRType = reader.GetString(3),
-                                Pages = reader.GetString(4),
-                                Controller = reader.GetString(5),
-                                UserName = reader.GetString(6) // include if RepeatTask has this property
+                             
+                                ItemName = reader.GetString(0),
+                                PrId = reader.GetInt32(1),
+                                Pages = reader.GetString(2),
+                                Controller = reader.GetString(3),
+                                UserName = reader.GetString(4) // include if RepeatTask has this property
                             });
                         }
                     }
@@ -259,6 +261,35 @@ namespace WebHAPSAcc01.Data
 
             return UserLevel;
         }
+
+        public string FindUserGroup(string myUser)
+        {
+            string UserGroup = "";
+
+            using (var conn = new SqlConnection(_connectionString))
+            {
+                conn.Open();
+
+                string query = @"SELECT     UserGroup
+                                FROM         dbo.TBLCOM110070300
+                                WHERE     (UserName = @myUser)";
+
+                using (SqlCommand cmd = new SqlCommand(query, conn))
+                {
+                    cmd.Parameters.AddWithValue("@myUser", myUser);
+
+                    object result = cmd.ExecuteScalar();
+
+                    if (result != DBNull.Value && result != null)
+                    {
+                        UserGroup = Convert.ToString(result);
+                    }
+                }
+            }
+
+            return UserGroup;
+        }
+
 
 
 

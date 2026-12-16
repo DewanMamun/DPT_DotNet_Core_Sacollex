@@ -35,6 +35,7 @@ namespace WebSacollex.Pages.CallCenter
             var username = HttpContext.Session.GetString("Username");
             ViewData["User"] = username;
 
+            TechnicianList = await LoadTechniciansAsync();
 
             if (!string.IsNullOrEmpty(jobNo))
             {
@@ -320,12 +321,12 @@ namespace WebSacollex.Pages.CallCenter
 
 
 
-       
+
         public List<ComplainCategories> myComplainCategories { get; set; } = new();
 
         public class ComplainCategories
         {
-            public int ComplainTypeID { get; set; }
+            public string ComplainTypeCode { get; set; }
             public string ComplainTypeName { get; set; } = string.Empty;
         }
 
@@ -334,10 +335,10 @@ namespace WebSacollex.Pages.CallCenter
             var categories = new List<ComplainCategories>();
 
             const string query = @"
-                                SELECT ComplainTypeID, ComplainTypeName
-                                FROM dbo.JobCardComplainType
-                                WHERE IsActive = 1
-                                ORDER BY DisplayOrder, ComplainTypeName;";
+                                SELECT     TOP (100) PERCENT ComplainTypeCode, ComplainTypeName
+                                FROM         dbo.JobCardComplainType
+                                WHERE     (IsActive = 1)
+                                ORDER BY ComplainTypeCode";
 
             await using var conn = (SqlConnection)CreateConnection();
             await using var cmd = new SqlCommand(query, conn);
@@ -349,15 +350,13 @@ namespace WebSacollex.Pages.CallCenter
             {
                 categories.Add(new ComplainCategories
                 {
-                    ComplainTypeID = reader.GetInt32(0),
+                    ComplainTypeCode = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
                     ComplainTypeName = reader.IsDBNull(1) ? string.Empty : reader.GetString(1)
                 });
             }
 
             return categories;
         }
-
-
 
 
         public List<Technicaian> technicaianList { get; set; } = new();
@@ -871,19 +870,18 @@ namespace WebSacollex.Pages.CallCenter
             var jobCardInfoList = new List<JobCardInputModel>();
 
             const string query = @"
-        SELECT
-            JobNo, ReceivedDateTime,BrID, ServiceCenterName, ServiceLocationType,ComplainType, CustomerType,
-            CustomerName, Address, CustomerMobile, CustomerMobileAlt, Brand,
-            Segment, Model, Barcode, DealerCode, DealerName,
-            DealerAddress, DealerContactNumber, WarrantyStatus, DisplayProduct, ProductionDate,
-            FactoryWarehouseDeliveryDate, SalesDate, WarrantyCardSalesDate, CustomerProblem, ServiceEngineerAssignDate,
-            TechnicianID, TechnicianName, ProblematicPCBBarcode, TechnicianFoundProblem, TechnicianSolution,
-            ReplacementBatteryBarcode, TechnicianRemarks, ServiceCharge, PartsCharge, TakenAmount,
-            HAPSBillNumber, FaultyType, JobStatus, StatusReason, JobCompletedDate,
-            DeliveryDateTime, TransportType, CourierIdentificationRecv, CourierIdentificationDelv, ReceiverID,
-            ReceiverName, ProductSource, CreatedDateTime, UpdatedDateTime
-        FROM dbo.JobCard
-        WHERE JobNo = @JobNo;";
+                   SELECT     dbo.JobCard.JobNo, dbo.JobCard.ReceivedDateTime, dbo.JobCard.BrID, dbo.JobCard.ServiceCenterName, dbo.JobCard.ServiceLocationType, dbo.JobCard.ComplainType, 
+                      dbo.JobCard.CustomerType, dbo.JobCard.CustomerName, dbo.JobCard.Address, dbo.JobCard.CustomerMobile, dbo.JobCard.CustomerMobileAlt, dbo.JobCard.Brand, dbo.JobCard.Segment, 
+                      dbo.JobCard.Model, dbo.JobCard.Barcode, dbo.JobCard.DealerCode, dbo.JobCard.DealerName, dbo.JobCard.DealerAddress, dbo.JobCard.DealerContactNumber, dbo.JobCard.WarrantyStatus, 
+                      dbo.JobCard.DisplayProduct, dbo.JobCard.ProductionDate, dbo.JobCard.FactoryWarehouseDeliveryDate, dbo.JobCard.SalesDate, dbo.JobCard.WarrantyCardSalesDate, 
+                      dbo.JobCard.CustomerProblem, dbo.JobCard.ServiceEngineerAssignDate, dbo.JobCard.TechnicianID, dbo.JobCardTechnician.TechnicianName, dbo.JobCard.ProblematicPCBBarcode, 
+                      dbo.JobCard.TechnicianFoundProblem, dbo.JobCard.TechnicianSolution, dbo.JobCard.ReplacementBatteryBarcode, dbo.JobCard.TechnicianRemarks, dbo.JobCard.ServiceCharge, 
+                      dbo.JobCard.PartsCharge, dbo.JobCard.TakenAmount, dbo.JobCard.HAPSBillNumber, dbo.JobCard.FaultyType, dbo.JobCard.JobStatus, dbo.JobCard.StatusReason, dbo.JobCard.JobCompletedDate, 
+                      dbo.JobCard.DeliveryDateTime, dbo.JobCard.TransportType, dbo.JobCard.CourierIdentificationRecv, dbo.JobCard.CourierIdentificationDelv, dbo.JobCard.ReceiverID, dbo.JobCard.ReceiverName, 
+                      dbo.JobCard.ProductSource, dbo.JobCard.CreatedDateTime, dbo.JobCard.UpdatedDateTime
+                FROM         dbo.JobCard INNER JOIN
+                                      dbo.JobCardTechnician ON dbo.JobCard.TechnicianID = dbo.JobCardTechnician.TechnicianID
+                WHERE     (dbo.JobCard.JobNo = @JobNo)";
 
             await using var conn = (SqlConnection)CreateConnection();
             await using var cmd = new SqlCommand(query, conn);
@@ -961,6 +959,46 @@ namespace WebSacollex.Pages.CallCenter
             return jobCardInfoList;
         }
 
+
+        public List<Technician>TechnicianList { get; set; } = new();
+
+        public class Technician
+        {
+            public string TechnicianID { get; set; } = string.Empty;
+            public string TechnicianName { get; set; } = string.Empty;
+        }
+
+        private async Task<List<Technician>> LoadTechniciansAsync()
+        {
+            var technicians = new List<Technician>();
+            
+
+            string query;
+            query = @"
+                            SELECT     TOP (100) PERCENT TechnicianID, TechnicianName
+                FROM         dbo.JobCardTechnician
+                ORDER BY TechnicianID";
+
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+
+          
+
+            await conn.OpenAsync();
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                technicians.Add(new Technician
+                {
+                    TechnicianID = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
+                    TechnicianName = reader.IsDBNull(1) ? string.Empty : reader.GetString(1)
+                });
+            }
+
+            return technicians;
+        }
 
 
 

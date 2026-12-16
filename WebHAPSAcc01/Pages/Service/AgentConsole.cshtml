@@ -256,7 +256,7 @@
                     </label>
                     <select id="serviceLocationType" name="ServiceLocationType" form="callCenterForm" class="form-select fw-semibold shadow-sm">
                         <option value="Indoor" selected="@(getServiceLocationTypeForEdit == "Indoor")">🏢 Indoor (Service Center)</option>
-                        <option value="Outdoor" selected="@(getServiceLocationTypeForEdit == "Outdoor")">🚚 Outdoor (Call Center)</option>
+                        <option value="Outdoor" selected="@(getServiceLocationTypeForEdit == "Outdoor")">🚚 Outdoor (Home Service)</option>
                     </select>
                 </div>
 
@@ -536,10 +536,10 @@
                                             <input class="form-check-input complain-chk ms-1 me-2 mt-0"
                                                    type="checkbox"
                                                    value="@item.ComplainTypeName"
-                                                   data-id="@item.ComplainTypeID"
-                                                   id="chkComplain_@item.ComplainTypeID"
+                                                   data-id="@item.ComplainTypeCode"
+                                                   id="chkComplain_@item.ComplainTypeCode"
                                                    checked="@isChecked" />
-                                            <label class="form-check-label small mb-0 w-100" for="chkComplain_@item.ComplainTypeID" style="cursor: pointer;">
+                                            <label class="form-check-label small mb-0 w-100" for="chkComplain_@item.ComplainTypeCode" style="cursor: pointer;">
                                                 @item.ComplainTypeName
                                             </label>
                                         </div>
@@ -562,9 +562,13 @@
                         <label for="TechnicianIdName" class="form-label">Technician ID &amp; Name</label>
                         <select id="TechnicianIdName" name="TechnicianIdName" class="form-select">
                             <option value="">-- Assign Technician --</option>
-                            <option value="TECH-101 | Rahim Uddin" selected="@(getTechnicianCombinedForEdit == "TECH-101 | Rahim Uddin")">TECH-101 | Rahim Uddin</option>
-                            <option value="TECH-102 | Karim Hasan" selected="@(getTechnicianCombinedForEdit == "TECH-102 | Karim Hasan")">TECH-102 | Karim Hasan</option>
-                            <option value="TECH-103 | Tanvir Ahmed" selected="@(getTechnicianCombinedForEdit == "TECH-103 | Tanvir Ahmed")">TECH-103 | Tanvir Ahmed</option>
+                            @foreach (var item in Model.TechnicianList)
+                            {
+                                var combinedValue = $"{item.TechnicianID} | {item.TechnicianName}";
+                                <option value="@combinedValue" selected="@(getTechnicianCombinedForEdit == combinedValue)">
+                                    @combinedValue
+                                </option>
+                            }
                         </select>
                     </div>
 
@@ -1867,7 +1871,7 @@
                 const technicianRaw = ($("#TechnicianIdName").val() || "").trim();
                 const techParts = technicianRaw.split("|").map(s => s.trim());
                 const technicianId = techParts[0] || "";
-                const technicianName = techParts[1] || technicianRaw;
+                //const technicianName = techParts[1] || technicianRaw;
 
                 const serviceEngineerAssignDate = ($("#SeAssignDateTime").val() || "").trim();
                 const serviceCharge = parseFloat($("#ServiceCharge").val()) || 0;
@@ -1974,7 +1978,7 @@
                     CustomerProblem: customerProblem || null,
                     ServiceEngineerAssignDate: serviceEngineerAssignDate ? new Date(serviceEngineerAssignDate).toISOString() : null,
                     TechnicianID: technicianId || null,
-                    TechnicianName: technicianName || null,
+                    //TechnicianName: technicianName || null,
                     ProblematicPCBBarcode: null,
                     TechnicianFoundProblem: technicianFoundProblem || null,
                     TechnicianSolution: technicianSolution || null,

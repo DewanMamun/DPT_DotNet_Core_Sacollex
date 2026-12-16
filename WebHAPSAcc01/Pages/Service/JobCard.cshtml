@@ -220,6 +220,155 @@
 </style>
 
 
+<!-- Accounts Mapping Modal -->
+<div class="modal fade" id="accountsMappingModal" tabindex="-1" aria-labelledby="accountsMappingModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+
+            <!-- Modal Header -->
+            <div class="modal-header bg-light py-2 px-3 border-bottom">
+                <h6 class="modal-title fw-semibold text-dark d-flex align-items-center mb-0" id="accountsMappingModalLabel">
+                    @* <i class="bi bi-calculator text-primary me-2"></i> *@
+                    Default Ledger Account Mapping
+                </h6>
+                <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="modal-body p-3">
+                <p class="text-muted small mb-3">
+                    Select the Chart of Accounts ledgers for posting revenue, discounts, taxes, and service charges.
+                </p>
+
+                <div class="row g-3">
+                    <!-- Revenue & Labour Section -->
+                    <div class="col-md-6">
+                        <label asp-for="SalesAccountId" class="form-label small fw-semibold text-secondary mb-1">
+                            Sales Spares A/C @* <span class="text-danger">*</span> *@
+                        </label>
+                        <select asp-for="SalesAccountId" asp-items="Model.AccountList" id="ddlSalesAccount" class="form-select form-select-sm">
+                            @* <option value="">-- Select Sales Spares A/C --</option> *@
+                            @foreach (var item in Model.jobSparesSalesAccList)
+                            {
+                                <option value="@item.AHead">@item.AHead</option>
+                            }
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="SalesLabourAccountId" class="form-label small fw-semibold text-secondary mb-1">
+                            Sales Labour A/C
+                        </label>
+                        <select asp-for="SalesLabourAccountId" asp-items="Model.AccountList" id="ddlSalesLabourAccount" class="form-select form-select-sm">
+                            @*  <option value="">-- Select Sales Labour A/C --</option> *@
+                            @foreach (var item in Model.jobWorkshopSalesLabourAccList)
+                            {
+                                <option value="@item.AHead">@item.AHead</option>
+                            }
+                        </select>
+                    </div>
+
+                    <!-- Deductions & Expenses -->
+                    <div class="col-md-6">
+                        <label asp-for="DiscountAccountId" class="form-label small fw-semibold text-secondary mb-1">
+                            Discount A/C
+                        </label>
+                        <select asp-for="DiscountAccountId" asp-items="Model.AccountList" id="ddlDiscountAccount" class="form-select form-select-sm">
+                            @* <option value="">-- Select Discount A/C --</option> *@
+                            @foreach (var item in Model.jobWorkshopDisAccList)
+                            {
+                                <option value="@item.AHead">@item.AHead</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="WarrantyExpensesAccountId" class="form-label small fw-semibold text-secondary mb-1">
+                            Warranty Expenses A/C
+                        </label>
+                        <select asp-for="WarrantyExpensesAccountId" asp-items="Model.AccountList" id="ddlWarrantyExpensesAccount" class="form-select form-select-sm">
+                            @* <option value="">-- Select Warranty Expenses A/C --</option> *@
+                            @foreach (var item in Model.jobWarrantyExpAccList)
+                            {
+                                <option value="@item.AHead">@item.AHead</option>
+                            }
+                        </select>
+                    </div>
+
+                    <!-- Tax & Charges -->
+                    <div class="col-md-6">
+                        <label asp-for="VatAccountId" class="form-label small fw-semibold text-secondary mb-1">
+                            VAT A/C
+                        </label>
+                        <select asp-for="VatAccountId" asp-items="Model.AccountList" id="ddlVatAccount" class="form-select form-select-sm">
+                            @*  <option value="">-- Select VAT A/C --</option> *@
+                            @foreach (var item in Model.jobWorkshopVATAccList)
+                            {
+                                <option value="@item.AHead">@item.AHead</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="CardChargesAccountId" class="form-label small fw-semibold text-secondary mb-1">
+                            Card Charges A/C
+                        </label>
+                        <select asp-for="CardChargesAccountId" asp-items="Model.AccountList" id="ddlCardChargesAccount" class="form-select form-select-sm">
+                            @* <option value="">-- Select Card Charges A/C --</option> *@
+                            @foreach (var item in Model.jobWorkshopCardChargesAccList)
+                            {
+                                <option value="@item.AHead">@item.AHead</option>
+                            }
+                        </select>
+                    </div>
+
+                    <!-- Settlement Account (Full Width or Half Width) -->
+                    <div class="col-12">
+                        <hr class="my-1 text-muted opacity-25">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="CashBankAccountId" class="form-label small fw-semibold text-secondary mb-1">
+                            Cash / Bank A/C
+                        </label>
+                        <select asp-for="CashBankAccountId" asp-items="Model.CashBankAccountList" id="ddlCashBankAccount" class="form-select form-select-sm">
+                            @* <option value="">-- Select Cash / Bank A/C --</option> *@
+                            @foreach (var item in Model.jobWorkshopCashBankAccList)
+                            {
+                                <option value="@item.AHead">@item.AHead</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="CashBankAccountId" class="form-label small fw-semibold text-secondary mb-1">
+                            VAT Rate
+                        </label>
+                        <select asp-for="CashBankAccountId" asp-items="Model.CashBankAccountList" id="ddlCashBankAccount" class="form-select form-select-sm">
+                            <option value="0">0</option>
+                            <option value="15">15</option>
+                            <option value="10">10</option>
+                            <option value="7.5">7.5</option>
+                            <option value="5">5</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="modal-footer bg-light py-2 px-3 border-top">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">
+                    Close
+                </button>
+                <button type="button" id="btnSaveAccounts" class="btn btn-sm btn-primary px-3">
+                    <i class="bi bi-check2-circle me-1"></i> Apply Accounts
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
 <!-- MAIN CONSOLE BODY -->
 <div class="container-fluid py-4 px-lg-3">
 
@@ -235,6 +384,10 @@
                 <a href="/Service/JobCard" class="btn btn-outline-light btn-sm px-3">
                    Refresh
                 </a>
+                <button type="button" id="btnAccounts" class="btn btn-sm btn-outline-warning"
+                        data-bs-toggle="modal" data-bs-target="#accountsMappingModal">
+                        Accounts
+                </button>
                 <button type="button" id="btnBilling" class="btn btn-sm btn-outline-warning">
                     Billing
                 </button>
@@ -536,10 +689,10 @@
                                             <input class="form-check-input complain-chk ms-1 me-2 mt-0"
                                                    type="checkbox"
                                                    value="@item.ComplainTypeName"
-                                                   data-id="@item.ComplainTypeID"
-                                                   id="chkComplain_@item.ComplainTypeID"
+                                                   data-id="@item.ComplainTypeCode"
+                                                   id="chkComplain_@item.ComplainTypeCode"
                                                    checked="@isChecked" />
-                                            <label class="form-check-label small mb-0 w-100" for="chkComplain_@item.ComplainTypeID" style="cursor: pointer;">
+                                            <label class="form-check-label small mb-0 w-100" for="chkComplain_@item.ComplainTypeCode" style="cursor: pointer;">
                                                 @item.ComplainTypeName
                                             </label>
                                         </div>
@@ -562,9 +715,13 @@
                         <label for="TechnicianIdName" class="form-label">Technician ID &amp; Name</label>
                         <select id="TechnicianIdName" name="TechnicianIdName" class="form-select">
                             <option value="">-- Assign Technician --</option>
-                            <option value="TECH-101 | Rahim Uddin" selected="@(getTechnicianCombinedForEdit == "TECH-101 | Rahim Uddin")">TECH-101 | Rahim Uddin</option>
-                            <option value="TECH-102 | Karim Hasan" selected="@(getTechnicianCombinedForEdit == "TECH-102 | Karim Hasan")">TECH-102 | Karim Hasan</option>
-                            <option value="TECH-103 | Tanvir Ahmed" selected="@(getTechnicianCombinedForEdit == "TECH-103 | Tanvir Ahmed")">TECH-103 | Tanvir Ahmed</option>
+                            @foreach (var item in Model.TechnicianList)
+                            {
+                                var combinedValue = $"{item.TechnicianID} | {item.TechnicianName}";
+                                <option value="@combinedValue" selected="@(getTechnicianCombinedForEdit == combinedValue)">
+                                    @combinedValue
+                                </option>
+                            }
                         </select>
                     </div>
 
@@ -580,6 +737,7 @@
                             <option value="IPS">IPS Battery</option>
                             <option value="SOLAR">Solar Battery</option>
                             <option value="LIION">Li-ion Battery</option>
+                            <option value="IPSOnly">IPS Only</option>
                         </select>
                     </div>
                    
@@ -961,6 +1119,76 @@
                         <div class="col-md-3">
                             <label class="form-label">Mileage</label>
                             <input asp-for="LiIon.Mileage" type="number" step="0.01" class="form-control" />
+                        </div>
+                    </div>
+                </div>
+
+  
+                <!-- 3D: IPS Only Panel -->
+                <div id="panel-IPSONLY" class="profile-panel d-none">
+                    <div class="row g-3">
+                        <!-- Row 1: Fault Type, Product Name, Replacement Barcode + Search, Status -->
+                        <div class="col-md-3">
+                            <label asp-for="Input.FaultyType" class="form-label fw-medium">Faulty Type</label>
+                            <input asp-for="Input.FaultyType" class="form-control" placeholder="e.g., Inverter / PCB" />
+                        </div>
+
+                        <div class="col-md-2">
+                            <label for="txtReplacementProductName" class="form-label fw-medium">Product</label>
+                            <input type="text"
+                                   id="txtReplacementProductName"
+                                   class="form-control"
+                                   value="IPS"
+                                   placeholder="e.g., IPS" />
+                        </div>
+
+                        <div class="col-md-5">
+                            <label asp-for="Input.ReplacementBatteryBarcode" class="form-label fw-medium">Replacement Product Barcode</label>
+                            <div class="input-group">
+                                <input asp-for="Input.ReplacementBatteryBarcode"
+                                       id="txtReplacementBarcode"
+                                       class="form-control"
+                                       placeholder="Scan or enter barcode..." />
+                                <button type="button"
+                                        id="btnSearchBarcode"
+                                        class="btn btn-outline-primary"
+                                        onclick="checkReplacementBarcode()"
+                                        title="Check Barcode Availability">
+                                    <i class="bi bi-search"></i> Search
+                                </button>
+                            </div>
+                            <!-- Displays matched ItemCode, ItemName, Qty & Rate when found -->
+                            <small id="lblBarcodeItemInfo" class="text-muted d-block mt-1"></small>
+
+                            <!-- Hidden inputs for storing matched item details for DB save -->
+                            <input type="hidden" id="hdnItemCode" name="ItemCode" />
+                            <input type="hidden" id="hdnItemName" name="ItemName" />
+                            <input type="hidden" id="hdnProductID" name="ProductID" />
+                            <input type="hidden" id="hdnQty" name="Qty" />
+                            <input type="hidden" id="hdnRate" name="Rate" />
+                        </div>
+
+                        <div class="col-md-2">
+                            <label for="txtBarcodeStatus" class="form-label fw-medium">Barcode Status</label>
+                            <input type="text"
+                                   id="txtBarcodeStatus"
+                                   class="form-control bg-light fw-semibold text-center"
+                                   placeholder="--"
+                                   readonly />
+                        </div>
+
+                        <!-- Row 2: Diagnosis, Solution & Remarks -->
+                        <div class="col-md-4">
+                            <label asp-for="Input.TechnicianFoundProblem" class="form-label fw-medium">Technician Found Problem</label>
+                            <textarea asp-for="Input.TechnicianFoundProblem" rows="2" class="form-control" placeholder="Describe the issue found..."></textarea>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Input.TechnicianSolution" class="form-label fw-medium">Technician Solution</label>
+                            <textarea asp-for="Input.TechnicianSolution" rows="2" class="form-control" placeholder="Describe the repair or action taken..."></textarea>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Input.TechnicianRemarks" class="form-label fw-medium">Technician Remarks</label>
+                            <textarea asp-for="Input.TechnicianRemarks" rows="2" class="form-control" placeholder="Additional notes or observations..."></textarea>
                         </div>
                     </div>
                 </div>
@@ -2721,7 +2949,8 @@
     });
 </script>
 <script>
-        document.addEventListener("DOMContentLoaded", function () {
+    
+    document.addEventListener("DOMContentLoaded", function () {
         const profileSelect = document.getElementById("profileTypeSelect");
         const badge = document.getElementById("activeProfileBadge");
         const panels = document.querySelectorAll(".profile-panel");
@@ -2733,7 +2962,8 @@
             ER: "panel-EVER",
             IPS: "panel-IPSSOLAR",
             SOLAR: "panel-IPSSOLAR",
-            LIION: "panel-LIION"
+            LIION: "panel-LIION",
+            IPSONLY: "panel-IPSONLY"
         };
 
         function updateProfilePanel() {
@@ -2755,5 +2985,121 @@
         // Run once on load so edit mode or default value shows the right panel immediately
         updateProfilePanel();
     });
+</script>
+<script>
+
+      function clearBarcodeHiddenInputs() {
+        $("#hdnItemCode").val("");
+        $("#hdnItemName").val("");
+        $("#hdnProductID").val("");
+        $("#hdnQty").val("");
+        $("#hdnRate").val("");
+    }
+
+    function checkReplacementBarcode() {
+        const barcode = ($("#txtReplacementBarcode").val() || "").trim();
+        const brID = ($("#ddlBranch").val() || "").trim();
+        const productName = ($("#txtReplacementProductName").val() || "IPS").trim();
+        const statusInput = $("#txtBarcodeStatus");
+        const itemInfoLabel = $("#lblBarcodeItemInfo");
+
+        if (!barcode) {
+            alert("Please enter a Replacement Battery Barcode first.");
+            $("#txtReplacementBarcode").focus();
+            return;
+        }
+
+        if (!brID) {
+            alert("Please select a Branch first.");
+            $("#ddlBranch").focus();
+            return;
+        }
+
+        if (!productName) {
+            alert("Please enter Product Name.");
+            $("#txtReplacementProductName").focus();
+            return;
+        }
+
+        const btn = $("#btnSearchBarcode");
+        btn.prop("disabled", true).html('<span class="spinner-border spinner-border-sm"></span>');
+
+        $.ajax({
+            url: window.location.pathname + '?handler=CheckBarcode',
+            type: 'GET',
+            data: {
+                barcode: barcode,
+                brID: brID,
+                productName: productName
+            },
+            success: function (res) {
+                const isAvailable = res.isAvailable ?? res.available ?? false;
+
+                statusInput.removeClass("text-success text-danger border-success border-danger");
+                itemInfoLabel.removeClass("text-success text-danger").text("");
+                clearBarcodeHiddenInputs();
+
+                if (isAvailable) {
+                    const itemCode = res.itemCode ?? res.ItemCode ?? "";
+                    const itemName = res.itemName ?? res.ItemName ?? "";
+                    const productId = res.productId ?? res.ProductID ?? barcode;
+                    const qty = res.qty ?? res.Qty ?? 0;
+                    const rate = res.rate ?? res.Rate ?? 0;
+
+                    $("#hdnItemCode").val(itemCode);
+                    $("#hdnItemName").val(itemName);
+                    $("#hdnProductID").val(productId);
+                    $("#hdnQty").val(qty);
+                    $("#hdnRate").val(rate);
+
+                    statusInput
+                        .val("Available")
+                        .addClass("text-success border-success");
+
+                    itemInfoLabel
+                        .addClass("text-success")
+                        .text(`${itemCode} - ${itemName} | Qty: ${qty} | Rate: ${rate}`);
+                } else {
+                    statusInput
+                        .val("Not Available")
+                        .addClass("text-danger border-danger");
+
+                    itemInfoLabel
+                        .addClass("text-danger")
+                        .text("No stock found for this barcode in the selected branch.");
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error("Barcode lookup failed:", xhr.responseText || error);
+                clearBarcodeHiddenInputs();
+                statusInput
+                    .val("Error")
+                    .removeClass("text-success border-success")
+                    .addClass("text-danger border-danger");
+                itemInfoLabel.text("");
+            },
+            complete: function () {
+                btn.prop("disabled", false).html('<i class="bi bi-search"></i> Search');
+            }
+        });
+    }
+
+    // Clear status and item info automatically if user edits barcode, product, or branch
+    $("#txtReplacementBarcode, #txtReplacementProductName, #ddlBranch").on("input change", function () {
+        $("#txtBarcodeStatus")
+            .val("")
+            .removeClass("text-success text-danger border-success border-danger");
+        $("#lblBarcodeItemInfo").text("");
+        clearBarcodeHiddenInputs();
+    });
+
+    // Allow pressing Enter in the barcode input to trigger Search
+    $("#txtReplacementBarcode").on("keydown", function (e) {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            checkReplacementBarcode();
+        }
+    });
+
 </script>
 

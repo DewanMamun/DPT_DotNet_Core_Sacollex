@@ -1,0 +1,274 @@
+﻿@page
+@model WebSacollex.Pages.Settings.VehicleTypeModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Job Card Vehicle Type";
+}
+
+<div class="container py-5">
+    <!-- Top Navigation & Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 pb-3 border-bottom gap-3">
+        <div class="d-flex align-items-center">
+            <div class="bg-primary bg-opacity-10 text-primary rounded-3 d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px; font-size: 1.5rem;">
+                <i class="bi bi-truck"></i>
+            </div>
+            <div>
+                <h2 class="fw-bold text-dark mb-0">Vehicle Type</h2>
+                <p class="text-muted small mb-0">Register and manage job card vehicle types for your system.</p>
+            </div>
+        </div>
+        <a href="/Settings/SettingsMaster" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back to Settings Master
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <!-- Input Form Card -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="card-title fw-semibold mb-0" id="formHeaderTitle">
+                        <i class="bi bi-plus-circle text-primary me-2"></i>Add New Vehicle Type
+                    </h5>
+                    <span class="badge bg-warning text-dark d-none" id="editBadge">Editing</span>
+                </div>
+                <div class="card-body p-4">
+                    <form id="vehicleTypeForm" onsubmit="return false;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" id="OriginalVehicleTypeID" />
+
+                        <div class="mb-3">
+                            <label for="VehicleTypeID" class="form-label fw-medium">Vehicle Type ID <span class="text-danger">*</span></label>
+                            <input type="text" id="VehicleTypeID" maxlength="50" class="form-control" placeholder="e.g., VT-01" />
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="VehicleTypeName" class="form-label fw-medium">Vehicle Type Name <span class="text-danger">*</span></label>
+                            <input type="text" id="VehicleTypeName" maxlength="50" class="form-control" placeholder="e.g., Sedan" />
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <button type="button" class="btn btn-light border" onclick="resetForm()">Clear</button>
+                            <button type="button" id="btnSave" class="btn btn-primary px-4" onclick="StoreData2DB()">
+                                <i class="bi bi-save me-1"></i> Save Vehicle Type
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Existing Records List -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="card-title fw-semibold mb-0">Existing Vehicle Types</h5>
+                    <span class="badge bg-primary bg-opacity-10 text-primary" id="totalCountBadge">0 Total</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-4">Vehicle Type ID</th>
+                                    <th>Vehicle Type Name</th>
+                                    <th class="text-end pe-4">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="vehicleTypeTableBody">
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted py-4">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+
+    $(document).ready(function () {
+        loadTableData();
+    });
+
+    // CREATE & UPDATE via AJAX
+    function StoreData2DB() {
+        const originalId = ($("#OriginalVehicleTypeID").val() || "").trim();
+        const vehicleTypeId = ($("#VehicleTypeID").val() || "").trim();
+        const vehicleTypeName = ($("#VehicleTypeName").val() || "").trim();
+
+        if (!vehicleTypeId) {
+            alert("Please enter Vehicle Type ID.");
+            $("#VehicleTypeID").focus();
+            return false;
+        }
+
+        if (!vehicleTypeName) {
+            alert("Please enter Vehicle Type Name.");
+            $("#VehicleTypeName").focus();
+            return false;
+        }
+
+        const paraMeter = [{
+            OriginalVehicleTypeID: originalId || null,
+            VehicleTypeID: vehicleTypeId,
+            VehicleTypeName: vehicleTypeName
+        }];
+
+        console.log("Draft Data to Save:", paraMeter);
+
+        const antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
+
+        $.ajax({
+            url: window.location.pathname + '?handler=SaveData',
+            type: 'POST',
+            contentType: 'application/json; charset=utf-8',
+            headers: {
+                "RequestVerificationToken": antiForgeryToken
+            },
+            data: JSON.stringify(paraMeter),
+            success: function (data) {
+                alert(data.message || "Data saved successfully!");
+                resetForm();
+                loadTableData();
+            },
+            error: function (xhr, status, error) {
+                console.error("Error " + error);
+                alert("An error occurred: " + (xhr.responseText || error));
+            }
+        });
+    }
+
+    // READ via AJAX
+    function loadTableData() {
+        $.ajax({
+            url: window.location.pathname + '?handler=LoadData',
+            type: 'GET',
+            success: function (response) {
+                const rows = Array.isArray(response) ? response : (response.data || []);
+                console.log("Loaded data:", rows);
+                renderTableRows(rows);
+            },
+            error: function (xhr, status, error) {
+                console.error("Failed to load data:", status, error, xhr.responseText);
+                $("#vehicleTypeTableBody").html(
+                    '<tr><td colspan="3" class="text-center text-danger py-4">Failed to load data.</td></tr>'
+                );
+            }
+        });
+    }
+
+    function renderTableRows(rows) {
+        const tbody = $("#vehicleTypeTableBody");
+        tbody.empty();
+        $("#totalCountBadge").text((rows ? rows.length : 0) + " Total");
+
+        if (!rows || rows.length === 0) {
+            tbody.append(
+                '<tr><td colspan="3" class="text-center text-muted py-4">No vehicle types added yet. Use the form to create one.</td></tr>'
+            );
+            return;
+        }
+
+        rows.forEach(function (item) {
+            const typeId = item.VehicleTypeID ?? item.vehicleTypeID ?? "";
+            const typeName = item.VehicleTypeName ?? item.vehicleTypeName ?? "";
+
+            const tr = $("<tr></tr>");
+
+            tr.append($("<td></td>").addClass("ps-4 fw-medium text-muted").text(typeId));
+            tr.append($("<td></td>").addClass("fw-semibold text-dark").text(typeName));
+
+            const actionTd = $("<td></td>").addClass("text-end pe-4 text-nowrap");
+
+            const editBtn = $("<button></button>")
+                .addClass("btn btn-sm btn-outline-primary me-1 btn-edit")
+                .attr("type", "button")
+                .attr("title", "Edit")
+                .html('<i class="bi bi-pencil"></i>')
+                .data("id", typeId)
+                .data("name", typeName);
+
+            const deleteBtn = $("<button></button>")
+                .addClass("btn btn-sm btn-outline-danger btn-delete")
+                .attr("type", "button")
+                .attr("title", "Delete")
+                .html('<i class="bi bi-trash"></i>')
+                .data("id", typeId)
+                .data("name", typeName);
+
+            actionTd.append(editBtn, deleteBtn);
+            tr.append(actionTd);
+
+            tbody.append(tr);
+        });
+    }
+
+    // EDIT button click
+    $("#vehicleTypeTableBody").on("click", ".btn-edit", function () {
+        const typeId = $(this).data("id");
+        const typeName = $(this).data("name");
+
+        $("#OriginalVehicleTypeID").val(typeId);
+        $("#VehicleTypeID").val(typeId).prop("readonly", true).addClass("bg-light");
+        $("#VehicleTypeName").val(typeName).focus();
+
+        $("#formHeaderTitle").html('<i class="bi bi-pencil-square text-warning me-2"></i>Edit Vehicle Type');
+        $("#editBadge").removeClass("d-none");
+        $("#btnSave")
+            .removeClass("btn-primary")
+            .addClass("btn-warning")
+            .html('<i class="bi bi-check-lg me-1"></i> Update Vehicle Type');
+    });
+
+    // DELETE button click
+    $("#vehicleTypeTableBody").on("click", ".btn-delete", function () {
+        const typeId = $(this).data("id");
+        const typeName = $(this).data("name");
+
+        if (!confirm(`Delete "${typeName}" (${typeId})?`)) {
+            return;
+        }
+
+        const antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
+        const headers = antiForgeryToken ? { "RequestVerificationToken": antiForgeryToken } : {};
+
+        $.ajax({
+            url: window.location.pathname + '?handler=DeleteData',
+            type: 'POST',
+            contentType: 'application/json; charset=utf-8',
+            headers: headers,
+            data: JSON.stringify({
+                VehicleTypeID: typeId,
+                VehicleTypeName: typeName
+            }),
+            success: function (data) {
+                alert(data.message || "Deleted successfully!");
+                if ($("#OriginalVehicleTypeID").val() === typeId) {
+                    resetForm();
+                }
+                loadTableData();
+            },
+            error: function (xhr, status, error) {
+                console.error("Delete error:", status, error, xhr.responseText);
+                alert("Delete failed (" + xhr.status + "): " + (xhr.responseText || error));
+            }
+        });
+    });
+
+    function resetForm() {
+        $("#OriginalVehicleTypeID").val("");
+        $("#VehicleTypeID").val("").prop("readonly", false).removeClass("bg-light");
+        $("#VehicleTypeName").val("");
+
+        $("#formHeaderTitle").html('<i class="bi bi-plus-circle text-primary me-2"></i>Add New Vehicle Type');
+        $("#editBadge").addClass("d-none");
+        $("#btnSave")
+            .removeClass("btn-warning")
+            .addClass("btn-primary")
+            .html('<i class="bi bi-save me-1"></i> Save Vehicle Type');
+    }
+</script>
