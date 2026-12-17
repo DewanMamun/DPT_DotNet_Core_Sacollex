@@ -1,0 +1,273 @@
+﻿@page
+@model WebSacollex.Pages.Settings.ReceiverModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "New Receiver";
+}
+
+<div class="container py-5">
+    <!-- Top Navigation & Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 pb-3 border-bottom gap-3">
+        <div class="d-flex align-items-center">
+            <div class="bg-dark bg-opacity-10 text-dark rounded-3 d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px; font-size: 1.5rem;">
+                <i class="bi bi-person-plus"></i>
+            </div>
+            <div>
+                <h2 class="fw-bold text-dark mb-0">Receiver</h2>
+                <p class="text-muted small mb-0">Register and manage receivers for your system.</p>
+            </div>
+        </div>
+        <a href="/Settings/SettingsMaster" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back to Settings Master
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <!-- Input Form Card -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="card-title fw-semibold mb-0" id="formHeaderTitle">
+                        <i class="bi bi-plus-circle text-primary me-2"></i>Add New Receiver
+                    </h5>
+                    <span class="badge bg-warning text-dark d-none" id="editBadge">Editing</span>
+                </div>
+                <div class="card-body p-4">
+                    <form id="receiverForm" onsubmit="return false;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" id="OriginalReceiverID" />
+
+                        <div class="mb-3">
+                            <label for="ReceiverID" class="form-label fw-medium">Receiver ID <span class="text-danger">*</span></label>
+                            <input type="text" id="ReceiverID" maxlength="50" class="form-control" placeholder="e.g., REC-01" />
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="ReceiverName" class="form-label fw-medium">Receiver Name <span class="text-danger">*</span></label>
+                            <input type="text" id="ReceiverName" maxlength="50" class="form-control" placeholder="e.g., Faisal Ahmed" />
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <button type="button" class="btn btn-light border" onclick="resetForm()">Clear</button>
+                            <button type="button" id="btnSave" class="btn btn-primary px-4" onclick="StoreData2DB()">
+                                <i class="bi bi-save me-1"></i> Save Receiver
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Existing Records List -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="card-title fw-semibold mb-0">Existing Receivers</h5>
+                    <span class="badge bg-primary bg-opacity-10 text-primary" id="totalCountBadge">0 Total</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-4">Receiver ID</th>
+                                    <th>Receiver Name</th>
+                                    <th class="text-end pe-4">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="receiverTableBody">
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted py-4">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function () {
+        loadTableData();
+    });
+
+    // CREATE & UPDATE via AJAX
+    function StoreData2DB() {
+        const originalId = ($("#OriginalReceiverID").val() || "").trim();
+        const receiverId = ($("#ReceiverID").val() || "").trim();
+        const receiverName = ($("#ReceiverName").val() || "").trim();
+
+        if (!receiverId) {
+            alert("Please enter Receiver ID.");
+            $("#ReceiverID").focus();
+            return false;
+        }
+
+        if (!receiverName) {
+            alert("Please enter Receiver Name.");
+            $("#ReceiverName").focus();
+            return false;
+        }
+
+        const paraMeter = [{
+            OriginalReceiverID: originalId || null,
+            ReceiverID: receiverId,
+            ReceiverName: receiverName
+        }];
+
+        console.log("Draft Data to Save:", paraMeter);
+
+        const antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
+
+        $.ajax({
+            url: window.location.pathname + '?handler=SaveData',
+            type: 'POST',
+            contentType: 'application/json; charset=utf-8',
+            headers: {
+                "RequestVerificationToken": antiForgeryToken
+            },
+            data: JSON.stringify(paraMeter),
+            success: function (data) {
+                alert(data.message || "Data saved successfully!");
+                resetForm();
+                loadTableData();
+            },
+            error: function (xhr, status, error) {
+                console.error("Error " + error);
+                alert("An error occurred: " + (xhr.responseText || error));
+            }
+        });
+    }
+
+    // READ via AJAX
+    function loadTableData() {
+        $.ajax({
+            url: window.location.pathname + '?handler=LoadData',
+            type: 'GET',
+            success: function (response) {
+                const rows = Array.isArray(response) ? response : (response.data || []);
+                console.log("Loaded data:", rows);
+                renderTableRows(rows);
+            },
+            error: function (xhr, status, error) {
+                console.error("Failed to load data:", status, error, xhr.responseText);
+                $("#receiverTableBody").html(
+                    '<tr><td colspan="3" class="text-center text-danger py-4">Failed to load data.</td></tr>'
+                );
+            }
+        });
+    }
+
+    function renderTableRows(rows) {
+        const tbody = $("#receiverTableBody");
+        tbody.empty();
+        $("#totalCountBadge").text((rows ? rows.length : 0) + " Total");
+
+        if (!rows || rows.length === 0) {
+            tbody.append(
+                '<tr><td colspan="3" class="text-center text-muted py-4">No receivers added yet. Use the form to create one.</td></tr>'
+            );
+            return;
+        }
+
+        rows.forEach(function (item) {
+            const recId = item.ReceiverID ?? item.receiverID ?? "";
+            const recName = item.ReceiverName ?? item.receiverName ?? "";
+
+            const tr = $("<tr></tr>");
+
+            tr.append($("<td></td>").addClass("ps-4 fw-medium text-muted").text(recId));
+            tr.append($("<td></td>").addClass("fw-semibold text-dark").text(recName));
+
+            const actionTd = $("<td></td>").addClass("text-end pe-4 text-nowrap");
+
+            const editBtn = $("<button></button>")
+                .addClass("btn btn-sm btn-outline-primary me-1 btn-edit")
+                .attr("type", "button")
+                .attr("title", "Edit")
+                .html('<i class="bi bi-pencil"></i>')
+                .data("id", recId)
+                .data("name", recName);
+
+            const deleteBtn = $("<button></button>")
+                .addClass("btn btn-sm btn-outline-danger btn-delete")
+                .attr("type", "button")
+                .attr("title", "Delete")
+                .html('<i class="bi bi-trash"></i>')
+                .data("id", recId)
+                .data("name", recName);
+
+            actionTd.append(editBtn, deleteBtn);
+            tr.append(actionTd);
+
+            tbody.append(tr);
+        });
+    }
+
+    // EDIT button click
+    $("#receiverTableBody").on("click", ".btn-edit", function () {
+        const recId = $(this).data("id");
+        const recName = $(this).data("name");
+
+        $("#OriginalReceiverID").val(recId);
+        $("#ReceiverID").val(recId).prop("readonly", true).addClass("bg-light");
+        $("#ReceiverName").val(recName).focus();
+
+        $("#formHeaderTitle").html('<i class="bi bi-pencil-square text-warning me-2"></i>Edit Receiver');
+        $("#editBadge").removeClass("d-none");
+        $("#btnSave")
+            .removeClass("btn-primary")
+            .addClass("btn-warning")
+            .html('<i class="bi bi-check-lg me-1"></i> Update Receiver');
+    });
+
+    // DELETE button click
+    $("#receiverTableBody").on("click", ".btn-delete", function () {
+        const recId = $(this).data("id");
+        const recName = $(this).data("name");
+
+        if (!confirm(`Delete "${recName}" (${recId})?`)) {
+            return;
+        }
+
+        const antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
+        const headers = antiForgeryToken ? { "RequestVerificationToken": antiForgeryToken } : {};
+
+        $.ajax({
+            url: window.location.pathname + '?handler=DeleteData',
+            type: 'POST',
+            contentType: 'application/json; charset=utf-8',
+            headers: headers,
+            data: JSON.stringify({
+                ReceiverID: recId,
+                ReceiverName: recName
+            }),
+            success: function (data) {
+                alert(data.message || "Deleted successfully!");
+                if ($("#OriginalReceiverID").val() === recId) {
+                    resetForm();
+                }
+                loadTableData();
+            },
+            error: function (xhr, status, error) {
+                console.error("Delete error:", status, error, xhr.responseText);
+                alert("Delete failed (" + xhr.status + "): " + (xhr.responseText || error));
+            }
+        });
+    });
+
+    function resetForm() {
+        $("#OriginalReceiverID").val("");
+        $("#ReceiverID").val("").prop("readonly", false).removeClass("bg-light");
+        $("#ReceiverName").val("");
+
+        $("#formHeaderTitle").html('<i class="bi bi-plus-circle text-primary me-2"></i>Add New Receiver');
+        $("#editBadge").addClass("d-none");
+        $("#btnSave")
+            .removeClass("btn-warning")
+            .addClass("btn-primary")
+            .html('<i class="bi bi-save me-1"></i> Save Receiver');
+    }
+</script>

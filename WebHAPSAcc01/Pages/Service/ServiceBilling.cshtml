@@ -1,0 +1,686 @@
+﻿@page
+@model WebSacollex.Pages.Service.ServiceBillingModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Service Billing";
+}
+
+<style>
+    body {
+        background-color: #f8f9fa;
+        font-size: 0.9rem;
+    }
+
+    .invoice-card {
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        background: #fff;
+    }
+
+    .section-title {
+        font-size: 0.85rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        color: #6c757d;
+        text-transform: uppercase;
+    }
+
+    .summary-box {
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        background-color: #ffffff;
+        padding: 1rem;
+    }
+
+    .notes-box {
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        background-color: #f8f9fa;
+        padding: 1rem;
+        font-size: 0.85rem;
+        color: #495057;
+    }
+
+    .due-input {
+        background-color: #f8d7da !important;
+        color: #dc3545 !important;
+        font-weight: 700;
+    }
+
+    .charge-card {
+        border: 1px solid #e9ecef;
+        border-radius: 6px;
+        padding: 0.65rem 1rem;
+        background-color: #f8f9fa;
+        transition: all 0.2s ease;
+        cursor: pointer;
+    }
+
+        .charge-card:hover {
+            border-color: #0d6efd;
+            background-color: #f0f6ff;
+        }
+
+        .charge-card.active {
+            border-color: #0f766e;
+            background-color: #e6f4f1;
+        }
+
+    .locked-body .charge-card {
+        pointer-events: none;
+        opacity: 0.85;
+    }
+
+    /* Print Styling */
+    @@media print {
+        body {
+            background-color: #fff !important;
+            padding: 0 !important;
+        }
+
+        .no-print {
+            display: none !important;
+        }
+
+        .invoice-card {
+            border: none !important;
+            box-shadow: none !important;
+        }
+
+        input, select {
+            border: none !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+        }
+    }
+</style>
+
+<div class="container-fluid p-3 p-md-4">
+
+    <!-- Top Action Bar -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center bg-white border rounded shadow-sm px-3 py-2 mb-3 gap-2 no-print">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-receipt-cutoff text-success fs-5"></i>
+            <h6 class="mb-0 fw-bold text-dark">Customer Billing Invoice</h6>
+            <span id="savedStatusBadge" class="badge bg-success d-none ms-2">
+                <i class="bi bi-check-circle me-1"></i>Saved
+            </span>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="/Service/ServiceBillingList" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Back to Bill List
+            </a>
+            <button type="button" class="btn btn-sm btn-primary" id="btnSaveBill">
+                <i class="bi bi-save me-1"></i> Save
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="btnPreviewInvoice" disabled>
+                <i class="bi bi-eye me-1"></i> Preview
+            </button>
+            <button type="button" class="btn btn-sm btn-success" id="btnDirectPrint" disabled>
+                <i class="bi bi-printer me-1"></i> Print
+            </button>
+        </div>
+    </div>
+
+    <div class="container-fluid invoice-card shadow-sm p-0" id="invoicePrintArea">
+        <div class="p-4" id="invoiceBody">
+
+            <!-- Bill Ref & Customer Info -->
+            <div class="row g-3 pb-3 mb-4 border-bottom">
+                <div class="col-md-3">
+                    <label for="billRef" class="form-label fw-semibold small mb-1">Bill Ref</label>
+                    <input readonly type="text" id="billRef" class="form-control form-control-sm bg-light" value="@Model.BillRef" />
+                </div>
+                <div class="col-md-5">
+                    <label for="customerName" class="form-label fw-semibold small mb-1">Customer Name</label>
+                    <input readonly type="text" id="customerName" class="form-control form-control-sm bg-light" value="@Model.CustomerName" />
+                </div>
+                <div class="col-md-4">
+                    <label for="customerMobile" class="form-label fw-semibold small mb-1">Mobile Number</label>
+                    <input readonly type="tel" id="customerMobile" class="form-control form-control-sm bg-light" value="@Model.Mobile" />
+                </div>
+            </div>
+
+            <!-- 1. SPARE PARTS & MATERIALS (Readonly, loaded from JobCardSparePart) -->
+            <div class="section-title mb-2">Spare Parts &amp; Materials</div>
+            <div class="table-responsive mb-4">
+                <table class="table table-bordered align-middle mb-0" id="sparesTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 32%;">Spare Parts</th>
+                            <th style="width: 10%;" class="text-end">Qty</th>
+                            <th style="width: 13%;" class="text-end">Rate</th>
+                            <th style="width: 12%;" class="text-end">Discount</th>
+                            <th style="width: 15%;" class="text-end">Line Total</th>
+                            <th style="width: 18%;">Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.SparePartsList != null && Model.SparePartsList.Count > 0)
+                        {
+                            foreach (var part in Model.SparePartsList)
+                            {
+                                <tr>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm bg-light part-name"
+                                               value="@($"{part.PartsCode} - {part.UsedSpareParts}")" readonly />
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm text-end bg-light part-qty"
+                                               value="@part.Quantity.ToString("0.###")" readonly />
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm text-end bg-light part-rate"
+                                               value="@part.UnitPrice.ToString("0.00")" readonly />
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm text-end bg-light part-discount"
+                                               value="@part.Discount.ToString("0.00")" readonly />
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm text-end fw-bold bg-light part-total"
+                                               value="@part.LineTotal.ToString("0.00")" readonly />
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm bg-light part-remarks"
+                                               value="@part.Remarks" readonly />
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr class="no-spares-row">
+                                <td colspan="6" class="text-center text-muted py-3">
+                                    No spare parts found for this job reference.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot class="table-light">
+                        <tr>
+                            <td colspan="4" class="text-end fw-bold">Total Spares Amount:</td>
+                            <td class="text-end fw-bold" id="tableSparesTotal">@Model.TotalSparesAmount.ToString("0.00")</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <!-- 2. INSTALLATION, OPENING & FITTING CHARGES -->
+            <div class="section-title mb-2">Installation Information (IPS)</div>
+            <div class="card border mb-4">
+                <div class="card-body bg-light-subtle">
+                    <div class="row g-3 align-items-end">
+                        <!-- Product -->
+                        <div class="col-md-2">
+                            <label class="form-label fw-semibold small mb-1">Product</label>
+                            <input type="text" class="form-control form-control-sm bg-light" value="IPS" readonly />
+                        </div>
+
+                        <!-- Brand Dropdown -->
+                        <div class="col-md-3">
+                            <label for="ipsBrand" class="form-label fw-semibold small mb-1">Brand</label>
+                            <select id="ipsBrand" class="form-select form-select-sm bill-editable">
+                                <option value="">-- Select Brand --</option>
+                                <option value="Luminious">Luminious</option>
+                                <option value="Tandhan">Tandhan</option>
+                                <option value="Livguard">Livguard</option>
+                            </select>
+                        </div>
+
+                        <!-- Capacity Range Dropdown -->
+                        <div class="col-md-3">
+                            <label for="ipsCapacity" class="form-label fw-semibold small mb-1">Capacity Range (VA)</label>
+                            <select id="ipsCapacity" class="form-select form-select-sm bill-editable" disabled>
+                                <option value="">-- Select Capacity Range --</option>
+                            </select>
+                        </div>
+
+                        <!-- Subtotal Preview -->
+                        <div class="col-md-4 text-md-end">
+                            <span class="text-muted small d-block">Selected Installation Total</span>
+                            <span class="fs-5 fw-bold text-success" id="installPreviewTotal">৳ 0.00</span>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Checkboxes Container -->
+                    <div id="installationChargesContainer" class="row g-3 mt-2 d-none">
+                        <div class="col-md-4">
+                            <label class="charge-card d-flex justify-content-between align-items-center w-100" for="chkInstallation">
+                                <div class="form-check mb-0">
+                                    <input class="form-check-input install-chk bill-editable" type="checkbox" id="chkInstallation" value="0" data-label="Installation Charge" />
+                                    <span class="form-check-label fw-semibold">Installation Charge</span>
+                                </div>
+                                <span class="badge bg-secondary-subtle text-dark fs-6" id="lblInstallation">৳ 0</span>
+                            </label>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="charge-card d-flex justify-content-between align-items-center w-100" for="chkOpening">
+                                <div class="form-check mb-0">
+                                    <input class="form-check-input install-chk bill-editable" type="checkbox" id="chkOpening" value="0" data-label="Opening Charge" />
+                                    <span class="form-check-label fw-semibold">Opening Charge</span>
+                                </div>
+                                <span class="badge bg-secondary-subtle text-dark fs-6" id="lblOpening">৳ 0</span>
+                            </label>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="charge-card d-flex justify-content-between align-items-center w-100" for="chkFitting">
+                                <div class="form-check mb-0">
+                                    <input class="form-check-input install-chk bill-editable" type="checkbox" id="chkFitting" value="0" data-label="Fitting Charge" />
+                                    <span class="form-check-label fw-semibold">Fitting Charge</span>
+                                </div>
+                                <span class="badge bg-secondary-subtle text-dark fs-6" id="lblFitting">৳ 0</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. BILLING NOTES & SUMMARY -->
+            <div class="row g-4">
+                <!-- Left: Notes -->
+                <div class="col-lg-6">
+                    <div class="notes-box h-100">
+                        <div class="section-title mb-2">Billing Notes</div>
+                        <p class="mb-2">
+                            <strong>Parts Charge</strong> reflects total spare parts after line discounts.
+                            <strong>Installation Charge</strong> includes any checked IPS charges (Installation, Opening, or Fitting).
+                        </p>
+                        <p class="mb-0">
+                            <strong>Due Amount</strong> is calculated as
+                            <em>Parts Charge + Installation Charge + Service Charge − Taken Amount.</em>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Right: Totals -->
+                <div class="col-lg-6">
+                    <div class="summary-box">
+                        <!-- Parts Charge -->
+                        <div class="row align-items-center mb-3 pb-2 border-bottom">
+                            <label class="col-6 col-form-label fw-semibold">Parts Charge</label>
+                            <div class="col-6">
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text">৳</span>
+                                    <input type="text" id="summaryPartsCharge" class="form-control text-end bg-light"
+                                           value="@Model.TotalSparesAmount.ToString("0.00")" readonly />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Installation Charge -->
+                        <div class="row align-items-center mb-3 pb-2 border-bottom">
+                            <label class="col-6 col-form-label fw-semibold">Installation Charge</label>
+                            <div class="col-6">
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text">৳</span>
+                                    <input type="text" id="summaryInstallCharge" class="form-control text-end bg-light" value="0.00" readonly />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Service Charge -->
+                        <div class="row align-items-center mb-3 pb-2 border-bottom">
+                            <label class="col-6 col-form-label fw-semibold">Service Charge</label>
+                            <div class="col-6">
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text">৳</span>
+                                    <input type="number" id="summaryServiceCharge" class="form-control text-end bill-editable" value="500" min="0" step="0.01" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Taken Amount -->
+                        <div class="row align-items-center mb-3 pb-2 border-bottom">
+                            <label class="col-6 col-form-label fw-semibold text-success">
+                                Taken Amount <span class="text-muted fw-normal">(Advance/Paid)</span>
+                            </label>
+                            <div class="col-6">
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text">৳</span>
+                                    <input type="number" id="summaryTakenAmount" class="form-control text-end text-success fw-bold bill-editable" value="0" min="0" step="0.01" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Due Amount -->
+                        <div class="row align-items-center">
+                            <label class="col-6 col-form-label fw-bold text-danger">Due Amount</label>
+                            <div class="col-6">
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text text-danger">৳</span>
+                                    <input type="text" id="summaryDueAmount" class="form-control text-end due-input"
+                                           value="@((Model.TotalSparesAmount + 500m).ToString("0.00"))" readonly />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Print Preview Modal -->
+<div class="modal fade no-print" id="printPreviewModal" tabindex="-1" aria-labelledby="printPreviewModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title fw-bold" id="printPreviewModalLabel">
+                    <i class="bi bi-file-earmark-check text-primary me-1"></i> Invoice Print Preview
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4" id="previewModalBody">
+                <!-- Dynamically populated by JS -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-sm btn-success" id="btnModalPrint">
+                    <i class="bi bi-printer me-1"></i> Print Now
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Master data table for IPS installation charges
+    const installationRates = [
+        { sl: 1, product: "IPS", brand: "Luminious", capacity: "400-800",     installation: 1000, opening: 500,  fitting: 1000 },
+        { sl: 2, product: "IPS", brand: "Luminious", capacity: "801-1500",    installation: 1500, opening: 800,  fitting: 1200 },
+        { sl: 3, product: "IPS", brand: "Tandhan",   capacity: "1501-2500",   installation: 2000, opening: 1000, fitting: 1500 },
+        { sl: 4, product: "IPS", brand: "Tandhan",   capacity: "2501 -4000",  installation: 2500, opening: 1000, fitting: 2000 },
+        { sl: 5, product: "IPS", brand: "Livguard",  capacity: "4001-7500",   installation: 3000, opening: 1500, fitting: 2500 },
+        { sl: 6, product: "IPS", brand: "Livguard",  capacity: "7501-15000",  installation: 4000, opening: 2000, fitting: 5000 }
+    ];
+
+    // DOM Elements
+    const billRefInput = document.getElementById("billRef");
+    const customerNameInput = document.getElementById("customerName");
+    const customerMobileInput = document.getElementById("customerMobile");
+
+    const brandSelect = document.getElementById("ipsBrand");
+    const capacitySelect = document.getElementById("ipsCapacity");
+    const chargesContainer = document.getElementById("installationChargesContainer");
+
+    const chkInstallation = document.getElementById("chkInstallation");
+    const chkOpening = document.getElementById("chkOpening");
+    const chkFitting = document.getElementById("chkFitting");
+
+    const lblInstallation = document.getElementById("lblInstallation");
+    const lblOpening = document.getElementById("lblOpening");
+    const lblFitting = document.getElementById("lblFitting");
+
+    const installPreviewTotal = document.getElementById("installPreviewTotal");
+    const summaryInstallCharge = document.getElementById("summaryInstallCharge");
+    const summaryPartsCharge = document.getElementById("summaryPartsCharge");
+    const summaryServiceCharge = document.getElementById("summaryServiceCharge");
+    const summaryTakenAmount = document.getElementById("summaryTakenAmount");
+    const summaryDueAmount = document.getElementById("summaryDueAmount");
+
+    const btnSaveBill = document.getElementById("btnSaveBill");
+    const btnPreviewInvoice = document.getElementById("btnPreviewInvoice");
+    const btnDirectPrint = document.getElementById("btnDirectPrint");
+    const savedStatusBadge = document.getElementById("savedStatusBadge");
+    const invoiceBody = document.getElementById("invoiceBody");
+
+    // 1. Handle Brand Change -> Populate Capacity Ranges
+    brandSelect.addEventListener("change", function () {
+        const selectedBrand = this.value;
+        capacitySelect.innerHTML = '<option value="">-- Select Capacity Range --</option>';
+        chargesContainer.classList.add("d-none");
+        resetCheckboxes();
+
+        if (!selectedBrand) {
+            capacitySelect.disabled = true;
+            calculateTotals();
+            return;
+        }
+
+        const filtered = installationRates.filter(item => item.brand === selectedBrand);
+        filtered.forEach(item => {
+            const opt = document.createElement("option");
+            opt.value = item.capacity;
+            opt.textContent = item.capacity;
+            capacitySelect.appendChild(opt);
+        });
+
+        capacitySelect.disabled = false;
+        calculateTotals();
+    });
+
+    // 2. Handle Capacity Change -> Show Checkboxes with Rates
+    capacitySelect.addEventListener("change", function () {
+        const selectedBrand = brandSelect.value;
+        const selectedCapacity = this.value;
+        resetCheckboxes();
+
+        const record = installationRates.find(
+            item => item.brand === selectedBrand && item.capacity === selectedCapacity
+        );
+
+        if (!record) {
+            chargesContainer.classList.add("d-none");
+            calculateTotals();
+            return;
+        }
+
+        chkInstallation.value = record.installation;
+        lblInstallation.textContent = `৳ ${record.installation}`;
+
+        chkOpening.value = record.opening;
+        lblOpening.textContent = `৳ ${record.opening}`;
+
+        chkFitting.value = record.fitting;
+        lblFitting.textContent = `৳ ${record.fitting}`;
+
+        chargesContainer.classList.remove("d-none");
+        calculateTotals();
+    });
+
+    // 3. Checkbox toggle highlighting + recalculation
+    document.querySelectorAll(".install-chk").forEach(chk => {
+        chk.addEventListener("change", function () {
+            const card = this.closest(".charge-card");
+            if (this.checked) {
+                card.classList.add("active");
+            } else {
+                card.classList.remove("active");
+            }
+            calculateTotals();
+        });
+    });
+
+    function resetCheckboxes() {
+        document.querySelectorAll(".install-chk").forEach(chk => {
+            chk.checked = false;
+            chk.value = 0;
+            chk.closest(".charge-card").classList.remove("active");
+        });
+    }
+
+    // 4. Master Summary Calculation
+    summaryServiceCharge.addEventListener("input", calculateTotals);
+    summaryTakenAmount.addEventListener("input", calculateTotals);
+
+    function calculateTotals() {
+        let installTotal = 0;
+        document.querySelectorAll(".install-chk:checked").forEach(chk => {
+            installTotal += parseFloat(chk.value) || 0;
+        });
+
+        installPreviewTotal.textContent = `৳ ${installTotal.toFixed(2)}`;
+        summaryInstallCharge.value = installTotal.toFixed(2);
+
+        const parts = parseFloat(summaryPartsCharge.value) || 0;
+        const service = parseFloat(summaryServiceCharge.value) || 0;
+        const taken = parseFloat(summaryTakenAmount.value) || 0;
+
+        const due = parts + installTotal + service - taken;
+        summaryDueAmount.value = due.toFixed(2);
+    }
+
+    // 5. Save Bill -> Lock entire body & activate Preview / Print
+    btnSaveBill.addEventListener("click", function () {
+        // Ensure totals are up to date
+        calculateTotals();
+
+        // Lock all editable inputs, selects, and checkboxes inside the bill body
+        invoiceBody.classList.add("locked-body");
+        document.querySelectorAll("#invoiceBody .bill-editable").forEach(el => {
+            if (el.tagName === "SELECT" || el.type === "checkbox") {
+                el.disabled = true;
+            } else {
+                el.readOnly = true;
+                el.classList.add("bg-light");
+            }
+        });
+
+        // Disable Save button & show Saved badge
+        btnSaveBill.disabled = true;
+        savedStatusBadge.classList.remove("d-none");
+
+        // Activate Preview and Print buttons
+        btnPreviewInvoice.disabled = false;
+        btnDirectPrint.disabled = false;
+    });
+
+    // 6. Direct Print & Preview Modal
+    btnDirectPrint.addEventListener("click", function () {
+        window.print();
+    });
+
+    document.getElementById("btnModalPrint").addEventListener("click", function () {
+        const modalEl = document.getElementById("printPreviewModal");
+        const modal = bootstrap.Modal.getInstance(modalEl);
+        if (modal) modal.hide();
+        setTimeout(() => window.print(), 300);
+    });
+
+    btnPreviewInvoice.addEventListener("click", function () {
+        const billRef = billRefInput.value || "-";
+        const customerName = customerNameInput.value || "-";
+        const customerMobile = customerMobileInput.value || "-";
+
+        // Build Spare Parts rows
+        let spareRowsHtml = "";
+        const spareRows = document.querySelectorAll("#sparesTable tbody tr:not(.no-spares-row)");
+        if (spareRows.length > 0) {
+            spareRows.forEach(row => {
+                const name = row.querySelector(".part-name").value || "";
+                const qty = row.querySelector(".part-qty").value || "0";
+                const rate = parseFloat(row.querySelector(".part-rate").value || 0).toFixed(2);
+                const disc = parseFloat(row.querySelector(".part-discount").value || 0).toFixed(2);
+                const total = parseFloat(row.querySelector(".part-total").value || 0).toFixed(2);
+                const remarks = row.querySelector(".part-remarks").value || "";
+
+                spareRowsHtml += `
+                    <tr>
+                        <td>${name}</td>
+                        <td class="text-end">${qty}</td>
+                        <td class="text-end">${rate}</td>
+                        <td class="text-end">${disc}</td>
+                        <td class="text-end fw-semibold">${total}</td>
+                        <td>${remarks}</td>
+                    </tr>`;
+            });
+        } else {
+            spareRowsHtml = `<tr><td colspan="6" class="text-center text-muted py-2">No spare parts used.</td></tr>`;
+        }
+
+        // Build Installation rows
+        let installHtml = "";
+        const selectedBrand = brandSelect.value;
+        const selectedCap = capacitySelect.value;
+        const checkedBoxes = document.querySelectorAll(".install-chk:checked");
+
+        if (checkedBoxes.length > 0) {
+            let itemsHtml = "";
+            checkedBoxes.forEach(chk => {
+                itemsHtml += `<li>${chk.dataset.label}: <strong>৳ ${parseFloat(chk.value).toFixed(2)}</strong></li>`;
+            });
+            installHtml = `
+                <div class="mb-3">
+                    <div class="fw-bold small text-uppercase text-muted mb-1">Installation Details (IPS)</div>
+                    <div class="border rounded p-2 bg-light small">
+                        <div><strong>Brand:</strong> ${selectedBrand} | <strong>Capacity:</strong> ${selectedCap} VA</div>
+                        <ul class="mb-0 mt-1 ps-3">${itemsHtml}</ul>
+                    </div>
+                </div>`;
+        }
+
+        const previewHtml = `
+            <div class="border-bottom pb-2 mb-3">
+                <h5 class="mb-2 fw-bold">Customer Billing Invoice</h5>
+                <div class="row small g-2">
+                    <div class="col-4"><strong>Bill Ref:</strong> ${billRef}</div>
+                    <div class="col-4"><strong>Customer:</strong> ${customerName}</div>
+                    <div class="col-4 text-end"><strong>Mobile:</strong> ${customerMobile}</div>
+                </div>
+            </div>
+
+            <div class="fw-bold small text-uppercase text-muted mb-1">Spare Parts &amp; Materials</div>
+            <table class="table table-sm table-bordered mb-3">
+                <thead class="table-light">
+                    <tr>
+                        <th>Spare Parts</th>
+                        <th class="text-end">Qty</th>
+                        <th class="text-end">Rate</th>
+                        <th class="text-end">Discount</th>
+                        <th class="text-end">Line Total</th>
+                        <th>Remarks</th>
+                    </tr>
+                </thead>
+                <tbody>${spareRowsHtml}</tbody>
+                <tfoot class="table-light">
+                    <tr>
+                        <td colspan="4" class="text-end fw-bold">Total Spares Amount:</td>
+                        <td class="text-end fw-bold">${summaryPartsCharge.value}</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+
+            ${installHtml}
+
+            <div class="row justify-content-end">
+                <div class="col-md-6">
+                    <table class="table table-sm mb-0">
+                        <tr>
+                            <td>Parts Charge</td>
+                            <td class="text-end">৳ ${summaryPartsCharge.value}</td>
+                        </tr>
+                        <tr>
+                            <td>Installation Charge</td>
+                            <td class="text-end">৳ ${summaryInstallCharge.value}</td>
+                        </tr>
+                        <tr>
+                            <td>Service Charge</td>
+                            <td class="text-end">৳ ${parseFloat(summaryServiceCharge.value || 0).toFixed(2)}</td>
+                        </tr>
+                        <tr class="text-success">
+                            <td>Taken Amount (Advance/Paid)</td>
+                            <td class="text-end">৳ ${parseFloat(summaryTakenAmount.value || 0).toFixed(2)}</td>
+                        </tr>
+                        <tr class="table-danger fw-bold">
+                            <td>Due Amount</td>
+                            <td class="text-end">৳ ${summaryDueAmount.value}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>`;
+
+        document.getElementById("previewModalBody").innerHTML = previewHtml;
+        const modal = new bootstrap.Modal(document.getElementById("printPreviewModal"));
+        modal.show();
+    });
+
+    // Run initial calculation on load
+    document.addEventListener("DOMContentLoaded", calculateTotals);
+</script>

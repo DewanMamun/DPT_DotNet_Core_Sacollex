@@ -560,9 +560,7 @@
                     </div>
 
                     <div class="col-md-6">
-                        <label for="TechnicianIdName" class="form-label">Technician ID &amp; Name</label>
-                        <select id="TechnicianIdName" name="TechnicianIdName" class="form-select">
-                            <option value="">-- Assign Technician --</option>
+                        <datalist id="sparePartsList">
                             @foreach (var item in Model.TechnicianList)
                             {
                                 var combinedValue = $"{item.TechnicianID} | {item.TechnicianName}";
@@ -570,6 +568,11 @@
                                     @combinedValue
                                 </option>
                             }
+                        </datalist>
+                        <label for="TechnicianIdName" class="form-label">Technician ID &amp; Name</label>
+                        <select id="TechnicianIdName" name="TechnicianIdName" class="form-select">
+                            
+                           
                         </select>
                     </div>
 

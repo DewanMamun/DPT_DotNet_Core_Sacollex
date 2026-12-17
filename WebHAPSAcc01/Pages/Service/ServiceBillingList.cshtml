@@ -1,0 +1,396 @@
+﻿@page
+@model WebSacollex.Pages.Service.ServiceBillingListModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Service Billing List";
+}
+
+@Html.AntiForgeryToken()
+
+<style>
+    body {
+        background-color: #f4f6f9;
+    }
+
+    .pending-list-header {
+        background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+        color: #ffffff;
+        border-radius: 0.65rem;
+    }
+
+    .pending-list-card {
+        border: 0;
+        border-radius: 0.65rem;
+        box-shadow: 0 0.125rem 0.5rem rgba(15, 23, 42, 0.06);
+    }
+
+    .unified-filter-bar {
+        background-color: #e0f2fe;
+        border: 1px solid #bae6fd;
+        border-radius: 0.5rem;
+        padding: 0.75rem 1rem;
+    }
+
+    .pending-table thead th {
+        background-color: #f8fafc;
+        color: #334155;
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        border-bottom-width: 2px;
+        white-space: nowrap;
+    }
+
+    .pending-table tbody tr {
+        cursor: pointer;
+        transition: background-color 0.12s ease-in-out;
+    }
+
+        .pending-table tbody tr.is-selected {
+            background-color: #eff6ff !important;
+        }
+
+    .status-pill {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.25rem 0.6rem;
+        border-radius: 999px;
+        background-color: #e2e8f0;
+        color: #334155;
+        display: inline-block;
+    }
+
+    .sticky-action-bar {
+        position: sticky;
+        bottom: 0;
+        z-index: 10;
+        background-color: #ffffff;
+        border-top: 1px solid #e2e8f0;
+        border-radius: 0 0 0.65rem 0.65rem;
+    }
+</style>
+
+<div class="container-fluid py-4 px-lg-3">
+    <!-- Top Banner -->
+    <div class="pending-list-header p-4 mb-3 shadow-sm">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <h4 class="mb-0 fw-bold">Pending Bill Queue</h4>
+                    <span class="badge bg-info text-dark" id="pendingTotalBadge">
+                        @(Model.PendingJobList?.Count ?? 0) Jobs
+                    </span>
+                </div>
+                <p class="mb-0 text-white-50 small">
+                    Search pending bills, select and click "Billing" to load the selected job into the billing console.
+                </p>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <button type="button" id="btnGoToBilling" class="btn btn-outline-light btn-sm px-3">
+                    Billing
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Pending Jobs Card -->
+    <div class="card pending-list-card bg-white">
+        <div class="card-body p-3 p-md-4">
+
+            <!-- Unified Search & Date Filter Bar -->
+            <form method="get" id="filterForm" class="unified-filter-bar mb-3">
+                <div class="row g-2 align-items-center">
+                    <!-- Date Presets -->
+                    <div class="col-auto">
+                        <label for="ddlDateRange" class="col-form-label col-form-label-sm fw-semibold text-dark">Date:</label>
+                    </div>
+                    <div class="col-sm-6 col-md-3 col-lg-2">
+                        <select id="ddlDateRange" name="dateRange" class="form-select form-select-sm">
+                            <option value="current_month" selected>Current Month</option>
+                            <option value="previous_month">Previous Month</option>
+                            <option value="today">Today</option>
+                            <option value="custom">Custom</option>
+                        </select>
+                    </div>
+
+                    <!-- From Date -->
+                    <div class="col-auto">
+                        <label for="txtFromDate" class="col-form-label col-form-label-sm fw-semibold text-dark">From:</label>
+                    </div>
+                    <div class="col-sm-6 col-md-3 col-lg-2">
+                        <input type="date" id="txtFromDate" name="fromDate" class="form-control form-control-sm" />
+                    </div>
+
+                    <!-- To Date -->
+                    <div class="col-auto">
+                        <label for="txtToDate" class="col-form-label col-form-label-sm fw-semibold text-dark">To:</label>
+                    </div>
+                    <div class="col-sm-6 col-md-3 col-lg-2">
+                        <input type="date" id="txtToDate" name="toDate" class="form-control form-control-sm" />
+                    </div>
+
+                    <!-- Unified Search Input -->
+                    <div class="col-12 col-lg-3 col-xl-2 flex-grow-1">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white text-muted">
+                                <i class="bi bi-search"></i>
+                            </span>
+                            <input type="text"
+                                   id="txtPendingJobSearch"
+                                   class="form-control"
+                                   placeholder="Search Job No, Phone, Customer..."
+                                   autocomplete="off" />
+                            <button type="button" class="btn btn-outline-secondary" id="btnClearPendingSearch" title="Clear search text">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Find Button -->
+                    <div class="col-auto">
+                        <button type="submit" id="btnFindByDate" class="btn btn-success btn-sm px-3 fw-semibold d-flex align-items-center gap-1">
+                            <i class="bi bi-funnel-fill"></i> Find
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Table -->
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered table-hover align-middle pending-table mb-0" id="tblPendingJobs">
+                    <thead>
+                        <tr>
+                            <th class="text-center" style="width: 60px;">Select</th>
+                            <th>Job No</th>
+                            <th>Phone</th>
+                            <th>Customer Name</th>
+                            <th>Product Name</th>
+                            <th>Serial Number</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tblModalPendingJobBody">
+                        @if (Model.PendingJobList is { Count: > 0 })
+                        {
+                            @foreach (var job in Model.PendingJobList)
+                            {
+                                <tr class="pending-job-row"
+                                    data-job-no="@job.JobNo"
+                                    data-primary-phone="@job.PrimaryPhone"
+                                    data-customer-name="@job.CustomerName"
+                                    data-product-name="@job.ProductName"
+                                    data-serial-number="@job.SerialNumber"
+                                    data-status="@job.Status">
+                                    <td class="text-center">
+                                        <input type="radio"
+                                               name="rdoSelectedJob"
+                                               class="form-check-input job-row-radio"
+                                               value="@job.JobNo"
+                                               aria-label="Select job @job.JobNo" />
+                                    </td>
+                                    <td class="text-nowrap fw-semibold text-primary">@job.JobNo</td>
+                                    <td class="text-nowrap">@job.PrimaryPhone</td>
+                                    <td class="fw-medium">@job.CustomerName</td>
+                                    <td>@job.ProductName</td>
+                                    <td class="text-nowrap">@job.SerialNumber</td>
+                                    <td class="text-nowrap">
+                                        <span class="status-pill">@job.Status</span>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">
+                                    No open pending jobs found.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="pendingJobNoMatchRow" class="text-center text-muted py-4 d-none">
+                No matching pending jobs found.
+            </div>
+        </div>
+
+        <!-- Bottom Action Bar -->
+        <div class="sticky-action-bar px-3 px-md-4 py-3 d-flex flex-wrap align-items-center gap-2">
+            <span class="me-auto small text-muted" id="selectionFeedback">
+                Select a row and click "Billing" to open the invoice page.
+            </span>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            "use strict";
+
+            document.addEventListener("DOMContentLoaded", function () {
+                const dateRangeSelect = document.getElementById("ddlDateRange");
+                const fromDateInput = document.getElementById("txtFromDate");
+                const toDateInput = document.getElementById("txtToDate");
+                const searchInput = document.getElementById("txtPendingJobSearch");
+                const clearSearchBtn = document.getElementById("btnClearPendingSearch");
+                const billingBtn = document.getElementById("btnGoToBilling");
+                const tableBody = document.getElementById("tblModalPendingJobBody");
+                const noMatchRow = document.getElementById("pendingJobNoMatchRow");
+                const totalBadge = document.getElementById("pendingTotalBadge");
+                const feedbackEl = document.getElementById("selectionFeedback");
+
+                function formatDate(date) {
+                    const y = date.getFullYear();
+                    const m = String(date.getMonth() + 1).padStart(2, "0");
+                    const d = String(date.getDate()).padStart(2, "0");
+                    return `${y}-${m}-${d}`;
+                }
+
+                function applyDatePreset(preset) {
+                    const now = new Date();
+                    let fromDate, toDate;
+
+                    if (preset === "current_month") {
+                        fromDate = new Date(now.getFullYear(), now.getMonth(), 1);
+                        toDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+                    } else if (preset === "previous_month") {
+                        fromDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+                        toDate = new Date(now.getFullYear(), now.getMonth(), 0);
+                    } else if (preset === "today") {
+                        fromDate = now;
+                        toDate = now;
+                    } else {
+                        return;
+                    }
+
+                    fromDateInput.value = formatDate(fromDate);
+                    toDateInput.value = formatDate(toDate);
+                }
+
+                const urlParams = new URLSearchParams(window.location.search);
+                const paramRange = urlParams.get("dateRange");
+                const paramFrom = urlParams.get("fromDate");
+                const paramTo = urlParams.get("toDate");
+
+                if (paramRange) {
+                    dateRangeSelect.value = paramRange;
+                }
+
+                if (paramFrom && paramTo) {
+                    fromDateInput.value = paramFrom;
+                    toDateInput.value = paramTo;
+                } else {
+                    applyDatePreset(dateRangeSelect.value);
+                }
+
+                dateRangeSelect.addEventListener("change", function () {
+                    applyDatePreset(this.value);
+                });
+
+                function markAsCustom() {
+                    dateRangeSelect.value = "custom";
+                }
+                fromDateInput.addEventListener("change", markAsCustom);
+                toDateInput.addEventListener("change", markAsCustom);
+
+                function getJobRows() {
+                    return Array.from(tableBody.querySelectorAll("tr.pending-job-row[data-job-no]"));
+                }
+
+                function setFeedback(message, isError = false) {
+                    if (!feedbackEl) return;
+                    feedbackEl.textContent = message;
+                    feedbackEl.classList.toggle("text-danger", isError);
+                    feedbackEl.classList.toggle("fw-semibold", isError);
+                    feedbackEl.classList.toggle("text-muted", !isError);
+                }
+
+                function highlightSelectedRow() {
+                    getJobRows().forEach(row => {
+                        const radio = row.querySelector('input[name="rdoSelectedJob"]');
+                        row.classList.toggle("is-selected", Boolean(radio && radio.checked));
+                    });
+                }
+
+                function filterPendingJobs() {
+                    const query = (searchInput.value || "").trim().toLowerCase();
+                    const rows = getJobRows();
+                    let visibleCount = 0;
+
+                    rows.forEach(row => {
+                        const text = [
+                            row.dataset.jobNo,
+                            row.dataset.primaryPhone,
+                            row.dataset.customerName,
+                            row.dataset.productName,
+                            row.dataset.serialNumber,
+                            row.dataset.status
+                        ].join(" ").toLowerCase();
+
+                        const isVisible = !query || text.includes(query);
+                        row.classList.toggle("d-none", !isVisible);
+                        if (isVisible) visibleCount++;
+                    });
+
+                    totalBadge.textContent = `${visibleCount} ${visibleCount === 1 ? "Job" : "Jobs"}`;
+                    noMatchRow.classList.toggle("d-none", !(rows.length > 0 && visibleCount === 0));
+                }
+
+                searchInput.addEventListener("input", filterPendingJobs);
+                clearSearchBtn.addEventListener("click", function () {
+                    searchInput.value = "";
+                    searchInput.focus();
+                    filterPendingJobs();
+                });
+
+                tableBody.addEventListener("click", function (e) {
+                    const row = e.target.closest("tr.pending-job-row[data-job-no]");
+                    if (!row) return;
+
+                    const radio = row.querySelector('input[name="rdoSelectedJob"]');
+                    if (radio) {
+                        radio.checked = true;
+                        highlightSelectedRow();
+                        setFeedback(`Selected Job: ${row.dataset.jobNo}`);
+                    }
+                });
+
+                function goToBilling() {
+                    const selectedRadio = tableBody.querySelector('input[name="rdoSelectedJob"]:checked');
+                    if (!selectedRadio) {
+                        setFeedback("Please select a job row first before clicking Billing.", true);
+                        return;
+                    }
+
+                    const row = selectedRadio.closest("tr.pending-job-row");
+                    const params = new URLSearchParams({
+                        billRef: row.dataset.jobNo || "",
+                        customerName: row.dataset.customerName || "",
+                        mobile: row.dataset.primaryPhone || ""
+                    });
+
+                    window.location.href = `/Service/ServiceBilling?${params.toString()}`;
+                }
+
+                billingBtn.addEventListener("click", goToBilling);
+
+                tableBody.addEventListener("dblclick", function (e) {
+                    const row = e.target.closest("tr.pending-job-row[data-job-no]");
+                    if (!row) return;
+
+                    const radio = row.querySelector('input[name="rdoSelectedJob"]');
+                    if (radio) {
+                        radio.checked = true;
+                        highlightSelectedRow();
+                        goToBilling();
+                    }
+                });
+            });
+        })();
+    </script>
+}
