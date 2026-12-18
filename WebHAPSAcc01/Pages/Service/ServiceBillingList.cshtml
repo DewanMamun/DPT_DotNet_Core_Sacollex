@@ -88,6 +88,9 @@
             </div>
 
             <div class="d-flex flex-wrap align-items-center gap-2">
+                <button type="button" id="btnPreviewInvoice" class="btn btn-outline-light btn-sm px-3">
+                    Preview
+                </button>
                 <button type="button" id="btnGoToBilling" class="btn btn-outline-light btn-sm px-3">
                     Billing
                 </button>
@@ -226,7 +229,6 @@
         </div>
     </div>
 </div>
-
 @section Scripts {
     <script>
         (function () {
@@ -239,6 +241,7 @@
                 const searchInput = document.getElementById("txtPendingJobSearch");
                 const clearSearchBtn = document.getElementById("btnClearPendingSearch");
                 const billingBtn = document.getElementById("btnGoToBilling");
+                const previewBtn = document.getElementById("btnPreviewInvoice");
                 const tableBody = document.getElementById("tblModalPendingJobBody");
                 const noMatchRow = document.getElementById("pendingJobNoMatchRow");
                 const totalBadge = document.getElementById("pendingTotalBadge");
@@ -361,6 +364,7 @@
                 });
 
                 function goToBilling() {
+                    
                     const selectedRadio = tableBody.querySelector('input[name="rdoSelectedJob"]:checked');
                     if (!selectedRadio) {
                         setFeedback("Please select a job row first before clicking Billing.", true);
@@ -368,6 +372,13 @@
                     }
 
                     const row = selectedRadio.closest("tr.pending-job-row");
+                    const status = (row?.dataset.status || "").trim().toLowerCase();
+
+                    if (status === "close" || status === "closed") {
+                        setFeedback("Closed jobs cannot be sent to billing.", true);
+                        return;
+                    }
+
                     const params = new URLSearchParams({
                         billRef: row.dataset.jobNo || "",
                         customerName: row.dataset.customerName || "",
@@ -389,6 +400,23 @@
                         highlightSelectedRow();
                         goToBilling();
                     }
+                });
+
+                previewBtn?.addEventListener("click", function () {
+                    const selectedRadio = tableBody?.querySelector('input[name="rdoSelectedJob"]:checked');
+                    if (!selectedRadio) {
+                        setFeedback("Please select a job row first before clicking Preview.", true);
+                        return;
+                    }
+
+                    const row = selectedRadio.closest("tr.pending-job-row");
+                    const params = new URLSearchParams({
+                        jobNo: row.dataset.jobNo || "",
+                        customerName: row.dataset.customerName || "",
+                        mobile: row.dataset.primaryPhone || ""
+                    });
+
+                    window.open(`/Service/ReportBilling?${params.toString()}`, "_blank");
                 });
             });
         })();

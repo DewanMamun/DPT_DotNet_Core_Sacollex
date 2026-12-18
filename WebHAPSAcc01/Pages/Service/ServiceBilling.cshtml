@@ -5,6 +5,7 @@
     ViewData["Title"] = "Service Billing";
 }
 
+@Html.AntiForgeryToken()
 <style>
     body {
         background-color: #f8f9fa;
@@ -70,31 +71,6 @@
         pointer-events: none;
         opacity: 0.85;
     }
-
-    /* Print Styling */
-    @@media print {
-        body {
-            background-color: #fff !important;
-            padding: 0 !important;
-        }
-
-        .no-print {
-            display: none !important;
-        }
-
-        .invoice-card {
-            border: none !important;
-            box-shadow: none !important;
-        }
-
-        input, select {
-            border: none !important;
-            background: transparent !important;
-            box-shadow: none !important;
-            padding-left: 0 !important;
-            padding-right: 0 !important;
-        }
-    }
 </style>
 
 <!-- Accounts Mapping Modal -->
@@ -105,7 +81,6 @@
             <!-- Modal Header -->
             <div class="modal-header bg-light py-2 px-3 border-bottom">
                 <h6 class="modal-title fw-semibold text-dark d-flex align-items-center mb-0" id="accountsMappingModalLabel">
-                    @* <i class="bi bi-calculator text-primary me-2"></i> *@
                     Default Ledger Account Mapping
                 </h6>
                 <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -121,14 +96,12 @@
                     <!-- Revenue & Labour Section -->
                     <div class="col-md-6">
                         <label asp-for="SalesAccountId" class="form-label small fw-semibold text-secondary mb-1">
-                            Sales Spares A/C @* <span class="text-danger">*</span> *@
+                            Sales Spares A/C
                         </label>
                         <select asp-for="SalesAccountId" asp-items="Model.AccountList" id="ddlSalesAccount" class="form-select form-select-sm">
-                            @* <option value="">-- Select Sales Spares A/C --</option> *@
                             @foreach (var item in Model.jobSparesSalesAccList)
                             {
                                 <option value="@item.AHead">@item.AHead</option>
-                            }
                             }
                         </select>
                     </div>
@@ -138,7 +111,6 @@
                             Sales Labour A/C
                         </label>
                         <select asp-for="SalesLabourAccountId" asp-items="Model.AccountList" id="ddlSalesLabourAccount" class="form-select form-select-sm">
-                            @*  <option value="">-- Select Sales Labour A/C --</option> *@
                             @foreach (var item in Model.jobWorkshopSalesLabourAccList)
                             {
                                 <option value="@item.AHead">@item.AHead</option>
@@ -152,7 +124,6 @@
                             Discount A/C
                         </label>
                         <select asp-for="DiscountAccountId" asp-items="Model.AccountList" id="ddlDiscountAccount" class="form-select form-select-sm">
-                            @* <option value="">-- Select Discount A/C --</option> *@
                             @foreach (var item in Model.jobWorkshopDisAccList)
                             {
                                 <option value="@item.AHead">@item.AHead</option>
@@ -165,7 +136,6 @@
                             Warranty Expenses A/C
                         </label>
                         <select asp-for="WarrantyExpensesAccountId" asp-items="Model.AccountList" id="ddlWarrantyExpensesAccount" class="form-select form-select-sm">
-                            @* <option value="">-- Select Warranty Expenses A/C --</option> *@
                             @foreach (var item in Model.jobWarrantyExpAccList)
                             {
                                 <option value="@item.AHead">@item.AHead</option>
@@ -179,7 +149,6 @@
                             VAT A/C
                         </label>
                         <select asp-for="VatAccountId" asp-items="Model.AccountList" id="ddlVatAccount" class="form-select form-select-sm">
-                            @*  <option value="">-- Select VAT A/C --</option> *@
                             @foreach (var item in Model.jobWorkshopVATAccList)
                             {
                                 <option value="@item.AHead">@item.AHead</option>
@@ -192,7 +161,6 @@
                             Card Charges A/C
                         </label>
                         <select asp-for="CardChargesAccountId" asp-items="Model.AccountList" id="ddlCardChargesAccount" class="form-select form-select-sm">
-                            @* <option value="">-- Select Card Charges A/C --</option> *@
                             @foreach (var item in Model.jobWorkshopCardChargesAccList)
                             {
                                 <option value="@item.AHead">@item.AHead</option>
@@ -200,7 +168,7 @@
                         </select>
                     </div>
 
-                    <!-- Settlement Account (Full Width or Half Width) -->
+                    <!-- Settlement Account -->
                     <div class="col-12">
                         <hr class="my-1 text-muted opacity-25">
                     </div>
@@ -210,7 +178,6 @@
                             Cash / Bank A/C
                         </label>
                         <select asp-for="CashBankAccountId" asp-items="Model.CashBankAccountList" id="ddlCashBankAccount" class="form-select form-select-sm">
-                            @* <option value="">-- Select Cash / Bank A/C --</option> *@
                             @foreach (var item in Model.jobWorkshopCashBankAccList)
                             {
                                 <option value="@item.AHead">@item.AHead</option>
@@ -218,10 +185,10 @@
                         </select>
                     </div>
                     <div class="col-md-6">
-                        <label asp-for="CashBankAccountId" class="form-label small fw-semibold text-secondary mb-1">
+                        <label for="ddlVatRate" class="form-label small fw-semibold text-secondary mb-1">
                             VAT Rate
                         </label>
-                        <select asp-for="CashBankAccountId" asp-items="Model.CashBankAccountList" id="ddlCashBankAccount" class="form-select form-select-sm">
+                        <select id="ddlVatRate" class="form-select form-select-sm">
                             <option value="0">0</option>
                             <option value="15">15</option>
                             <option value="10">10</option>
@@ -246,11 +213,10 @@
     </div>
 </div>
 
-
 <div class="container-fluid p-3 p-md-4">
 
     <!-- Top Action Bar -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center bg-white border rounded shadow-sm px-3 py-2 mb-3 gap-2 no-print">
+    <div class="d-flex flex-wrap justify-content-between align-items-center bg-white border rounded shadow-sm px-3 py-2 mb-3 gap-2">
         <div class="d-flex align-items-center gap-2">
             <i class="bi bi-receipt-cutoff text-success fs-5"></i>
             <h6 class="mb-0 fw-bold text-dark">Customer Billing Invoice</h6>
@@ -269,11 +235,8 @@
             <button type="button" class="btn btn-sm btn-primary" id="btnSaveBill">
                 <i class="bi bi-save me-1"></i> Save
             </button>
-            <button type="button" class="btn btn-sm btn-outline-primary" id="btnPreviewInvoice" disabled>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="btnPreviewInvoice">
                 <i class="bi bi-eye me-1"></i> Preview
-            </button>
-            <button type="button" class="btn btn-sm btn-success" id="btnDirectPrint" disabled>
-                <i class="bi bi-printer me-1"></i> Print
             </button>
         </div>
     </div>
@@ -462,7 +425,7 @@
                                 <div class="input-group input-group-sm">
                                     <span class="input-group-text">৳</span>
                                     <input type="text" id="summaryPartsCharge" class="form-control text-end bg-light"
-                                           value="@Model.TotalSparesAmount.ToString("0.00")" readonly />
+                                           value="@Model.PartsCharge.ToString("0.00")" readonly />
                                 </div>
                             </div>
                         </div>
@@ -520,29 +483,6 @@
     </div>
 </div>
 
-<!-- Print Preview Modal -->
-<div class="modal fade no-print" id="printPreviewModal" tabindex="-1" aria-labelledby="printPreviewModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h6 class="modal-title fw-bold" id="printPreviewModalLabel">
-                    <i class="bi bi-file-earmark-check text-primary me-1"></i> Invoice Print Preview
-                </h6>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body p-4" id="previewModalBody">
-                <!-- Dynamically populated by JS -->
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
-                <button type="button" class="btn btn-sm btn-success" id="btnModalPrint">
-                    <i class="bi bi-printer me-1"></i> Print Now
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-
 <script>
     // Master data table for IPS installation charges
     const installationRates = [
@@ -580,7 +520,6 @@
 
     const btnSaveBill = document.getElementById("btnSaveBill");
     const btnPreviewInvoice = document.getElementById("btnPreviewInvoice");
-    const btnDirectPrint = document.getElementById("btnDirectPrint");
     const savedStatusBadge = document.getElementById("savedStatusBadge");
     const invoiceBody = document.getElementById("invoiceBody");
 
@@ -642,11 +581,7 @@
     document.querySelectorAll(".install-chk").forEach(chk => {
         chk.addEventListener("change", function () {
             const card = this.closest(".charge-card");
-            if (this.checked) {
-                card.classList.add("active");
-            } else {
-                card.classList.remove("active");
-            }
+            card.classList.toggle("active", this.checked);
             calculateTotals();
         });
     });
@@ -680,12 +615,10 @@
         summaryDueAmount.value = due.toFixed(2);
     }
 
-    // 5. Save Bill -> Lock entire body & activate Preview / Print
+    // 5. Save Bill -> Lock entire body & show Saved badge
     btnSaveBill.addEventListener("click", function () {
-        // Ensure totals are up to date
         calculateTotals();
 
-        // Lock all editable inputs, selects, and checkboxes inside the bill body
         invoiceBody.classList.add("locked-body");
         document.querySelectorAll("#invoiceBody .bill-editable").forEach(el => {
             if (el.tagName === "SELECT" || el.type === "checkbox") {
@@ -696,145 +629,144 @@
             }
         });
 
-        // Disable Save button & show Saved badge
         btnSaveBill.disabled = true;
         savedStatusBadge.classList.remove("d-none");
-
-        // Activate Preview and Print buttons
-        btnPreviewInvoice.disabled = false;
-        btnDirectPrint.disabled = false;
     });
 
-    // 6. Direct Print & Preview Modal
-    btnDirectPrint.addEventListener("click", function () {
-        window.print();
-    });
-
-    document.getElementById("btnModalPrint").addEventListener("click", function () {
-        const modalEl = document.getElementById("printPreviewModal");
-        const modal = bootstrap.Modal.getInstance(modalEl);
-        if (modal) modal.hide();
-        setTimeout(() => window.print(), 300);
-    });
-
-    btnPreviewInvoice.addEventListener("click", function () {
-        const billRef = billRefInput.value || "-";
-        const customerName = customerNameInput.value || "-";
-        const customerMobile = customerMobileInput.value || "-";
-
-        // Build Spare Parts rows
-        let spareRowsHtml = "";
-        const spareRows = document.querySelectorAll("#sparesTable tbody tr:not(.no-spares-row)");
-        if (spareRows.length > 0) {
-            spareRows.forEach(row => {
-                const name = row.querySelector(".part-name").value || "";
-                const qty = row.querySelector(".part-qty").value || "0";
-                const rate = parseFloat(row.querySelector(".part-rate").value || 0).toFixed(2);
-                const disc = parseFloat(row.querySelector(".part-discount").value || 0).toFixed(2);
-                const total = parseFloat(row.querySelector(".part-total").value || 0).toFixed(2);
-                const remarks = row.querySelector(".part-remarks").value || "";
-
-                spareRowsHtml += `
-                    <tr>
-                        <td>${name}</td>
-                        <td class="text-end">${qty}</td>
-                        <td class="text-end">${rate}</td>
-                        <td class="text-end">${disc}</td>
-                        <td class="text-end fw-semibold">${total}</td>
-                        <td>${remarks}</td>
-                    </tr>`;
-            });
-        } else {
-            spareRowsHtml = `<tr><td colspan="6" class="text-center text-muted py-2">No spare parts used.</td></tr>`;
+    // 6. Direct Preview -> Open ReportBilling in a new tab
+    btnPreviewInvoice?.addEventListener("click", function () {
+        const jobNo = (billRefInput?.value || "").trim();
+        if (!jobNo) {
+            alert("Bill Ref / Job No is missing.");
+            return;
         }
 
-        // Build Installation rows
-        let installHtml = "";
-        const selectedBrand = brandSelect.value;
-        const selectedCap = capacitySelect.value;
-        const checkedBoxes = document.querySelectorAll(".install-chk:checked");
+        const params = new URLSearchParams({
+            jobNo: jobNo,
+            customerName: (customerNameInput?.value || "").trim(),
+            mobile: (customerMobileInput?.value || "").trim()
+        });
 
-        if (checkedBoxes.length > 0) {
-            let itemsHtml = "";
-            checkedBoxes.forEach(chk => {
-                itemsHtml += `<li>${chk.dataset.label}: <strong>৳ ${parseFloat(chk.value).toFixed(2)}</strong></li>`;
-            });
-            installHtml = `
-                <div class="mb-3">
-                    <div class="fw-bold small text-uppercase text-muted mb-1">Installation Details (IPS)</div>
-                    <div class="border rounded p-2 bg-light small">
-                        <div><strong>Brand:</strong> ${selectedBrand} | <strong>Capacity:</strong> ${selectedCap} VA</div>
-                        <ul class="mb-0 mt-1 ps-3">${itemsHtml}</ul>
-                    </div>
-                </div>`;
-        }
-
-        const previewHtml = `
-            <div class="border-bottom pb-2 mb-3">
-                <h5 class="mb-2 fw-bold">Customer Billing Invoice</h5>
-                <div class="row small g-2">
-                    <div class="col-4"><strong>Bill Ref:</strong> ${billRef}</div>
-                    <div class="col-4"><strong>Customer:</strong> ${customerName}</div>
-                    <div class="col-4 text-end"><strong>Mobile:</strong> ${customerMobile}</div>
-                </div>
-            </div>
-
-            <div class="fw-bold small text-uppercase text-muted mb-1">Spare Parts &amp; Materials</div>
-            <table class="table table-sm table-bordered mb-3">
-                <thead class="table-light">
-                    <tr>
-                        <th>Spare Parts</th>
-                        <th class="text-end">Qty</th>
-                        <th class="text-end">Rate</th>
-                        <th class="text-end">Discount</th>
-                        <th class="text-end">Line Total</th>
-                        <th>Remarks</th>
-                    </tr>
-                </thead>
-                <tbody>${spareRowsHtml}</tbody>
-                <tfoot class="table-light">
-                    <tr>
-                        <td colspan="4" class="text-end fw-bold">Total Spares Amount:</td>
-                        <td class="text-end fw-bold">${summaryPartsCharge.value}</td>
-                        <td></td>
-                    </tr>
-                </tfoot>
-            </table>
-
-            ${installHtml}
-
-            <div class="row justify-content-end">
-                <div class="col-md-6">
-                    <table class="table table-sm mb-0">
-                        <tr>
-                            <td>Parts Charge</td>
-                            <td class="text-end">৳ ${summaryPartsCharge.value}</td>
-                        </tr>
-                        <tr>
-                            <td>Installation Charge</td>
-                            <td class="text-end">৳ ${summaryInstallCharge.value}</td>
-                        </tr>
-                        <tr>
-                            <td>Service Charge</td>
-                            <td class="text-end">৳ ${parseFloat(summaryServiceCharge.value || 0).toFixed(2)}</td>
-                        </tr>
-                        <tr class="text-success">
-                            <td>Taken Amount (Advance/Paid)</td>
-                            <td class="text-end">৳ ${parseFloat(summaryTakenAmount.value || 0).toFixed(2)}</td>
-                        </tr>
-                        <tr class="table-danger fw-bold">
-                            <td>Due Amount</td>
-                            <td class="text-end">৳ ${summaryDueAmount.value}</td>
-                        </tr>
-                    </table>
-                </div>
-            </div>`;
-
-        document.getElementById("previewModalBody").innerHTML = previewHtml;
-        const modal = new bootstrap.Modal(document.getElementById("printPreviewModal"));
-        modal.show();
+        window.open(`/Service/ReportBilling?${params.toString()}`, "_blank", "noopener");
     });
 
     // Run initial calculation on load
     document.addEventListener("DOMContentLoaded", calculateTotals);
+</script>
+
+<script>
+    
+    function getAntiForgeryToken() {
+        return document.querySelector('input[name="__RequestVerificationToken"]')?.value || "";
+    }
+
+    function getCheckedChargeValue(checkboxEl) {
+        return checkboxEl && checkboxEl.checked ? (parseFloat(checkboxEl.value) || 0) : 0;
+    }
+
+    btnSaveBill.addEventListener("click", async function () {
+        calculateTotals();
+
+        const jobNo = (billRefInput?.value || "").trim();
+        if (!jobNo) {
+            alert("Job No / Bill Ref is missing.");
+            return;
+        }
+
+        const payload = {
+            jobNo: jobNo,
+            partsCharge: parseFloat(summaryPartsCharge.value) || 0,
+            installationCharge: getCheckedChargeValue(chkInstallation),
+            openingCharge: getCheckedChargeValue(chkOpening),
+            fittingCharge: getCheckedChargeValue(chkFitting),
+            serviceCharge: parseFloat(summaryServiceCharge.value) || 0,
+            takenAmount: parseFloat(summaryTakenAmount.value) || 0,
+            billBrand: (brandSelect.value || "").trim(),
+            capacityRange: (capacitySelect.value || "").trim()
+        };
+
+        const originalHtml = btnSaveBill.innerHTML;
+        btnSaveBill.disabled = true;
+        btnSaveBill.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
+
+        try {
+            const response = await fetch("?handler=UpdateBill", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "RequestVerificationToken": getAntiForgeryToken()
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const result = await response.json().catch(() => ({}));
+
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || `Save failed (HTTP ${response.status}).`);
+            }
+
+            // Lock UI only after DB update succeeds
+            invoiceBody.classList.add("locked-body");
+            document.querySelectorAll("#invoiceBody .bill-editable").forEach(el => {
+                if (el.tagName === "SELECT" || el.type === "checkbox") {
+                    el.disabled = true;
+                } else {
+                    el.readOnly = true;
+                    el.classList.add("bg-light");
+                }
+            });
+
+            savedStatusBadge.classList.remove("d-none");
+            btnSaveBill.innerHTML = '<i class="bi bi-check2 me-1"></i> Saved';
+        } catch (err) {
+            btnSaveBill.disabled = false;
+            btnSaveBill.innerHTML = originalHtml;
+            alert(err.message || "Error saving bill.");
+        }
+    });
+</script>
+<script>
+    const savedJobCard = {
+        billBrand: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.BillBrand ?? "")),
+        capacityRange: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CapacityRange ?? "")),
+        installationCharge: @Model.InstallationCharge.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        openingCharge: @Model.OpeningCharge.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        fittingCharge: @Model.FittingCharge.ToString(System.Globalization.CultureInfo.InvariantCulture)
+    };
+
+    function hydrateSavedJobCard() {
+        if (!savedJobCard.billBrand) return;
+
+        brandSelect.value = savedJobCard.billBrand;
+        brandSelect.dispatchEvent(new Event("change"));
+
+        if (!savedJobCard.capacityRange) return;
+
+        // Match capacity even if DB/rate table has minor spacing differences like "2501 -4000"
+        const normalizedTarget = savedJobCard.capacityRange.replace(/\s+/g, "");
+        const matchingOption = Array.from(capacitySelect.options).find(
+            opt => opt.value.replace(/\s+/g, "") === normalizedTarget
+        );
+
+        if (!matchingOption) return;
+
+        capacitySelect.value = matchingOption.value;
+        capacitySelect.dispatchEvent(new Event("change"));
+
+        const applyCharge = (chk, savedAmount) => {
+            if (savedAmount > 0) {
+                chk.checked = true;
+                chk.closest(".charge-card")?.classList.add("active");
+            }
+        };
+
+        applyCharge(chkInstallation, savedJobCard.installationCharge);
+        applyCharge(chkOpening, savedJobCard.openingCharge);
+        applyCharge(chkFitting, savedJobCard.fittingCharge);
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        hydrateSavedJobCard();
+        calculateTotals();
+    });
 </script>

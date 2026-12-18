@@ -1315,17 +1315,17 @@
             const rawSparePartsTags = [
                 @if (Model.sparePartsList != null)
                 {
-                        foreach (var part in Model.sparePartsList)
-                        {
-                                var label = $"{part.ItemCode} - {part.ItemName}";
-                                <text>
-                                {
-                                    label: @Html.Raw(Json.Serialize(label)),
-                                    value: @Html.Raw(Json.Serialize(label)),
-                                    partCode: @Html.Raw(Json.Serialize(part.ItemCode))
-                                },
-                                </text>
-                        }
+                        // foreach (var part in Model.sparePartsList)
+                        // {
+                        //         var label = $"{part.ItemCode} - {part.ItemName}";
+                        //         <text>
+                        //         {
+                        //             label: @Html.Raw(Json.Serialize(label)),
+                        //             value: @Html.Raw(Json.Serialize(label)),
+                        //             partCode: @Html.Raw(Json.Serialize(part.ItemCode))
+                        //         },
+                        //         </text>
+                        // }
                 }
             ];
 
@@ -2489,7 +2489,8 @@
 
                 $("#partsTable tbody tr").each(function () {
                     const $row = $(this);
-                    const usedText = ($row.find(".spare-part-input").val() || "").trim();
+                    //const usedText = ($row.find(".spare-part-input").val() || "").trim();
+                    const usedText = (($row.find(".spare-part-input").val() || "").split(" - ").slice(1).join(" - ") || ($row.find(".spare-part-input").val() || "")).trim();
                     const partsCode = ($row.find(".spare-part-code").val() || "").trim();
                     if (!partsCode && !usedText) return;
                     if (!partsCode) return;
@@ -2510,7 +2511,10 @@
                     });
                 });
 
+               //alert(JSON.stringify(rows, null, 2));
+
                 if (!rows.length) return $.Deferred().resolve({ success: true, skipped: true }).promise();
+
 
                 const antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
                 return $.ajax({
@@ -2519,6 +2523,7 @@
                     contentType: "application/json; charset=utf-8",
                     headers: antiForgeryToken ? { "RequestVerificationToken": antiForgeryToken } : {},
                     data: JSON.stringify(rows)
+                    
                 });
             };
 

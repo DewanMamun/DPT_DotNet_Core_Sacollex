@@ -1839,15 +1839,18 @@
                 let transportType = null;
                 let courierReceiving = null;
                 let courierDelivery = null;
+                let receiverRaw = "";
                 let receiverId = null;
                 let receiverName = null;
 
-                if (serviceLocationType === "Indoor") {
+                const isIndoor = serviceLocationType.toLowerCase() === "indoor";
+
+                if (isIndoor) {
                     transportType = ($("#TransportType").val() || "").trim() || null;
                     courierReceiving = ($("#CourierReceiving").val() || "").trim() || null;
                     courierDelivery = ($("#CourierDelivery").val() || "").trim() || null;
 
-                    const receiverRaw = ($("#ReceiverIdName").val() || "").trim();
+                    receiverRaw = ($("#ReceiverIdName").val() || "").trim();
                     if (receiverRaw) {
                         const receiverParts = receiverRaw.split("|").map(s => s.trim());
                         receiverId = receiverParts[0] || null;
@@ -1862,7 +1865,6 @@
                 const faultyType = ($("#txtFaultyType").val() || "").trim();
                 const jobStatus = ($("#JobStatus").val() || "").trim();
                 const statusReason = ($("#StatusReason").val() || "").trim();
-                const labourHr = parseFloat($("#txtLabourHr").val()) || 0;
                 const productSource = ($("#ProductSourceStatus").val() || "").trim();
 
                 const selectedComplains = [];
@@ -1921,13 +1923,13 @@
 
                 $("#complainTypeValidationMsg").addClass("d-none");
 
-                if (serviceLocationType && serviceLocationType.trim().toLowerCase() === "indoor" && (!transportType || transportType.trim() === "")) {
+                if (isIndoor && !transportType) {
                     alert("Transport type is required.");
                     $("#TransportType").focus();
                     return false;
                 }
 
-                if (serviceLocationType && serviceLocationType.trim().toLowerCase() === "indoor" && (!receiverRaw || receiverRaw.trim() === "")) {
+                if (isIndoor && !receiverRaw) {
                     alert("Receiver name is required.");
                     $("#ReceiverIdName").focus();
                     return false;

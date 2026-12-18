@@ -43,17 +43,11 @@ namespace WebSacollex.Pages.Service
         {
             var pendingJobs = new List<PendingJob>();
 
-            const string query = @"
-        SELECT TOP (100)
-            JobNo,
-            CustomerMobile AS PrimaryPhone,
-            CustomerName,
-            Brand AS ProductName,
-            Barcode AS SerialNumber,
-            JobStatus AS Status
-        FROM dbo.JobCard
-        WHERE JobStatus = 'Open'
-        ORDER BY JobNo;";
+            const string query = @"SELECT     TOP (100) JobNo, CustomerMobile AS PrimaryPhone, CustomerName, Brand AS ProductName, Barcode AS SerialNumber, JobStatus AS Status
+                    FROM         dbo.JobCard
+                    WHERE     (JobStatus = 'Open') OR
+                                          (JobStatus = 'Close')
+                    ORDER BY JobNo";
 
             await using var conn = (SqlConnection)CreateConnection();
             await using var cmd = new SqlCommand(query, conn);
@@ -83,6 +77,9 @@ namespace WebSacollex.Pages.Service
 
             return pendingJobs;
         }
+
+
+
 
 
 

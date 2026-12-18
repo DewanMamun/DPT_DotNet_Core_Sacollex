@@ -815,100 +815,106 @@ namespace WebSacollex.Pages.CallCenter
         public List<JobCardInputModel> jobcardInfoList { get; set; } = new();
 
 
+        private static DateTime? GetNullableDateTime(object value)
+         => value == DBNull.Value ? null : Convert.ToDateTime(value);
+
         public async Task<List<JobCardInputModel>> LoadJobCardInfoAsync(string jobNo)
         {
             var jobCardInfoList = new List<JobCardInputModel>();
 
-            const string query = @"
-                   SELECT     dbo.JobCard.JobNo, dbo.JobCard.ReceivedDateTime, dbo.JobCard.BrID, dbo.JobCard.ServiceCenterName, dbo.JobCard.ServiceLocationType, dbo.JobCard.ComplainType, 
-                      dbo.JobCard.CustomerType, dbo.JobCard.CustomerName, dbo.JobCard.Address, dbo.JobCard.CustomerMobile, dbo.JobCard.CustomerMobileAlt, dbo.JobCard.Brand, dbo.JobCard.Segment, 
-                      dbo.JobCard.Model, dbo.JobCard.Barcode, dbo.JobCard.DealerCode, dbo.JobCard.DealerName, dbo.JobCard.DealerAddress, dbo.JobCard.DealerContactNumber, dbo.JobCard.WarrantyStatus, 
-                      dbo.JobCard.DisplayProduct, dbo.JobCard.ProductionDate, dbo.JobCard.FactoryWarehouseDeliveryDate, dbo.JobCard.SalesDate, dbo.JobCard.WarrantyCardSalesDate, 
-                      dbo.JobCard.CustomerProblem, dbo.JobCard.ServiceEngineerAssignDate, dbo.JobCard.TechnicianID, dbo.JobCardTechnician.TechnicianName, dbo.JobCard.ProblematicPCBBarcode, 
-                      dbo.JobCard.TechnicianFoundProblem, dbo.JobCard.TechnicianSolution, dbo.JobCard.ReplacementBatteryBarcode, dbo.JobCard.TechnicianRemarks, dbo.JobCard.ServiceCharge, 
-                      dbo.JobCard.PartsCharge, dbo.JobCard.TakenAmount, dbo.JobCard.AgentMobile, dbo.JobCard.FaultyType, dbo.JobCard.JobStatus, dbo.JobCard.StatusReason, dbo.JobCard.JobCompletedDate, 
-                      dbo.JobCard.DeliveryDateTime, dbo.JobCard.TransportType, dbo.JobCard.CourierIdentificationRecv, dbo.JobCard.CourierIdentificationDelv, dbo.JobCard.ReceiverID, dbo.JobCard.ReceiverName, 
-                      dbo.JobCard.ProductSource, dbo.JobCard.CreatedDateTime, dbo.JobCard.UpdatedDateTime
-                FROM         dbo.JobCard INNER JOIN
-                                      dbo.JobCardTechnician ON dbo.JobCard.TechnicianID = dbo.JobCardTechnician.TechnicianID
-                WHERE     (dbo.JobCard.JobNo = @JobNo)";
-
-            await using var conn = (SqlConnection)CreateConnection();
-            await using var cmd = new SqlCommand(query, conn);
-            cmd.Parameters.Add("@JobNo", SqlDbType.NVarChar, 50).Value = jobNo;
-
-            await conn.OpenAsync();
-            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
-
-            while (await reader.ReadAsync())
+            using (SqlConnection conn = (SqlConnection)CreateConnection())
             {
-                jobCardInfoList.Add(new JobCardInputModel
+                await conn.OpenAsync();
+
+                string sql = @"SELECT JobNo, ReceivedDateTime, BrID, ServiceCenterName, ServiceLocationType, ComplainType, CustomerType,
+                              CustomerName, Address, CustomerMobile, CustomerMobileAlt, Brand, Segment, Model, Barcode,
+                              DealerCode, DealerName, DealerAddress, DealerContactNumber, WarrantyStatus, DisplayProduct,
+                              ProductionDate, FactoryWarehouseDeliveryDate, SalesDate, WarrantyCardSalesDate, CustomerProblem,
+                              ServiceEngineerAssignDate, TechnicianID, TechnicianName, ProblematicPCBBarcode, TechnicianFoundProblem,
+                              TechnicianSolution, ReplacementBatteryBarcode, TechnicianRemarks, ServiceCharge, PartsCharge,
+                              TakenAmount, AgentMobile, FaultyType, JobStatus, StatusReason, JobCompletedDate, DeliveryDateTime,
+                              TransportType, CourierIdentificationRecv, CourierIdentificationDelv, ReceiverID, ReceiverName,
+                              ProductSource, CreatedDateTime, UpdatedDateTime
+                       FROM dbo.JobCard
+                       WHERE JobNo = @JobNo";
+
+                using (SqlCommand cmd = new SqlCommand(sql, conn))
                 {
-                    JobNo = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
-                    ReceivedDateTime = reader.IsDBNull(1) ? null : reader.GetDateTime(1),
-                    BrID = reader.IsDBNull(2) ? null : reader.GetInt32(2),
-                    ServiceCenterName = reader.IsDBNull(3) ? string.Empty : reader.GetString(3),
-                    ServiceLocationType = reader.IsDBNull(4) ? string.Empty : reader.GetString(4),
-                    ComplainType = reader.IsDBNull(5) ? null : reader.GetString(5),
-                    CustomerType = reader.IsDBNull(6) ? null : reader.GetString(6),
+                    cmd.Parameters.AddWithValue("@JobNo", jobNo ?? string.Empty);
 
-                    CustomerName = reader.IsDBNull(7) ? string.Empty : reader.GetString(7),
-                    Address = reader.IsDBNull(8) ? null : reader.GetString(8),
-                    CustomerMobile = reader.IsDBNull(9) ? null : reader.GetString(9),
-                    CustomerMobileAlt = reader.IsDBNull(10) ? null : reader.GetString(10),
-                    Brand = reader.IsDBNull(11) ? null : reader.GetString(11),
+                    using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            jobCardInfoList.Add(new JobCardInputModel
+                            {
+                                JobNo = reader["JobNo"]?.ToString() ?? string.Empty,
+                                ReceivedDateTime = GetNullableDateTime(reader["ReceivedDateTime"]),
+                                BrID = reader["BrID"] == DBNull.Value ? null : Convert.ToInt32(reader["BrID"]),
+                                ServiceCenterName = reader["ServiceCenterName"]?.ToString() ?? string.Empty,
+                                ServiceLocationType = reader["ServiceLocationType"]?.ToString() ?? string.Empty,
+                                ComplainType = reader["ComplainType"] == DBNull.Value ? null : reader["ComplainType"].ToString(),
+                                CustomerType = reader["CustomerType"] == DBNull.Value ? null : reader["CustomerType"].ToString(),
 
-                    Segment = reader.IsDBNull(12) ? null : reader.GetString(12),
-                    Model = reader.IsDBNull(13) ? string.Empty : reader.GetString(13),
-                    Barcode = reader.IsDBNull(14) ? null : reader.GetString(14),
-                    DealerCode = reader.IsDBNull(15) ? null : reader.GetString(15),
-                    DealerName = reader.IsDBNull(16) ? null : reader.GetString(16),
+                                CustomerName = reader["CustomerName"]?.ToString() ?? string.Empty,
+                                Address = reader["Address"] == DBNull.Value ? null : reader["Address"].ToString(),
+                                CustomerMobile = reader["CustomerMobile"] == DBNull.Value ? null : reader["CustomerMobile"].ToString(),
+                                CustomerMobileAlt = reader["CustomerMobileAlt"] == DBNull.Value ? null : reader["CustomerMobileAlt"].ToString(),
+                                Brand = reader["Brand"] == DBNull.Value ? null : reader["Brand"].ToString(),
 
-                    DealerAddress = reader.IsDBNull(17) ? null : reader.GetString(17),
-                    DealerContactNumber = reader.IsDBNull(18) ? null : reader.GetString(18),
-                    WarrantyStatus = reader.IsDBNull(19) ? null : reader.GetString(19),
-                    DisplayProduct = reader.IsDBNull(20) ? null : reader.GetString(20),
-                    ProductionDate = reader.IsDBNull(21) ? null : reader.GetDateTime(21),
+                                Segment = reader["Segment"] == DBNull.Value ? null : reader["Segment"].ToString(),
+                                Model = reader["Model"]?.ToString() ?? string.Empty,
+                                Barcode = reader["Barcode"] == DBNull.Value ? null : reader["Barcode"].ToString(),
+                                DealerCode = reader["DealerCode"] == DBNull.Value ? null : reader["DealerCode"].ToString(),
+                                DealerName = reader["DealerName"] == DBNull.Value ? null : reader["DealerName"].ToString(),
 
-                    FactoryWarehouseDeliveryDate = reader.IsDBNull(22) ? null : reader.GetDateTime(22),
-                    SalesDate = reader.IsDBNull(23) ? null : reader.GetDateTime(23),
-                    WarrantyCardSalesDate = reader.IsDBNull(24) ? null : reader.GetDateTime(24),
-                    CustomerProblem = reader.IsDBNull(25) ? null : reader.GetString(25),
-                    ServiceEngineerAssignDate = reader.IsDBNull(26) ? null : reader.GetDateTime(26),
+                                DealerAddress = reader["DealerAddress"] == DBNull.Value ? null : reader["DealerAddress"].ToString(),
+                                DealerContactNumber = reader["DealerContactNumber"] == DBNull.Value ? null : reader["DealerContactNumber"].ToString(),
+                                WarrantyStatus = reader["WarrantyStatus"] == DBNull.Value ? null : reader["WarrantyStatus"].ToString(),
+                                DisplayProduct = reader["DisplayProduct"] == DBNull.Value ? null : reader["DisplayProduct"].ToString(),
+                                ProductionDate = GetNullableDateTime(reader["ProductionDate"]),
 
-                    TechnicianID = reader.IsDBNull(27) ? null : reader.GetString(27),
-                    TechnicianName = reader.IsDBNull(28) ? null : reader.GetString(28),
-                    ProblematicPCBBarcode = reader.IsDBNull(29) ? null : reader.GetString(29),
-                    TechnicianFoundProblem = reader.IsDBNull(30) ? null : reader.GetString(30),
-                    TechnicianSolution = reader.IsDBNull(31) ? null : reader.GetString(31),
+                                FactoryWarehouseDeliveryDate = GetNullableDateTime(reader["FactoryWarehouseDeliveryDate"]),
+                                SalesDate = GetNullableDateTime(reader["SalesDate"]),
+                                WarrantyCardSalesDate = GetNullableDateTime(reader["WarrantyCardSalesDate"]),
+                                CustomerProblem = reader["CustomerProblem"] == DBNull.Value ? null : reader["CustomerProblem"].ToString(),
+                                ServiceEngineerAssignDate = GetNullableDateTime(reader["ServiceEngineerAssignDate"]),
 
-                    ReplacementBatteryBarcode = reader.IsDBNull(32) ? null : reader.GetString(32),
-                    TechnicianRemarks = reader.IsDBNull(33) ? null : reader.GetString(33),
-                    ServiceCharge = reader.IsDBNull(34) ? 0m : reader.GetDecimal(34),
-                    PartsCharge = reader.IsDBNull(35) ? 0m : reader.GetDecimal(35),
-                    TakenAmount = reader.IsDBNull(36) ? 0m : reader.GetDecimal(36),
+                                TechnicianID = reader["TechnicianID"] == DBNull.Value ? null : reader["TechnicianID"].ToString(),
+                                TechnicianName = reader["TechnicianName"] == DBNull.Value ? null : reader["TechnicianName"].ToString(),
+                                ProblematicPCBBarcode = reader["ProblematicPCBBarcode"] == DBNull.Value ? null : reader["ProblematicPCBBarcode"].ToString(),
+                                TechnicianFoundProblem = reader["TechnicianFoundProblem"] == DBNull.Value ? null : reader["TechnicianFoundProblem"].ToString(),
+                                TechnicianSolution = reader["TechnicianSolution"] == DBNull.Value ? null : reader["TechnicianSolution"].ToString(),
 
-                    AgentMobile = reader.IsDBNull(37) ? null : reader.GetString(37),
-                    FaultyType = reader.IsDBNull(38) ? null : reader.GetString(38),
-                    JobStatus = reader.IsDBNull(39) ? null : reader.GetString(39),
-                    StatusReason = reader.IsDBNull(40) ? null : reader.GetString(40),
-                    JobCompletedDate = reader.IsDBNull(41) ? null : reader.GetDateTime(41),
+                                ReplacementBatteryBarcode = reader["ReplacementBatteryBarcode"] == DBNull.Value ? null : reader["ReplacementBatteryBarcode"].ToString(),
+                                TechnicianRemarks = reader["TechnicianRemarks"] == DBNull.Value ? null : reader["TechnicianRemarks"].ToString(),
+                                ServiceCharge = reader["ServiceCharge"] == DBNull.Value ? 0m : Convert.ToDecimal(reader["ServiceCharge"]),
+                                PartsCharge = reader["PartsCharge"] == DBNull.Value ? 0m : Convert.ToDecimal(reader["PartsCharge"]),
+                                TakenAmount = reader["TakenAmount"] == DBNull.Value ? 0m : Convert.ToDecimal(reader["TakenAmount"]),
 
-                    DeliveryDateTime = reader.IsDBNull(42) ? null : reader.GetDateTime(42),
-                    TransportType = reader.IsDBNull(43) ? null : reader.GetString(43),
-                    CourierIdentificationRecv = reader.IsDBNull(44) ? null : reader.GetString(44),
-                    CourierIdentificationDelv = reader.IsDBNull(45) ? null : reader.GetString(45),
-                    ReceiverID = reader.IsDBNull(46) ? null : reader.GetString(46),
-                    ReceiverName = reader.IsDBNull(47) ? null : reader.GetString(47),
-                    ProductSource = reader.IsDBNull(48) ? null : reader.GetString(48),
-                    CreatedDateTime = reader.IsDBNull(49) ? DateTime.Now : reader.GetDateTime(49),
-                    UpdatedDateTime = reader.IsDBNull(50) ? null : reader.GetDateTime(50)
-                });
+                                AgentMobile = reader["AgentMobile"] == DBNull.Value ? null : reader["AgentMobile"].ToString(),
+                                FaultyType = reader["FaultyType"] == DBNull.Value ? null : reader["FaultyType"].ToString(),
+                                JobStatus = reader["JobStatus"] == DBNull.Value ? null : reader["JobStatus"].ToString(),
+                                StatusReason = reader["StatusReason"] == DBNull.Value ? null : reader["StatusReason"].ToString(),
+                                JobCompletedDate = GetNullableDateTime(reader["JobCompletedDate"]),
+
+                                DeliveryDateTime = GetNullableDateTime(reader["DeliveryDateTime"]),
+                                TransportType = reader["TransportType"] == DBNull.Value ? null : reader["TransportType"].ToString(),
+                                CourierIdentificationRecv = reader["CourierIdentificationRecv"] == DBNull.Value ? null : reader["CourierIdentificationRecv"].ToString(),
+                                CourierIdentificationDelv = reader["CourierIdentificationDelv"] == DBNull.Value ? null : reader["CourierIdentificationDelv"].ToString(),
+                                ReceiverID = reader["ReceiverID"] == DBNull.Value ? null : reader["ReceiverID"].ToString(),
+                                ReceiverName = reader["ReceiverName"] == DBNull.Value ? null : reader["ReceiverName"].ToString(),
+                                ProductSource = reader["ProductSource"] == DBNull.Value ? null : reader["ProductSource"].ToString(),
+                                CreatedDateTime = GetNullableDateTime(reader["CreatedDateTime"]) ?? DateTime.Now,
+                                UpdatedDateTime = GetNullableDateTime(reader["UpdatedDateTime"])
+                            });
+                        }
+                    }
+                }
             }
 
             return jobCardInfoList;
         }
-
 
         public List<Technician>TechnicianList { get; set; } = new();
 
