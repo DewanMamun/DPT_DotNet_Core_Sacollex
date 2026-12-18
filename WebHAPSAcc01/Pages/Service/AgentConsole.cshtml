@@ -235,9 +235,9 @@
                 <a href="/Service/AgentConsole" class="btn btn-outline-light btn-sm px-3">
                    Refresh
                 </a>
-                <button type="button" id="btnBilling" class="btn btn-sm btn-outline-warning">
+                @* <button type="button" id="btnBilling" class="btn btn-sm btn-outline-warning">
                     Billing
-                </button>
+                </button> *@
 
                 <button type="button" id="btnSaveJobCard" class="btn btn-sm fw-semibold" style="background-color: #19c6f3; color: #091326;">
                     Save Job Card
@@ -368,7 +368,7 @@
 
                     <div class="col-md-6 col-lg-3">
                         <label for="CustomerMobileAltr" class="form-label">Customer Mobile (Alternative)</label>
-                        <input type="tel" value="@getCustomerMobileAltForEdit" id="CustomerMobileAltr" name="CustomerMobileAltr" class="form-control" placeholder="Alternative Contact" />
+                        <input type="tel" value="@getCustomerMobileAltForEdit" id="CustomerMobileAltr" name="CustomerMobileAltr" class="form-control" autocomplete="off-autofill"  placeholder="Alternative Contact" />
                     </div>
 
                     <div class="col-12">
@@ -494,7 +494,7 @@
                 <div class="row g-3">
                     <div class="col-12">
                         <label for="DealerAddress" class="form-label">Dealer Address</label>
-                        <input type="text" value="@getDealerAddressForEdit" disabled="@hasDealerAddress" id="DealerAddress" name="DealerAddress" class="form-control dealer-input" placeholder="Market / Area / Full Address" />
+                        <input type="text" value="@getDealerAddressForEdit" disabled="@hasDealerAddress" id="DealerAddress" name="DealerAddress" class="form-control dealer-input" autocomplete="off-autofill" placeholder="Market / Area / Full Address" />
                     </div>
                 </div>
             </div>
@@ -560,20 +560,19 @@
                     </div>
 
                     <div class="col-md-6">
-                        <datalist id="sparePartsList">
-                            @foreach (var item in Model.TechnicianList)
-                            {
-                                var combinedValue = $"{item.TechnicianID} | {item.TechnicianName}";
-                                <option value="@combinedValue" selected="@(getTechnicianCombinedForEdit == combinedValue)">
-                                    @combinedValue
-                                </option>
-                            }
-                        </datalist>
                         <label for="TechnicianIdName" class="form-label">Technician ID &amp; Name</label>
-                        <select id="TechnicianIdName" name="TechnicianIdName" class="form-select">
-                            
-                           
-                        </select>
+
+                        <input id="TechnicianIdName"
+                               name="TechnicianIdName"
+                               value="@getTechnicianCombinedForEdit"
+                               class="form-control form-control technician-input"
+                               placeholder="Type id or name..."
+                               autocomplete="off" />
+
+                        <input type="hidden"
+                               id="hdnTechnicianIdName"
+                               name="hdnTechnicianIdName"
+                               class="technician-id" />
                     </div>
 
                     <div class="col-md-6">
@@ -595,7 +594,7 @@
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-6 col-lg-3">
-                        <label for="TransportType" class="form-label">Transport Type</label>
+                        <label for="TransportType" class="form-label">Transport Type <span class="required-star">*</span></label>
                         <select id="TransportType" name="TransportType" class="form-select indoor-field">
                             <option value="">-- Select Transport --</option>
                             @foreach (var item in Model.TransportList)
@@ -619,14 +618,15 @@
                     </div>
 
                     <div class="col-md-6 col-lg-3">
-                        <label for="ReceiverIdName" class="form-label">Receiver ID &amp; Name</label>
-                        <input type="text" value="@getReceiverCombinedForEdit" id="ReceiverIdName" name="ReceiverIdName" class="form-control indoor-field" placeholder="EMP-ID | Receiver Name" />
+                        <label for="ReceiverIdName" class="form-label">Receiver ID &amp; Name <span class="required-star">*</span></label>
+                        <input type="text" value="@getReceiverCombinedForEdit" id="ReceiverIdName" name="ReceiverIdName" class="form-control indoor-field" autocomplete="off-autofill" placeholder="Type id or name..." />
+                        <input type="hidden"  id="hdnReceiverIdName" name="hdnReceiverIdName" class="receiver-id" />
                     </div>
                 </div>
             </div>
         </div>
         <!-- 7. Billing to Customer-->
-        <div class="card shadow-sm border-0 mb-4 border-start border-4 border-success" id="jobStatusSection">
+        @* <div class="card shadow-sm border-0 mb-4 border-start border-4 border-success" id="jobStatusSection">
             <div class="card-header card-header-custom py-3 d-flex justify-content-between align-items-center">
                 <span><i class="bi bi-receipt-cutoff text-success me-2"></i>Customer Billing Invoice</span>
                 <span class="badge bg-success-subtle text-success border border-success-subtle">Invoice / Job Bill</span>
@@ -667,7 +667,7 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </div> *@
         <!-- 8. JOB Status & REASON -->
         <div class="card shadow-sm border-0 mb-4 border-start border-4 border-info" id="jobStatusSection">
             <div class="card-header card-header-custom py-3 d-flex justify-content-between align-items-center">
@@ -680,7 +680,7 @@
                         <label for="JobStatus" class="form-label">Job Status <span class="required-star">*</span></label>
                         <select id="JobStatus" name="JobStatus" class="form-select" required>
                             <option value="Open" >Open</option>
-                            <option value="Close">Close</option>
+                            @* <option value="Close">Close</option> *@
                         </select>
                     </div>
 
@@ -1794,6 +1794,7 @@
             // 8. SAVE JOB CARD TO DATABASE
             // =========================================================
             window.StoreJobCard2DB = function () {
+
                 const jobNo = ($("#JobNo").val() || "").trim();
                 const receivedDateTime = ($("#ComplainReceivedDateTime").val() || "").trim();
                 const serviceCenterName = ($("#ddlBranch option:selected").text() || "").trim();
@@ -1828,22 +1829,32 @@
                 const technicianRaw = ($("#TechnicianIdName").val() || "").trim();
                 const techParts = technicianRaw.split("|").map(s => s.trim());
                 const technicianId = techParts[0] || "";
-                //const technicianName = techParts[1] || technicianRaw;
+                const technicianName = techParts[1] || technicianRaw;
 
                 const serviceEngineerAssignDate = ($("#SeAssignDateTime").val() || "").trim();
                 const serviceCharge = parseFloat($("#ServiceCharge").val()) || 0;
                 const partsCharge = parseFloat($("#PartsCharge").val()) || 0;
                 const takenAmount = parseFloat($("#TakenAmount").val()) || 0;
 
-                const transportType = ($("#TransportType").val() || "").trim();
-                const courierReceiving = ($("#CourierReceiving").val() || "").trim();
-                const courierDelivery = ($("#CourierDelivery").val() || "").trim();
+                let transportType = null;
+                let courierReceiving = null;
+                let courierDelivery = null;
+                let receiverId = null;
+                let receiverName = null;
 
-                const receiverRaw = ($("#ReceiverIdName").val() || "").trim();
-                const receiverParts = receiverRaw.split("|").map(s => s.trim());
-                const receiverId = receiverParts[0] || "";
-                const receiverName = receiverParts[1] || receiverRaw;
+                if (serviceLocationType === "Indoor") {
+                    transportType = ($("#TransportType").val() || "").trim() || null;
+                    courierReceiving = ($("#CourierReceiving").val() || "").trim() || null;
+                    courierDelivery = ($("#CourierDelivery").val() || "").trim() || null;
 
+                    const receiverRaw = ($("#ReceiverIdName").val() || "").trim();
+                    if (receiverRaw) {
+                        const receiverParts = receiverRaw.split("|").map(s => s.trim());
+                        receiverId = receiverParts[0] || null;
+                        receiverName = receiverParts[1] || null; // Avoids duplicating full "ID | Name"
+                    }
+                }
+              
                 const technicianFoundProblem = ($("#txtTechnicianFoundProblem").val() || "").trim();
                 const technicianSolution = ($("#txtTechnicianSolution").val() || "").trim();
                 const replacementBatteryBarcode = ($("#txtReplacementBatteryBarcode").val() || "").trim();
@@ -1865,6 +1876,11 @@
                 if (!jobNo) {
                     alert("Job number is required.");
                     $("#JobNo").focus();
+                    return false;
+                }
+                if (!agentMobile) {
+                    alert("Agent mobile number is required.");
+                    $("#AgentMobile").focus();
                     return false;
                 }
                 if (!branchId) {
@@ -1905,13 +1921,24 @@
 
                 $("#complainTypeValidationMsg").addClass("d-none");
 
+                if (serviceLocationType && serviceLocationType.trim().toLowerCase() === "indoor" && (!transportType || transportType.trim() === "")) {
+                    alert("Transport type is required.");
+                    $("#TransportType").focus();
+                    return false;
+                }
+
+                if (serviceLocationType && serviceLocationType.trim().toLowerCase() === "indoor" && (!receiverRaw || receiverRaw.trim() === "")) {
+                    alert("Receiver name is required.");
+                    $("#ReceiverIdName").focus();
+                    return false;
+                }
+
                 const paraMeter = [{
                     JobNo: jobNo || null,
                     ReceivedDateTime: receivedDateTime ? new Date(receivedDateTime).toISOString() : new Date().toISOString(),
                     ServiceCenterName: serviceCenterName || null,
                     BrID: branchId || null,
                     ServiceLocationType: serviceLocationType || null,
-                    AgentMobile: agentMobile || null,
                     ComplainType: complainType,
                     CustomerType: customerType || null,
                     CustomerName: customerName,
@@ -1935,7 +1962,7 @@
                     CustomerProblem: customerProblem || null,
                     ServiceEngineerAssignDate: serviceEngineerAssignDate ? new Date(serviceEngineerAssignDate).toISOString() : null,
                     TechnicianID: technicianId || null,
-                    //TechnicianName: technicianName || null,
+                    TechnicianName: technicianName || null,
                     ProblematicPCBBarcode: null,
                     TechnicianFoundProblem: technicianFoundProblem || null,
                     TechnicianSolution: technicianSolution || null,
@@ -1944,7 +1971,7 @@
                     ServiceCharge: serviceCharge,
                     PartsCharge: partsCharge,
                     TakenAmount: takenAmount,
-                    HAPSBillNumber: null,
+                    AgentMobile: agentMobile,
                     FaultyType: faultyType || null,
                     JobStatus: jobStatus,
                     StatusReason: statusReason,
@@ -1955,7 +1982,6 @@
                     CourierIdentificationDelv: courierDelivery || null,
                     ReceiverID: receiverId || null,
                     ReceiverName: receiverName || null,
-                    LabourHr: labourHr,
                     ProductSource: productSource || null,
                     CreatedDateTime: new Date().toISOString(),
                     UpdatedDateTime: null
@@ -2025,3 +2051,93 @@
         })();
     </script>
 }
+<script>
+    $(function () {
+        var availableTags = [];
+
+        @if (Model.TechnicianList != null)
+        {
+                foreach (var item in Model.TechnicianList)
+                {
+                        var combined = $"{item.TechnicianID} | {item.TechnicianName}";
+                        <text>
+                        availableTags.push({
+                            label: @Html.Raw(Json.Serialize(combined)),
+                            value: @Html.Raw(Json.Serialize(combined)),
+                            technicianId: @Html.Raw(Json.Serialize(item.TechnicianID))
+                        });
+                        </text>
+                }
+        }
+
+        var $input = $("#TechnicianIdName");
+        var $hiddenId = $("#hdnTechnicianIdName");
+
+        // Pre-fill hidden ID on load if editing an existing record
+        if ($input.val()) {
+            var existing = availableTags.find(function (t) { return t.value === $input.val(); });
+            $hiddenId.val(existing ? existing.technicianId : $input.val().split("|")[0].trim());
+        }
+
+        $input.autocomplete({
+            source: availableTags,
+            minLength: 1,
+            select: function (event, ui) {
+                $input.val(ui.item.label);
+                $hiddenId.val(ui.item.technicianId);
+                return false;
+            },
+            change: function (event, ui) {
+                if (!ui.item) {
+                    $input.val("");
+                    $hiddenId.val("");
+                }
+            }
+        });
+    });
+</script>
+<script>
+    $(function () {
+        var availableTags = [];
+
+        @if (Model.ReceiverList != null)
+        {
+                    foreach (var item in Model.ReceiverList)
+                    {
+                                var combined = $"{item.ReceiverID} | {item.ReceiverName}";
+                                <text>
+                                availableTags.push({
+                                    label: @Html.Raw(Json.Serialize(combined)),
+                                    value: @Html.Raw(Json.Serialize(combined)),
+                                    receiverId: @Html.Raw(Json.Serialize(item.ReceiverID))
+                                });
+                                </text>
+                    }
+        }
+
+        var $input = $("#ReceiverIdName");
+        var $hiddenId = $("#hdnReceiverIdName");
+
+        // Pre-fill hidden ID on load if editing an existing record
+        if ($input.val()) {
+            var existing = availableTags.find(function (t) { return t.value === $input.val(); });
+            $hiddenId.val(existing ? existing.receiverId : $input.val().split("|")[0].trim());
+        }
+
+        $input.autocomplete({
+            source: availableTags,
+            minLength: 1,
+            select: function (event, ui) {
+                $input.val(ui.item.label);
+                $hiddenId.val(ui.item.receiverId);
+                return false;
+            },
+            change: function (event, ui) {
+                if (!ui.item) {
+                    $input.val("");
+                    $hiddenId.val("");
+                }
+            }
+        });
+    });
+</script>

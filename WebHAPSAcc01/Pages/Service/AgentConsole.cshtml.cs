@@ -55,7 +55,7 @@ namespace WebSacollex.Pages.CallCenter
             UserMobileList = await LoadUserMobilesAsync();
             TransportList = await LoadTransportsAsync();
             StatusReasonList = await LoadStatusReasonsAsync();
-
+            ReceiverList = await LoadReceiverAsync();
 
         }
 
@@ -153,35 +153,30 @@ namespace WebSacollex.Pages.CallCenter
 
         private async Task<string> GetLastJobRefNumberAsync(DateTime jobDate)
         {
-            // Generate next sequential job number: JOB-2026/11-002
-            string prefix = $"JOB-{jobDate:yyyy/MM}-";
+            // Format: JOB-18122026-001 (use yyyyMMdd if you want sortable YYYYMMDD)
+            string prefix = $"JOB-{jobDate:ddMMyyyy}-";
 
-            const string query = @"SELECT ISNULL(MAX(CAST(RIGHT(JobNo, 3) AS INT)), 0) + 1
-                           FROM dbo.JobCard WITH (UPDLOCK, HOLDLOCK)
-                           WHERE JobNo LIKE @Prefix
-                             AND LEN(JobNo) = @ExpectedLength;";
+            const string query = @"
+            SELECT ISNULL(MAX(CAST(RIGHT(JobNo, 3) AS INT)), 0) + 1
+            FROM dbo.JobCard WITH (UPDLOCK, HOLDLOCK)
+            WHERE JobNo LIKE @Prefix
+              AND LEN(JobNo) = @ExpectedLength;";
 
             await using var conn = (SqlConnection)CreateConnection();
-            await using var cmd = new SqlCommand(query, conn);
-
-            cmd.Parameters.Add("@Prefix", SqlDbType.NVarChar).Value = $"{prefix}%";
-            cmd.Parameters.Add("@ExpectedLength", SqlDbType.Int).Value = prefix.Length + 3;
-
             await conn.OpenAsync();
+
             await using SqlTransaction tx = (SqlTransaction)await conn.BeginTransactionAsync();
-            cmd.Transaction = tx;
+
+            await using var cmd = new SqlCommand(query, conn, tx);
+            cmd.Parameters.Add("@Prefix", SqlDbType.NVarChar, 50).Value = $"{prefix}%";
+            cmd.Parameters.Add("@ExpectedLength", SqlDbType.Int).Value = prefix.Length + 3;
 
             try
             {
-                int nextSequence = 1;
-
-                await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
-                if (await reader.ReadAsync() && !reader.IsDBNull(0))
-                {
-                    nextSequence = Convert.ToInt32(reader.GetValue(0));
-                }
-
-                await reader.CloseAsync();
+                object? result = await cmd.ExecuteScalarAsync();
+                int nextSequence = (result == null || result == DBNull.Value)
+                    ? 1
+                    : Convert.ToInt32(result);
 
                 string jobNo = $"{prefix}{nextSequence:D3}";
 
@@ -194,8 +189,6 @@ namespace WebSacollex.Pages.CallCenter
                 throw;
             }
         }
-
-
 
         public List<BranchModel> branchList { get; set; } = new();
 
@@ -363,43 +356,7 @@ namespace WebSacollex.Pages.CallCenter
         }
 
 
-        public List<Technicaian> technicaianList { get; set; } = new();
-
-        public class Technicaian
-        {
-            public string Id { get; set; } = string.Empty;
-            public string TechnicianName { get; set; } = string.Empty;
-
-        }
-
-
-        public async Task<List<Technicaian>> LoadTechnicaianAsync()
-        {
-            var technicaians = new List<Technicaian>();
-
-            const string query = @"
-                                SELECT     TOP (100) PERCENT Id, TechnicianName
-                                FROM         dbo.TBL_TECHNICIAN
-                                ORDER BY Id";
-
-            await using var conn = (SqlConnection)CreateConnection();
-            await using var cmd = new SqlCommand(query, conn);
-
-            await conn.OpenAsync();
-            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
-
-            while (await reader.ReadAsync())
-            {
-                technicaians.Add(new Technicaian
-                {
-                    Id = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
-                    TechnicianName = reader.IsDBNull(1) ? string.Empty : reader.GetString(1)
-                });
-            }
-
-            return technicaians;
-        }
-
+       
 
 
         public class UpdateBarcodeRequest
@@ -647,7 +604,7 @@ namespace WebSacollex.Pages.CallCenter
             public decimal ServiceCharge { get; set; } = 0m;
             public decimal PartsCharge { get; set; } = 0m;
             public decimal TakenAmount { get; set; } = 0m;
-            public string? HAPSBillNumber { get; set; }
+            public string? AgentMobile { get; set; }
             public string? FaultyType { get; set; }
             public string? JobStatus { get; set; } 
             public string? StatusReason { get; set; }
@@ -706,7 +663,7 @@ namespace WebSacollex.Pages.CallCenter
             [TechnicianFoundProblem] = @TechnicianFoundProblem, [TechnicianSolution] = @TechnicianSolution,
             [ReplacementBatteryBarcode] = @ReplacementBatteryBarcode, [TechnicianRemarks] = @TechnicianRemarks,
             [ServiceCharge] = @ServiceCharge, [PartsCharge] = @PartsCharge, [TakenAmount] = @TakenAmount,
-            [HAPSBillNumber] = @HAPSBillNumber, [FaultyType] = @FaultyType, [JobStatus] = @JobStatus,
+            [AgentMobile] = @AgentMobile, [FaultyType] = @FaultyType, [JobStatus] = @JobStatus,
             [StatusReason] = @StatusReason,[JobCompletedDate] = @JobCompletedDate, [DeliveryDateTime] = @DeliveryDateTime,
             [TransportType] = @TransportType, [CourierIdentificationRecv] = @CourierIdentificationRecv,
             [CourierIdentificationDelv] = @CourierIdentificationDelv, [ReceiverID] = @ReceiverID,
@@ -722,7 +679,7 @@ namespace WebSacollex.Pages.CallCenter
              [ProductionDate], [FactoryWarehouseDeliveryDate], [SalesDate], [WarrantyCardSalesDate], [CustomerProblem],
              [ServiceEngineerAssignDate], [TechnicianID], [TechnicianName], [ProblematicPCBBarcode], [TechnicianFoundProblem],
              [TechnicianSolution], [ReplacementBatteryBarcode], [TechnicianRemarks], [ServiceCharge], [PartsCharge],
-             [TakenAmount], [HAPSBillNumber], [FaultyType], [JobStatus], [StatusReason], [JobCompletedDate],
+             [TakenAmount], [AgentMobile], [FaultyType], [JobStatus], [StatusReason], [JobCompletedDate],
              [DeliveryDateTime], [TransportType], [CourierIdentificationRecv], [CourierIdentificationDelv], [ReceiverID],
              [ReceiverName], [ProductSource], [CreatedDateTime], [UpdatedDateTime])
         VALUES
@@ -731,7 +688,7 @@ namespace WebSacollex.Pages.CallCenter
              @DealerAddress, @DealerContactNumber, @WarrantyStatus, @DisplayProduct, @ProductionDate,
              @FactoryWarehouseDeliveryDate, @SalesDate, @WarrantyCardSalesDate, @CustomerProblem, @ServiceEngineerAssignDate,
              @TechnicianID, @TechnicianName, @ProblematicPCBBarcode, @TechnicianFoundProblem, @TechnicianSolution,
-             @ReplacementBatteryBarcode, @TechnicianRemarks, @ServiceCharge, @PartsCharge, @TakenAmount, @HAPSBillNumber,
+             @ReplacementBatteryBarcode, @TechnicianRemarks, @ServiceCharge, @PartsCharge, @TakenAmount, @AgentMobile,
              @FaultyType, @JobStatus, @StatusReason, @JobCompletedDate, @DeliveryDateTime, @TransportType,
              @CourierIdentificationRecv, @CourierIdentificationDelv, @ReceiverID, @ReceiverName, @ProductSource,
              @CreatedDateTime, @UpdatedDateTime)";
@@ -745,7 +702,7 @@ namespace WebSacollex.Pages.CallCenter
                     var createdDate = item.CreatedDateTime == default ? DateTime.Now : item.CreatedDateTime;
                     var updatedDate = item.UpdatedDateTime ?? DateTime.Now;
                     var jobStatus = item.JobStatus?.Trim();
-                    var receiverId = string.IsNullOrWhiteSpace(item.ReceiverID) ? username : item.ReceiverID;
+                    var receiverId = string.IsNullOrWhiteSpace(item.ReceiverID) ? null : item.ReceiverID;
 
                     
 
@@ -811,7 +768,7 @@ namespace WebSacollex.Pages.CallCenter
                     pTakenAmount.Scale = 2;
                     pTakenAmount.Value = item.TakenAmount;
 
-                    cmd.Parameters.Add("@HAPSBillNumber", SqlDbType.VarChar, 50).Value = (object?)item.HAPSBillNumber ?? DBNull.Value;
+                    cmd.Parameters.Add("@AgentMobile", SqlDbType.VarChar, 15).Value = (object?)item.AgentMobile ?? DBNull.Value;
                     cmd.Parameters.Add("@FaultyType", SqlDbType.NVarChar, 100).Value = (object?)item.FaultyType ?? DBNull.Value;
                     cmd.Parameters.Add("@JobStatus", SqlDbType.VarChar, 50).Value = jobStatus;
                     cmd.Parameters.Add("@StatusReason", SqlDbType.VarChar, 50).Value = (object?)item.StatusReason ?? DBNull.Value;
@@ -869,7 +826,7 @@ namespace WebSacollex.Pages.CallCenter
                       dbo.JobCard.DisplayProduct, dbo.JobCard.ProductionDate, dbo.JobCard.FactoryWarehouseDeliveryDate, dbo.JobCard.SalesDate, dbo.JobCard.WarrantyCardSalesDate, 
                       dbo.JobCard.CustomerProblem, dbo.JobCard.ServiceEngineerAssignDate, dbo.JobCard.TechnicianID, dbo.JobCardTechnician.TechnicianName, dbo.JobCard.ProblematicPCBBarcode, 
                       dbo.JobCard.TechnicianFoundProblem, dbo.JobCard.TechnicianSolution, dbo.JobCard.ReplacementBatteryBarcode, dbo.JobCard.TechnicianRemarks, dbo.JobCard.ServiceCharge, 
-                      dbo.JobCard.PartsCharge, dbo.JobCard.TakenAmount, dbo.JobCard.HAPSBillNumber, dbo.JobCard.FaultyType, dbo.JobCard.JobStatus, dbo.JobCard.StatusReason, dbo.JobCard.JobCompletedDate, 
+                      dbo.JobCard.PartsCharge, dbo.JobCard.TakenAmount, dbo.JobCard.AgentMobile, dbo.JobCard.FaultyType, dbo.JobCard.JobStatus, dbo.JobCard.StatusReason, dbo.JobCard.JobCompletedDate, 
                       dbo.JobCard.DeliveryDateTime, dbo.JobCard.TransportType, dbo.JobCard.CourierIdentificationRecv, dbo.JobCard.CourierIdentificationDelv, dbo.JobCard.ReceiverID, dbo.JobCard.ReceiverName, 
                       dbo.JobCard.ProductSource, dbo.JobCard.CreatedDateTime, dbo.JobCard.UpdatedDateTime
                 FROM         dbo.JobCard INNER JOIN
@@ -931,7 +888,7 @@ namespace WebSacollex.Pages.CallCenter
                     PartsCharge = reader.IsDBNull(35) ? 0m : reader.GetDecimal(35),
                     TakenAmount = reader.IsDBNull(36) ? 0m : reader.GetDecimal(36),
 
-                    HAPSBillNumber = reader.IsDBNull(37) ? null : reader.GetString(37),
+                    AgentMobile = reader.IsDBNull(37) ? null : reader.GetString(37),
                     FaultyType = reader.IsDBNull(38) ? null : reader.GetString(38),
                     JobStatus = reader.IsDBNull(39) ? null : reader.GetString(39),
                     StatusReason = reader.IsDBNull(40) ? null : reader.GetString(40),
@@ -1098,8 +1055,81 @@ namespace WebSacollex.Pages.CallCenter
         }
 
 
+        public List<Technicaian> technicaianList { get; set; } = new();
+
+        public class Technicaian
+        {
+            public string Id { get; set; } = string.Empty;
+            public string TechnicianName { get; set; } = string.Empty;
+
+        }
 
 
+        public async Task<List<Technicaian>> LoadTechnicaianAsync()
+        {
+            var technicaians = new List<Technicaian>();
+
+            const string query = @"
+                                SELECT     TOP (100) PERCENT Id, TechnicianName
+                                FROM         dbo.TBL_TECHNICIAN
+                                ORDER BY Id";
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+
+            await conn.OpenAsync();
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                technicaians.Add(new Technicaian
+                {
+                    Id = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
+                    TechnicianName = reader.IsDBNull(1) ? string.Empty : reader.GetString(1)
+                });
+            }
+
+            return technicaians;
+        }
+
+
+
+        public List<ReceiverModel> ReceiverList { get; set; } = new();
+
+        public class ReceiverModel
+        {
+            public string ReceiverID { get; set; } = string.Empty;
+            public string ReceiverName { get; set; } = string.Empty;
+
+        }
+
+
+        public async Task<List<ReceiverModel>> LoadReceiverAsync()
+        {
+            var receivers = new List<ReceiverModel>();
+
+            const string query = @"
+                               SELECT     TOP (100) PERCENT ReceiverID, ReceiverName
+                            FROM         dbo.JobCardReceiver
+                            ORDER BY ReceiverID";
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+
+            await conn.OpenAsync();
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                receivers.Add(new ReceiverModel
+                {
+                    ReceiverID = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
+                    ReceiverName = reader.IsDBNull(1) ? string.Empty : reader.GetString(1)
+                });
+            }
+
+            return receivers;
+        }
 
 
 

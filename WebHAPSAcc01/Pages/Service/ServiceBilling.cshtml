@@ -97,6 +97,156 @@
     }
 </style>
 
+<!-- Accounts Mapping Modal -->
+<div class="modal fade" id="accountsMappingModal" tabindex="-1" aria-labelledby="accountsMappingModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+
+            <!-- Modal Header -->
+            <div class="modal-header bg-light py-2 px-3 border-bottom">
+                <h6 class="modal-title fw-semibold text-dark d-flex align-items-center mb-0" id="accountsMappingModalLabel">
+                    @* <i class="bi bi-calculator text-primary me-2"></i> *@
+                    Default Ledger Account Mapping
+                </h6>
+                <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="modal-body p-3">
+                <p class="text-muted small mb-3">
+                    Select the Chart of Accounts ledgers for posting revenue, discounts, taxes, and service charges.
+                </p>
+
+                <div class="row g-3">
+                    <!-- Revenue & Labour Section -->
+                    <div class="col-md-6">
+                        <label asp-for="SalesAccountId" class="form-label small fw-semibold text-secondary mb-1">
+                            Sales Spares A/C @* <span class="text-danger">*</span> *@
+                        </label>
+                        <select asp-for="SalesAccountId" asp-items="Model.AccountList" id="ddlSalesAccount" class="form-select form-select-sm">
+                            @* <option value="">-- Select Sales Spares A/C --</option> *@
+                            @foreach (var item in Model.jobSparesSalesAccList)
+                            {
+                                <option value="@item.AHead">@item.AHead</option>
+                            }
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="SalesLabourAccountId" class="form-label small fw-semibold text-secondary mb-1">
+                            Sales Labour A/C
+                        </label>
+                        <select asp-for="SalesLabourAccountId" asp-items="Model.AccountList" id="ddlSalesLabourAccount" class="form-select form-select-sm">
+                            @*  <option value="">-- Select Sales Labour A/C --</option> *@
+                            @foreach (var item in Model.jobWorkshopSalesLabourAccList)
+                            {
+                                <option value="@item.AHead">@item.AHead</option>
+                            }
+                        </select>
+                    </div>
+
+                    <!-- Deductions & Expenses -->
+                    <div class="col-md-6">
+                        <label asp-for="DiscountAccountId" class="form-label small fw-semibold text-secondary mb-1">
+                            Discount A/C
+                        </label>
+                        <select asp-for="DiscountAccountId" asp-items="Model.AccountList" id="ddlDiscountAccount" class="form-select form-select-sm">
+                            @* <option value="">-- Select Discount A/C --</option> *@
+                            @foreach (var item in Model.jobWorkshopDisAccList)
+                            {
+                                <option value="@item.AHead">@item.AHead</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="WarrantyExpensesAccountId" class="form-label small fw-semibold text-secondary mb-1">
+                            Warranty Expenses A/C
+                        </label>
+                        <select asp-for="WarrantyExpensesAccountId" asp-items="Model.AccountList" id="ddlWarrantyExpensesAccount" class="form-select form-select-sm">
+                            @* <option value="">-- Select Warranty Expenses A/C --</option> *@
+                            @foreach (var item in Model.jobWarrantyExpAccList)
+                            {
+                                <option value="@item.AHead">@item.AHead</option>
+                            }
+                        </select>
+                    </div>
+
+                    <!-- Tax & Charges -->
+                    <div class="col-md-6">
+                        <label asp-for="VatAccountId" class="form-label small fw-semibold text-secondary mb-1">
+                            VAT A/C
+                        </label>
+                        <select asp-for="VatAccountId" asp-items="Model.AccountList" id="ddlVatAccount" class="form-select form-select-sm">
+                            @*  <option value="">-- Select VAT A/C --</option> *@
+                            @foreach (var item in Model.jobWorkshopVATAccList)
+                            {
+                                <option value="@item.AHead">@item.AHead</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="CardChargesAccountId" class="form-label small fw-semibold text-secondary mb-1">
+                            Card Charges A/C
+                        </label>
+                        <select asp-for="CardChargesAccountId" asp-items="Model.AccountList" id="ddlCardChargesAccount" class="form-select form-select-sm">
+                            @* <option value="">-- Select Card Charges A/C --</option> *@
+                            @foreach (var item in Model.jobWorkshopCardChargesAccList)
+                            {
+                                <option value="@item.AHead">@item.AHead</option>
+                            }
+                        </select>
+                    </div>
+
+                    <!-- Settlement Account (Full Width or Half Width) -->
+                    <div class="col-12">
+                        <hr class="my-1 text-muted opacity-25">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="CashBankAccountId" class="form-label small fw-semibold text-secondary mb-1">
+                            Cash / Bank A/C
+                        </label>
+                        <select asp-for="CashBankAccountId" asp-items="Model.CashBankAccountList" id="ddlCashBankAccount" class="form-select form-select-sm">
+                            @* <option value="">-- Select Cash / Bank A/C --</option> *@
+                            @foreach (var item in Model.jobWorkshopCashBankAccList)
+                            {
+                                <option value="@item.AHead">@item.AHead</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="CashBankAccountId" class="form-label small fw-semibold text-secondary mb-1">
+                            VAT Rate
+                        </label>
+                        <select asp-for="CashBankAccountId" asp-items="Model.CashBankAccountList" id="ddlCashBankAccount" class="form-select form-select-sm">
+                            <option value="0">0</option>
+                            <option value="15">15</option>
+                            <option value="10">10</option>
+                            <option value="7.5">7.5</option>
+                            <option value="5">5</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="modal-footer bg-light py-2 px-3 border-top">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">
+                    Close
+                </button>
+                <button type="button" id="btnSaveAccounts" class="btn btn-sm btn-primary px-3">
+                    <i class="bi bi-check2-circle me-1"></i> Apply Accounts
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
 <div class="container-fluid p-3 p-md-4">
 
     <!-- Top Action Bar -->
@@ -112,6 +262,10 @@
             <a href="/Service/ServiceBillingList" class="btn btn-sm btn-outline-secondary">
                 <i class="bi bi-arrow-left me-1"></i> Back to Bill List
             </a>
+            <button type="button" id="btnAccounts" class="btn btn-sm btn-outline-secondary"
+                    data-bs-toggle="modal" data-bs-target="#accountsMappingModal">
+                Accounts
+            </button>
             <button type="button" class="btn btn-sm btn-primary" id="btnSaveBill">
                 <i class="bi bi-save me-1"></i> Save
             </button>
@@ -225,7 +379,7 @@
                             <label for="ipsBrand" class="form-label fw-semibold small mb-1">Brand</label>
                             <select id="ipsBrand" class="form-select form-select-sm bill-editable">
                                 <option value="">-- Select Brand --</option>
-                                <option value="Luminious">Luminious</option>
+                                <option value="Luminous">Luminous</option>
                                 <option value="Tandhan">Tandhan</option>
                                 <option value="Livguard">Livguard</option>
                             </select>
@@ -392,8 +546,8 @@
 <script>
     // Master data table for IPS installation charges
     const installationRates = [
-        { sl: 1, product: "IPS", brand: "Luminious", capacity: "400-800",     installation: 1000, opening: 500,  fitting: 1000 },
-        { sl: 2, product: "IPS", brand: "Luminious", capacity: "801-1500",    installation: 1500, opening: 800,  fitting: 1200 },
+        { sl: 1, product: "IPS", brand: "Luminous", capacity: "400-800",     installation: 1000, opening: 500,  fitting: 1000 },
+        { sl: 2, product: "IPS", brand: "Luminous", capacity: "801-1500",    installation: 1500, opening: 800,  fitting: 1200 },
         { sl: 3, product: "IPS", brand: "Tandhan",   capacity: "1501-2500",   installation: 2000, opening: 1000, fitting: 1500 },
         { sl: 4, product: "IPS", brand: "Tandhan",   capacity: "2501 -4000",  installation: 2500, opening: 1000, fitting: 2000 },
         { sl: 5, product: "IPS", brand: "Livguard",  capacity: "4001-7500",   installation: 3000, opening: 1500, fitting: 2500 },

@@ -11,7 +11,7 @@
     bool hasJobNo = Model.jobcardInfoList != null && Model.jobcardInfoList.Count > 0;
     var editJob = hasJobNo ? Model.jobcardInfoList[0] : null;
 
-    string getJobNoForEdit = editJob?.JobNo ?? (!string.IsNullOrWhiteSpace(jobNo) ? jobNo : (Model.JobRefNumber ?? "JOB-2026-0001"));
+    string getJobNoForEdit = editJob?.JobNo ?? (!string.IsNullOrWhiteSpace(jobNo) ? jobNo : (Model.JobRefNumber ?? ""));
     string getReceivedDateTimeForEdit = editJob?.ReceivedDateTime?.ToString("yyyy-MM-ddTHH:mm") ?? string.Empty;
     string getServiceCenterNameForEdit = editJob?.ServiceCenterName ?? string.Empty;
     string getServiceLocationTypeForEdit = editJob?.ServiceLocationType ?? "Indoor";
@@ -217,157 +217,24 @@
             color: #475569;
         }
 
+    .card-header-custom #ProductScheme {
+        cursor: pointer;
+        font-size: 0.8125rem;
+        line-height: 1.4;
+    }
+
+        .card-header-custom #ProductScheme:focus {
+            outline: none;
+            box-shadow: none;
+        }
+
+        .card-header-custom #ProductScheme option {
+            color: #198754;
+            background-color: #ffffff;
+        }
+
 </style>
 
-
-<!-- Accounts Mapping Modal -->
-<div class="modal fade" id="accountsMappingModal" tabindex="-1" aria-labelledby="accountsMappingModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-
-            <!-- Modal Header -->
-            <div class="modal-header bg-light py-2 px-3 border-bottom">
-                <h6 class="modal-title fw-semibold text-dark d-flex align-items-center mb-0" id="accountsMappingModalLabel">
-                    @* <i class="bi bi-calculator text-primary me-2"></i> *@
-                    Default Ledger Account Mapping
-                </h6>
-                <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-
-            <!-- Modal Body -->
-            <div class="modal-body p-3">
-                <p class="text-muted small mb-3">
-                    Select the Chart of Accounts ledgers for posting revenue, discounts, taxes, and service charges.
-                </p>
-
-                <div class="row g-3">
-                    <!-- Revenue & Labour Section -->
-                    <div class="col-md-6">
-                        <label asp-for="SalesAccountId" class="form-label small fw-semibold text-secondary mb-1">
-                            Sales Spares A/C @* <span class="text-danger">*</span> *@
-                        </label>
-                        <select asp-for="SalesAccountId" asp-items="Model.AccountList" id="ddlSalesAccount" class="form-select form-select-sm">
-                            @* <option value="">-- Select Sales Spares A/C --</option> *@
-                            @foreach (var item in Model.jobSparesSalesAccList)
-                            {
-                                <option value="@item.AHead">@item.AHead</option>
-                            }
-                            }
-                        </select>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label asp-for="SalesLabourAccountId" class="form-label small fw-semibold text-secondary mb-1">
-                            Sales Labour A/C
-                        </label>
-                        <select asp-for="SalesLabourAccountId" asp-items="Model.AccountList" id="ddlSalesLabourAccount" class="form-select form-select-sm">
-                            @*  <option value="">-- Select Sales Labour A/C --</option> *@
-                            @foreach (var item in Model.jobWorkshopSalesLabourAccList)
-                            {
-                                <option value="@item.AHead">@item.AHead</option>
-                            }
-                        </select>
-                    </div>
-
-                    <!-- Deductions & Expenses -->
-                    <div class="col-md-6">
-                        <label asp-for="DiscountAccountId" class="form-label small fw-semibold text-secondary mb-1">
-                            Discount A/C
-                        </label>
-                        <select asp-for="DiscountAccountId" asp-items="Model.AccountList" id="ddlDiscountAccount" class="form-select form-select-sm">
-                            @* <option value="">-- Select Discount A/C --</option> *@
-                            @foreach (var item in Model.jobWorkshopDisAccList)
-                            {
-                                <option value="@item.AHead">@item.AHead</option>
-                            }
-                        </select>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label asp-for="WarrantyExpensesAccountId" class="form-label small fw-semibold text-secondary mb-1">
-                            Warranty Expenses A/C
-                        </label>
-                        <select asp-for="WarrantyExpensesAccountId" asp-items="Model.AccountList" id="ddlWarrantyExpensesAccount" class="form-select form-select-sm">
-                            @* <option value="">-- Select Warranty Expenses A/C --</option> *@
-                            @foreach (var item in Model.jobWarrantyExpAccList)
-                            {
-                                <option value="@item.AHead">@item.AHead</option>
-                            }
-                        </select>
-                    </div>
-
-                    <!-- Tax & Charges -->
-                    <div class="col-md-6">
-                        <label asp-for="VatAccountId" class="form-label small fw-semibold text-secondary mb-1">
-                            VAT A/C
-                        </label>
-                        <select asp-for="VatAccountId" asp-items="Model.AccountList" id="ddlVatAccount" class="form-select form-select-sm">
-                            @*  <option value="">-- Select VAT A/C --</option> *@
-                            @foreach (var item in Model.jobWorkshopVATAccList)
-                            {
-                                <option value="@item.AHead">@item.AHead</option>
-                            }
-                        </select>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label asp-for="CardChargesAccountId" class="form-label small fw-semibold text-secondary mb-1">
-                            Card Charges A/C
-                        </label>
-                        <select asp-for="CardChargesAccountId" asp-items="Model.AccountList" id="ddlCardChargesAccount" class="form-select form-select-sm">
-                            @* <option value="">-- Select Card Charges A/C --</option> *@
-                            @foreach (var item in Model.jobWorkshopCardChargesAccList)
-                            {
-                                <option value="@item.AHead">@item.AHead</option>
-                            }
-                        </select>
-                    </div>
-
-                    <!-- Settlement Account (Full Width or Half Width) -->
-                    <div class="col-12">
-                        <hr class="my-1 text-muted opacity-25">
-                    </div>
-
-                    <div class="col-md-6">
-                        <label asp-for="CashBankAccountId" class="form-label small fw-semibold text-secondary mb-1">
-                            Cash / Bank A/C
-                        </label>
-                        <select asp-for="CashBankAccountId" asp-items="Model.CashBankAccountList" id="ddlCashBankAccount" class="form-select form-select-sm">
-                            @* <option value="">-- Select Cash / Bank A/C --</option> *@
-                            @foreach (var item in Model.jobWorkshopCashBankAccList)
-                            {
-                                <option value="@item.AHead">@item.AHead</option>
-                            }
-                        </select>
-                    </div>
-                    <div class="col-md-6">
-                        <label asp-for="CashBankAccountId" class="form-label small fw-semibold text-secondary mb-1">
-                            VAT Rate
-                        </label>
-                        <select asp-for="CashBankAccountId" asp-items="Model.CashBankAccountList" id="ddlCashBankAccount" class="form-select form-select-sm">
-                            <option value="0">0</option>
-                            <option value="15">15</option>
-                            <option value="10">10</option>
-                            <option value="7.5">7.5</option>
-                            <option value="5">5</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Modal Footer -->
-            <div class="modal-footer bg-light py-2 px-3 border-top">
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">
-                    Close
-                </button>
-                <button type="button" id="btnSaveAccounts" class="btn btn-sm btn-primary px-3">
-                    <i class="bi bi-check2-circle me-1"></i> Apply Accounts
-                </button>
-            </div>
-
-        </div>
-    </div>
-</div>
 
 <!-- MAIN CONSOLE BODY -->
 <div class="container-fluid py-4 px-lg-3">
@@ -384,13 +251,10 @@
                 <a href="/Service/JobCard" class="btn btn-outline-light btn-sm px-3">
                    Refresh
                 </a>
-                <button type="button" id="btnAccounts" class="btn btn-sm btn-outline-warning"
-                        data-bs-toggle="modal" data-bs-target="#accountsMappingModal">
-                        Accounts
-                </button>
-                <button type="button" id="btnBilling" class="btn btn-sm btn-outline-warning">
+                
+               @*  <button type="button" id="btnBilling" class="btn btn-sm btn-outline-warning">
                     Billing
-                </button>
+                </button> *@
 
                 <button type="button" id="btnSaveJobCard" class="btn btn-sm fw-semibold" style="background-color: #19c6f3; color: #091326;">
                     Save Job Card
@@ -459,7 +323,7 @@
                     <div class="col-md-6 col-lg-4">
                         <label for="JobNo" class="form-label">Job No</label>
                         <div class="input-group">
-                            <input type="text" id="JobNo" name="JobNo" value="@getJobNoForEdit" class="form-control bg-light fw-bold" readonly />
+                            <input type="text" id="JobNo" name="JobNo" value="@getJobNoForEdit" class="form-control bg-light fw-bold" readonly placeholder="Job-XXXX-0001" />
                             <button type="button"
                                     id="btnFetchJobNo"
                                     class="btn btn-outline-primary px-3 fw-semibold"
@@ -1197,15 +1061,27 @@
         <!-- 7. Billing to Customer-->
         <div class="card shadow-sm border-0 mb-4 border-start border-4 border-success" id="jobStatusSection">
             <div class="card-header card-header-custom py-3 d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-receipt-cutoff text-success me-2"></i>Customer Billing Invoice</span>
-                <span class="badge bg-success-subtle text-success border border-success-subtle">Invoice / Job Bill</span>
+                <span class="fw-semibold">
+                    <i class="bi bi-receipt-cutoff text-success me-2"></i>Spare Parts &amp; Materials
+                </span>
+
+                <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-success-subtle border border-success-subtle">
+                   @*  <label for="ItemPrice" class="small fw-semibold text-success mb-0 text-nowrap">
+                        <i class="bi bi-tag-fill me-1"></i>Price Type
+                    </label> *@
+                    <select asp-for="ProductScheme"
+                            id="ProductScheme"
+                            class="form-select form-select-sm border-0 bg-transparent text-success fw-semibold py-0 pe-4 ps-1 shadow-none w-auto">
+                        @foreach (var item in Model.ProductSchemeList)
+                        {
+                            <option value="@item.Scheme"> @item.Scheme </option>
+                        }
+                    </select>
+                </div>
             </div>
 
             <div class="card-body p-4">
-                <!-- Section 1: Spare Parts Line Items -->
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <h6 class="fw-semibold text-uppercase text-muted small mb-0">Spare Parts &amp; Materials</h6>
-                </div>
+               
                 <!-- One shared datalist for all rows -->
                 <datalist id="sparePartsList">
                     @foreach (var part in Model.sparePartsList)
@@ -1213,6 +1089,7 @@
                         <option value="@($"{part.ItemCode} - {part.ItemName}")" data-code="@part.ItemCode"></option>
                     }
                 </datalist>
+
 
                 <div class="table-responsive mb-4">
                     <table class="table table-bordered table-sm align-middle mb-0" id="partsTable">
@@ -1233,6 +1110,7 @@
                                     <input name="SpareParts[0].UsedSpareParts"
                                            list="sparePartsList"
                                            class="form-control form-control-sm spare-part-input"
+                                           autocomplete="off"
                                            placeholder="Type code or name..." />
                                     <input type="hidden"
                                            name="SpareParts[0].PartsCode"
@@ -1251,6 +1129,7 @@
                                            type="number"
                                            step="0.01"
                                            min="0"
+                                           disabled
                                            value="0.00"
                                            class="form-control form-control-sm text-end rate-input calc-spares" />
                                 </td>
@@ -1259,12 +1138,13 @@
                                            type="number"
                                            step="0.01"
                                            min="0"
+                                           disabled
                                            value="0.00"
                                            class="form-control form-control-sm text-end discount-input calc-spares" />
                                 </td>
                                 <td>
                                     <input type="text"
-                                           readonly
+                                           disabled
                                            tabindex="-1"
                                            value="0.00"
                                            class="form-control form-control-sm text-end bg-light fw-semibold line-total-display" />
@@ -1293,7 +1173,7 @@
                 </div>
 
                 <!-- Section 2: Invoice Totals & Payment Summary -->
-                <div class="row g-4 align-items-start">
+               @*  <div class="row g-4 align-items-start">
                     <div class="col-lg-6">
                         <div class="p-3 rounded bg-light border h-100">
                             <div class="fw-semibold small text-muted text-uppercase mb-1">Billing Notes</div>
@@ -1379,7 +1259,7 @@
                             </div>
                         </div>
                     </div>
-                </div>
+                </div> *@
             </div>
         </div>
         <!-- 8. JOB Status & REASON -->
@@ -1420,16 +1300,57 @@
         (function () {
             "use strict";
 
-            // =========================================================
-            // 0. SHARED HELPERS & CONFIGURATION
-            // =========================================================
-
-           
-
-            // Fields that become editable when Product Source is "Outside"
             const OUTSIDE_EDITABLE_SELECTOR = "#Brand, #Product, #Model, .dealer-input";
+            const MIN_MOBILE_DIGITS = 4;
 
-            // Safely reads the first non-null/non-undefined property matching any provided key
+            const PROFILE_TO_PANEL_ID = Object.freeze({
+                EV: "panel-EVER",
+                ER: "panel-EVER",
+                IPS: "panel-IPSSOLAR",
+                SOLAR: "panel-IPSSOLAR",
+                LIION: "panel-LIION",
+                IPSONLY: "panel-IPSONLY"
+            });
+
+            const rawSparePartsTags = [
+                @if (Model.sparePartsList != null)
+                {
+                        foreach (var part in Model.sparePartsList)
+                        {
+                                var label = $"{part.ItemCode} - {part.ItemName}";
+                                <text>
+                                {
+                                    label: @Html.Raw(Json.Serialize(label)),
+                                    value: @Html.Raw(Json.Serialize(label)),
+                                    partCode: @Html.Raw(Json.Serialize(part.ItemCode))
+                                },
+                                </text>
+                        }
+                }
+            ];
+
+            const sparePartsTags = rawSparePartsTags
+                .map(item => {
+                    const label = String(item?.label ?? item?.value ?? "").trim();
+                    const partCode = String(item?.partCode ?? label.split(" - ")[0] ?? "").trim();
+                    if (!label && !partCode) return null;
+                    const finalLabel = label || partCode;
+                    return { label: finalLabel, value: finalLabel, partCode };
+                })
+                .filter(Boolean);
+
+            // =========================================================
+            // 0. SHARED HELPERS
+            // =========================================================
+            function toNumber(val) {
+                const num = parseFloat(val);
+                return Number.isFinite(num) ? num : 0;
+            }
+
+            function formatMoney(num) {
+                return toNumber(num).toFixed(2);
+            }
+
             function pickValue(obj, ...keys) {
                 if (!obj || typeof obj !== "object") return "";
                 for (const key of keys) {
@@ -1440,15 +1361,54 @@
                 return "";
             }
 
-            // Converts API/server date strings into YYYY-MM-DD for <input type="date">
+            function buildPageHandlerUrl(handlerName, params = {}) {
+                const url = new URL(window.location.href);
+                url.searchParams.set("handler", handlerName);
+                Object.entries(params).forEach(([key, value]) => {
+                    if (value !== undefined && value !== null && String(value) !== "") {
+                        url.searchParams.set(key, String(value));
+                    } else {
+                        url.searchParams.delete(key);
+                    }
+                });
+                return url.toString();
+            }
+
+            async function fetchJson(url, options = {}) {
+                const response = await fetch(url, {
+                    headers: {
+                        "Accept": "application/json",
+                        "X-Requested-With": "XMLHttpRequest",
+                        ...(options.headers || {})
+                    },
+                    ...options
+                });
+
+                const contentType = response.headers.get("content-type") || "";
+                if (!response.ok) {
+                    let message = `HTTP ${response.status}`;
+                    if (contentType.includes("application/json")) {
+                        const errBody = await response.json().catch(() => null);
+                        if (errBody?.message) message = errBody.message;
+                    }
+                    const error = new Error(message);
+                    error.status = response.status;
+                    throw error;
+                }
+
+                if (!contentType.includes("application/json")) {
+                    const bodyText = await response.text().catch(() => "");
+                    throw new Error(`Expected JSON response, received HTML/text: ${bodyText.slice(0, 120)}`);
+                }
+
+                return response.json();
+            }
+
             function toDateInput(rawVal) {
                 if (!rawVal) return "";
                 const str = String(rawVal).trim();
                 if (!str || str.startsWith("0001-01-01")) return "";
-
-                if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
-                    return str;
-                }
+                if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
 
                 const parsed = new Date(str);
                 if (Number.isNaN(parsed.getTime()) || parsed.getFullYear() <= 1) return "";
@@ -1457,7 +1417,14 @@
                 return local.toISOString().slice(0, 10);
             }
 
-            // Converts YYYY-MM-DD date string to ISO string or null for JSON payloads
+            function toDateTimeLocalInput(rawVal) {
+                if (!rawVal) return "";
+                const parsed = new Date(String(rawVal).trim());
+                if (Number.isNaN(parsed.getTime()) || parsed.getFullYear() <= 1) return "";
+                const local = new Date(parsed.getTime() - parsed.getTimezoneOffset() * 60000);
+                return local.toISOString().slice(0, 16);
+            }
+
             function toNullableDate(dateStr) {
                 if (!dateStr) return null;
                 const trimmed = String(dateStr).trim();
@@ -1471,7 +1438,6 @@
                 return Number.isNaN(dt.getTime()) ? null : dt.toISOString();
             }
 
-            // Keeps a hidden input in sync when a <select> is disabled so form posts still capture its value
             function syncDisabledSelectHiddenInput(selectEl, isDisabled) {
                 if (!selectEl || !selectEl.name) return;
                 const hiddenId = `hidden_${selectEl.id || selectEl.name}`;
@@ -1491,12 +1457,12 @@
                 }
             }
 
-            // Sets value and readOnly/disabled state for inputs and <select> elements
             function setFieldValueAndLock(fieldId, value, lockState = false) {
                 const el = document.getElementById(fieldId);
                 if (!el) return;
 
                 const strVal = value === null || value === undefined ? "" : String(value).trim();
+                const locked = Boolean(lockState);
 
                 if (el.tagName === "SELECT") {
                     if (strVal) {
@@ -1511,112 +1477,103 @@
                     } else {
                         el.selectedIndex = 0;
                     }
-
-                    el.disabled = Boolean(lockState);
-                    el.classList.toggle("bg-light", Boolean(lockState));
-                    syncDisabledSelectHiddenInput(el, Boolean(lockState));
+                    el.disabled = locked;
+                    syncDisabledSelectHiddenInput(el, locked);
                 } else {
                     el.value = strVal;
                     if (el.type === "date") {
-                        el.disabled = Boolean(lockState);
+                        el.disabled = locked;
                     } else {
-                        el.readOnly = Boolean(lockState);
+                        el.readOnly = locked;
                     }
-                    el.classList.toggle("bg-light", Boolean(lockState));
+                }
+
+                el.classList.toggle("bg-light", locked);
+            }
+
+            function recalculateDueAmount() {
+                const serviceCharge = toNumber(document.getElementById("ServiceCharge")?.value);
+                const partsCharge = toNumber(document.getElementById("PartsCharge")?.value);
+                const takenAmount = toNumber(document.getElementById("TakenAmount")?.value);
+                const dueEl = document.getElementById("DueAmount");
+
+                if (dueEl) {
+                    dueEl.value = formatMoney(Math.max(0, serviceCharge + partsCharge - takenAmount));
                 }
             }
 
             // =========================================================
-            // 1. SERVICE MODE, DEFAULTS & DUE AMOUNT CALCULATION
+            // 1. SERVICE MODE, DEFAULTS & PROFILE PANELS
             // =========================================================
             function initServiceModeAndDefaults() {
                 const serviceLocationSelect = document.getElementById("serviceLocationType");
-                const indoorLogisticsSection = document.getElementById("indoorLogisticsSection");
+                const indoorSection = document.getElementById("indoorLogisticsSection");
                 const indoorFields = document.querySelectorAll(".indoor-field");
 
-                // Shows/hides Indoor Logistics fields based on Service Location Type
                 function toggleServiceMode() {
-                    if (!serviceLocationSelect || !indoorLogisticsSection) return;
+                    if (!serviceLocationSelect || !indoorSection) return;
                     const isIndoor = serviceLocationSelect.value === "Indoor";
-
-                    indoorLogisticsSection.classList.toggle("d-none", !isIndoor);
+                    indoorSection.classList.toggle("d-none", !isIndoor);
                     indoorFields.forEach(field => {
                         field.disabled = !isIndoor;
                         if (!isIndoor) field.value = "";
                     });
                 }
 
-                if (serviceLocationSelect) {
-                    serviceLocationSelect.addEventListener("change", toggleServiceMode);
-                    toggleServiceMode();
-                }
+                serviceLocationSelect?.addEventListener("change", toggleServiceMode);
+                toggleServiceMode();
 
-                // Default Complain Received Date/Time to current local datetime if empty
                 const complainDateInput = document.getElementById("ComplainReceivedDateTime");
                 if (complainDateInput && !complainDateInput.value) {
-                    const now = new Date();
-                    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-                    complainDateInput.value = now.toISOString().slice(0, 16);
+                    complainDateInput.value = toDateTimeLocalInput(new Date().toISOString());
                 }
 
-                // Recalculate Due Amount = max(0, ServiceCharge + PartsCharge - TakenAmount)
-                const serviceChargeEl = document.getElementById("ServiceCharge");
-                const partsChargeEl = document.getElementById("PartsCharge");
-                const takenAmountEl = document.getElementById("TakenAmount");
-                const dueAmountEl = document.getElementById("DueAmount");
-
-                function recalculateDue() {
-                    if (!dueAmountEl) return;
-                    const svc = parseFloat(serviceChargeEl?.value) || 0;
-                    const prt = parseFloat(partsChargeEl?.value) || 0;
-                    const paid = parseFloat(takenAmountEl?.value) || 0;
-                    const due = Math.max(0, svc + prt - paid);
-                    dueAmountEl.value = due.toFixed(2);
-                }
-
-                [serviceChargeEl, partsChargeEl, takenAmountEl].forEach(el => {
-                    el?.addEventListener("input", recalculateDue);
-                    el?.addEventListener("change", recalculateDue);
+                ["ServiceCharge", "PartsCharge", "TakenAmount"].forEach(id => {
+                    const el = document.getElementById(id);
+                    el?.addEventListener("input", recalculateDueAmount);
+                    el?.addEventListener("change", recalculateDueAmount);
                 });
-                recalculateDue();
+                recalculateDueAmount();
+            }
+
+            function initProfilePanels() {
+                const profileSelect = document.getElementById("profileTypeSelect");
+                if (!profileSelect) return;
+
+                const badge = document.getElementById("activeProfileBadge");
+                const panels = document.querySelectorAll(".profile-panel");
+
+                function updateProfilePanel() {
+                    const selectedValue = (profileSelect.value || "").trim().toUpperCase();
+                    const targetId = PROFILE_TO_PANEL_ID[selectedValue] || "panel-EVER";
+
+                    panels.forEach(panel => panel.classList.toggle("d-none", panel.id !== targetId));
+
+                    if (badge) {
+                        const selectedOption = profileSelect.options[profileSelect.selectedIndex];
+                        badge.textContent = selectedOption ? selectedOption.textContent.trim() : selectedValue;
+                    }
+                }
+
+                profileSelect.addEventListener("change", updateProfilePanel);
+                updateProfilePanel();
             }
 
             // =========================================================
-            // 2. CUSTOMER SEARCH & FIELD LOCKING
+            // 2. CUSTOMER SEARCH
             // =========================================================
             function initCustomerSearch() {
                 const btnSearch = document.getElementById("btnSearchCustomer");
                 const searchInput = document.getElementById("searchCustomerMobile");
                 const feedback = document.getElementById("searchFeedback");
                 const statusBadge = document.getElementById("customerStatusBadge");
-                const MIN_MOBILE_DIGITS = 4;
 
-                const customerFieldIds = [
-                    "CustomerType",
-                    "CustomerName",
-                    "CustomerMobile",
-                    "CustomerMobileAltr",
-                    "Address"
-                ];
-
-                function setCustomerFieldLock(fieldId, isLocked) {
-                    const el = document.getElementById(fieldId);
-                    if (!el) return;
-
-                    if (el.tagName === "SELECT") {
-                        el.disabled = Boolean(isLocked);
-                        syncDisabledSelectHiddenInput(el, Boolean(isLocked));
-                    } else {
-                        el.readOnly = Boolean(isLocked);
-                    }
-                    el.classList.toggle("bg-light", Boolean(isLocked));
-                }
+                const fieldIds = ["CustomerType", "CustomerName", "CustomerMobile", "CustomerMobileAltr", "Address"];
 
                 function clearCustomerFields() {
-                    customerFieldIds.forEach(id => {
+                    fieldIds.forEach(id => {
                         const el = document.getElementById(id);
                         if (!el) return;
-
                         if (el.tagName === "SELECT") {
                             el.selectedIndex = 0;
                             syncDisabledSelectHiddenInput(el, false);
@@ -1624,12 +1581,11 @@
                             el.value = "";
                         }
                     });
-
-                    setCustomerFieldLock("CustomerName", false);
-                    setCustomerFieldLock("CustomerMobile", false);
+                    setFieldValueAndLock("CustomerName", "", false);
+                    setFieldValueAndLock("CustomerMobile", "", false);
                 }
 
-                async function executeCustomerSearch() {
+                async function executeSearch() {
                     if (!searchInput || !feedback) return;
 
                     const rawValue = searchInput.value.trim();
@@ -1638,57 +1594,29 @@
                     feedback.className = "small text-warning text-end";
                     feedback.classList.remove("d-none");
 
-                    if (!rawValue) {
-                        feedback.textContent = `Please enter at least ${MIN_MOBILE_DIGITS} digits to search.`;
-                        searchInput.focus();
-                        return;
-                    }
-
                     if (digitsOnly.length < MIN_MOBILE_DIGITS) {
-                        feedback.textContent = `Minimum ${MIN_MOBILE_DIGITS} digits required (currently ${digitsOnly.length}).`;
+                        feedback.textContent = rawValue
+                            ? `Minimum ${MIN_MOBILE_DIGITS} digits required (currently ${digitsOnly.length}).`
+                            : `Please enter at least ${MIN_MOBILE_DIGITS} digits to search.`;
                         searchInput.focus();
                         return;
                     }
 
                     clearCustomerFields();
-                    if (statusBadge) {
-                        statusBadge.className = "badge bg-info-subtle text-info-emphasis border border-info-subtle";
-                        statusBadge.textContent = "New Customer";
-                    }
-
                     feedback.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Searching database for ${digitsOnly}...`;
 
                     try {
-                        const url = `?handler=SearchCustomerMobile&mobile=${encodeURIComponent(digitsOnly)}`;
-                        const response = await fetch(url, {
-                            method: "GET",
-                            headers: { "X-Requested-With": "XMLHttpRequest" }
-                        });
+                        const data = await fetchJson(buildPageHandlerUrl("SearchCustomerMobile", { mobile: digitsOnly }));
+                        const match = data?.success && Array.isArray(data.customers) ? data.customers[0] : null;
 
-                        if (!response.ok) {
-                            throw new Error(`HTTP ${response.status}`);
-                        }
-
-                        const data = await response.json();
-
-                        if (data.success && Array.isArray(data.customers) && data.customers.length > 0) {
-                            const match = data.customers[0];
-
-                            const nameEl = document.getElementById("CustomerName");
-                            const addrEl = document.getElementById("Address");
-                            const mobEl = document.getElementById("CustomerMobile");
-                            const altEl = document.getElementById("CustomerMobileAltr");
-
+                        if (match) {
                             const loadedName = pickValue(match, "customerName", "CustomerName");
                             const loadedMobile = pickValue(match, "customerMobile", "CustomerMobile") || digitsOnly;
 
-                            if (nameEl) nameEl.value = loadedName;
-                            if (addrEl) addrEl.value = pickValue(match, "address", "Address");
-                            if (mobEl) mobEl.value = loadedMobile;
-                            if (altEl) altEl.value = pickValue(match, "customerMobileAlt", "CustomerMobileAlt");
-
-                            setCustomerFieldLock("CustomerName", Boolean(loadedName));
-                            setCustomerFieldLock("CustomerMobile", Boolean(loadedMobile));
+                            setFieldValueAndLock("CustomerName", loadedName, Boolean(loadedName));
+                            setFieldValueAndLock("CustomerMobile", loadedMobile, Boolean(loadedMobile));
+                            setFieldValueAndLock("Address", pickValue(match, "address", "Address"), false);
+                            setFieldValueAndLock("CustomerMobileAltr", pickValue(match, "customerMobileAlt", "CustomerMobileAlt"), false);
 
                             const extraCount = data.customers.length - 1;
                             const extraNote = extraCount > 0 ? ` (+${extraCount} more match${extraCount > 1 ? "es" : ""})` : "";
@@ -1701,12 +1629,7 @@
                                 statusBadge.textContent = "Existing Customer";
                             }
                         } else {
-                            const mobEl = document.getElementById("CustomerMobile");
-                            if (mobEl) mobEl.value = digitsOnly;
-
-                            setCustomerFieldLock("CustomerName", false);
-                            setCustomerFieldLock("CustomerMobile", false);
-
+                            setFieldValueAndLock("CustomerMobile", digitsOnly, false);
                             feedback.className = "small text-warning text-end";
                             feedback.innerHTML = `<i class="bi bi-exclamation-circle me-1"></i> No existing record found. Mobile copied to new customer form.`;
 
@@ -1716,38 +1639,29 @@
                             }
                         }
                     } catch (err) {
-                        setCustomerFieldLock("CustomerName", false);
-                        setCustomerFieldLock("CustomerMobile", false);
-
                         feedback.className = "small text-danger text-end fw-semibold";
                         feedback.innerHTML = `<i class="bi bi-x-circle me-1"></i> Search error: ${err.message}`;
                     }
                 }
 
-                btnSearch?.addEventListener("click", executeCustomerSearch);
-                searchInput?.addEventListener("keydown", function (event) {
-                    if (event.key === "Enter") {
-                        event.preventDefault();
-                        executeCustomerSearch();
+                btnSearch?.addEventListener("click", executeSearch);
+                searchInput?.addEventListener("keydown", e => {
+                    if (e.key === "Enter") {
+                        e.preventDefault();
+                        executeSearch();
                     }
                 });
             }
 
             // =========================================================
-            // 3. PRODUCT SOURCE STATUS, BADGE COLOR & OUTSIDE FIELD EDITING
+            // 3. PRODUCT SOURCE & BARCODE LOOKUPS
             // =========================================================
-
-            // Updates badge color based on status text: In-House (Green), Pending (Gray), Else (Yellow)
             function updateProductSourceBadgeColor() {
                 const badge = document.getElementById("productSourceBadge");
                 if (!badge) return;
 
                 const status = badge.textContent.trim();
-
-                badge.classList.remove(
-                    "tag-pending", "tag-own", "tag-outside",
-                    "bg-success", "bg-warning", "bg-secondary", "text-dark", "text-white"
-                );
+                badge.classList.remove("tag-pending", "tag-own", "tag-outside", "bg-success", "bg-warning", "bg-secondary", "text-dark", "text-white");
 
                 if (status === "In-House") {
                     badge.style.backgroundColor = "#198754";
@@ -1761,15 +1675,9 @@
                 }
             }
 
-            // Enables product/dealer inputs when Outside; restores initial Razor disabled state otherwise
             function setOutsideFieldsEditable(isOutside) {
-                const inputs = document.querySelectorAll(OUTSIDE_EDITABLE_SELECTOR);
-                inputs.forEach((input) => {
-                    if (isOutside) {
-                        input.disabled = false;
-                    } else {
-                        input.disabled = input.dataset.initialDisabled === "true";
-                    }
+                document.querySelectorAll(OUTSIDE_EDITABLE_SELECTOR).forEach(input => {
+                    input.disabled = isOutside ? false : input.dataset.initialDisabled === "true";
                 });
             }
 
@@ -1778,65 +1686,38 @@
                 const textEl = document.getElementById("productSourceText");
                 const badge = document.getElementById("productSourceBadge");
                 const hiddenInput = document.getElementById("ProductSourceStatus");
+                const isOutside = sourceType === "Outside";
 
                 if (hiddenInput) hiddenInput.value = sourceType;
-                if (box) box.classList.remove("is-inhouse", "is-outside");
-
-                const isOutside = sourceType === "Outside";
+                box?.classList.remove("is-inhouse", "is-outside");
                 setOutsideFieldsEditable(isOutside);
 
-                if (!textEl || !badge) return;
-
-                if (sourceType === "In-House") {
-                    box?.classList.add("is-inhouse");
-                    textEl.textContent = "In-House Product";
-                    badge.className = "product-source-tag tag-own";
-                    badge.textContent = "OWN";
-                } else if (isOutside) {
-                    box?.classList.add("is-outside");
-                    textEl.textContent = "Outside Product";
-                    badge.className = "product-source-tag tag-outside";
-                    badge.textContent = "OUTSIDE";
-                } else {
-                    textEl.textContent = "-- Not Searched --";
-                    badge.className = "product-source-tag tag-pending";
-                    badge.textContent = "PENDING";
+                if (textEl && badge) {
+                    if (sourceType === "In-House") {
+                        box?.classList.add("is-inhouse");
+                        textEl.textContent = "In-House Product";
+                        badge.className = "product-source-tag tag-own";
+                        badge.textContent = "OWN";
+                    } else if (isOutside) {
+                        box?.classList.add("is-outside");
+                        textEl.textContent = "Outside Product";
+                        badge.className = "product-source-tag tag-outside";
+                        badge.textContent = "OUTSIDE";
+                    } else {
+                        textEl.textContent = "-- Not Searched --";
+                        badge.className = "product-source-tag tag-pending";
+                        badge.textContent = "PENDING";
+                    }
                 }
-
                 updateProductSourceBadgeColor();
             }
 
-            window.setProductSource = function (isFound) {
-                setProductSourceStatus(isFound ? "In-House" : "Outside");
-            };
-
-            function initProductSourceControls() {
-                const inputs = document.querySelectorAll(OUTSIDE_EDITABLE_SELECTOR);
-                inputs.forEach((input) => {
-                    input.dataset.initialDisabled = input.disabled ? "true" : "false";
-                });
-
-                const statusInput = document.getElementById("ProductSourceStatus");
-                if (statusInput && statusInput.value === "Outside") {
-                    setOutsideFieldsEditable(true);
-                }
-
-                updateProductSourceBadgeColor();
-            }
-
-            // =========================================================
-            // 4. BARCODE & PRODUCTION DATE LOOKUPS
-            // =========================================================
             async function loadProductionDateForBarcode(serialOverride, shouldLock = false) {
                 const inputEl = document.getElementById("ProductionDate");
                 if (!inputEl) return;
 
-                const barcodeInput = document.getElementById("Barcode");
-                const productID = (
-                    typeof serialOverride === "string"
-                        ? serialOverride
-                        : (barcodeInput?.value || "")
-                ).trim();
+                const barcodeVal = document.getElementById("Barcode")?.value || "";
+                const productID = (typeof serialOverride === "string" ? serialOverride : barcodeVal).trim();
 
                 if (!productID) {
                     setFieldValueAndLock("ProductionDate", "", false);
@@ -1844,27 +1725,16 @@
                 }
 
                 try {
-                    const response = await fetch(
-                        `?handler=ProductionDateInfo&productID=${encodeURIComponent(productID)}`,
-                        { headers: { "Accept": "application/json" } }
-                    );
-
-                    if (!response.ok) {
-                        setFieldValueAndLock("ProductionDate", "", false);
-                        return;
-                    }
-
-                    const data = await response.json();
-                    const rawVal = pickValue(data, "productionDate", "ProductionDate");
-                    const formattedProdDate = toDateInput(rawVal);
-                    setFieldValueAndLock("ProductionDate", formattedProdDate, Boolean(shouldLock && formattedProdDate));
+                    const data = await fetchJson(buildPageHandlerUrl("ProductionDateInfo", { productID }));
+                    const formatted = toDateInput(pickValue(data, "productionDate", "ProductionDate"));
+                    setFieldValueAndLock("ProductionDate", formatted, Boolean(shouldLock && formatted));
                 } catch (err) {
                     console.error("Error loading ProductionDateInfo:", err);
                     setFieldValueAndLock("ProductionDate", "", false);
                 }
             }
 
-            async function SearchBarcodeBySerial(serialOverride) {
+            async function searchBarcodeBySerial(serialOverride) {
                 const barcodeInput = document.getElementById("Barcode");
                 const searchBtn = document.getElementById("btnBarcodeSearch");
                 const statusEl = document.getElementById("barcodeSearchStatus");
@@ -1883,22 +1753,36 @@
                 const originalBtnHtml = searchBtn ? searchBtn.innerHTML : "";
                 if (searchBtn) {
                     searchBtn.disabled = true;
-                    searchBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Searching...`;
-                }
-                if (statusEl) {
-                    statusEl.className = "small text-primary fw-semibold d-none d-md-inline";
-                    statusEl.textContent = `Looking up barcode "${productID}"...`;
+                    searchBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>Searching...`;
                 }
 
                 try {
-                    const response = await fetch(
-                        `?handler=BarcodeInfo&productID=${encodeURIComponent(productID)}`,
-                        { headers: { "Accept": "application/json" } }
-                    );
+                    const result = await fetchJson(buildPageHandlerUrl("BarcodeInfo", { productID }));
+                    setProductSourceStatus("In-House");
 
-                    if (response.status === 404) {
-                        window.setProductSource(false);
+                    const formattedDate = toDateInput(pickValue(result, "tDate", "TDate"));
+                    const fields = [
+                        ["DealerCode", pickValue(result, "dealerCode", "DealerCode")],
+                        ["DealerName", pickValue(result, "dealerName", "DealerName")],
+                        ["DealerContactNumber", pickValue(result, "dealerContact", "DealerContact")],
+                        ["DealerAddress", pickValue(result, "dealerAddress", "DealerAddress")],
+                        ["Brand", pickValue(result, "brand", "Brand")],
+                        ["Product", pickValue(result, "productName", "ProductName")],
+                        ["Model", pickValue(result, "itemName", "ItemName")],
+                        ["SalesDate", formattedDate],
+                        ["FactoryDeliveryDate", formattedDate]
+                    ];
+                    fields.forEach(([id, val]) => setFieldValueAndLock(id, val, Boolean(val)));
 
+                    await loadProductionDateForBarcode(productID, true);
+
+                    if (statusEl) {
+                        statusEl.className = "small text-success fw-semibold d-none d-md-inline";
+                        statusEl.textContent = `Barcode ${productID} found in database (In-House).`;
+                    }
+                } catch (err) {
+                    if (err.status === 404) {
+                        setProductSourceStatus("Outside");
                         [
                             "DealerCode", "DealerName", "DealerContactNumber", "DealerAddress",
                             "Brand", "Product", "Model", "SalesDate",
@@ -1912,39 +1796,6 @@
                         return;
                     }
 
-                    if (!response.ok) {
-                        throw new Error(`HTTP ${response.status}`);
-                    }
-
-                    const result = await response.json();
-                    window.setProductSource(true);
-
-                    const formattedDate = toDateInput(pickValue(result, "tDate", "TDate"));
-                    const dealerCode = pickValue(result, "dealerCode", "DealerCode");
-                    const dealerName = pickValue(result, "dealerName", "DealerName");
-                    const dealerContact = pickValue(result, "dealerContact", "DealerContact");
-                    const dealerAddress = pickValue(result, "dealerAddress", "DealerAddress");
-                    const brand = pickValue(result, "brand", "Brand");
-                    const productName = pickValue(result, "productName", "ProductName");
-                    const itemName = pickValue(result, "itemName", "ItemName");
-
-                    setFieldValueAndLock("DealerCode", dealerCode, Boolean(dealerCode));
-                    setFieldValueAndLock("DealerName", dealerName, Boolean(dealerName));
-                    setFieldValueAndLock("DealerContactNumber", dealerContact, Boolean(dealerContact));
-                    setFieldValueAndLock("DealerAddress", dealerAddress, Boolean(dealerAddress));
-                    setFieldValueAndLock("Brand", brand, Boolean(brand));
-                    setFieldValueAndLock("Product", productName, Boolean(productName));
-                    setFieldValueAndLock("Model", itemName, Boolean(itemName));
-                    setFieldValueAndLock("SalesDate", formattedDate, Boolean(formattedDate));
-                    setFieldValueAndLock("FactoryDeliveryDate", formattedDate, Boolean(formattedDate));
-
-                    await loadProductionDateForBarcode(productID, true);
-
-                    if (statusEl) {
-                        statusEl.className = "small text-success fw-semibold d-none d-md-inline";
-                        statusEl.textContent = `Barcode ${productID} found in database (In-House).`;
-                    }
-                } catch (err) {
                     console.error("Barcode lookup error:", err);
                     if (statusEl) {
                         statusEl.className = "small text-danger fw-semibold d-none d-md-inline";
@@ -1959,142 +1810,525 @@
                 }
             }
 
-            window.loadProductionDateForBarcode = loadProductionDateForBarcode;
-            window.SearchBarcodeBySerial = SearchBarcodeBySerial;
-
-            function initBarcodeLookup() {
-                const btnBarcodeSearch = document.getElementById("btnBarcodeSearch");
-                const barcodeInput = document.getElementById("Barcode");
-
-                btnBarcodeSearch?.addEventListener("click", function () {
-                    SearchBarcodeBySerial();
+            function initBarcodeAndSourceControls() {
+                document.querySelectorAll(OUTSIDE_EDITABLE_SELECTOR).forEach(input => {
+                    input.dataset.initialDisabled = input.disabled ? "true" : "false";
                 });
 
-                barcodeInput?.addEventListener("keydown", function (event) {
-                    if (event.key === "Enter") {
-                        event.preventDefault();
-                        SearchBarcodeBySerial();
+                if (document.getElementById("ProductSourceStatus")?.value === "Outside") {
+                    setOutsideFieldsEditable(true);
+                }
+                updateProductSourceBadgeColor();
+
+                document.getElementById("btnBarcodeSearch")?.addEventListener("click", () => searchBarcodeBySerial());
+                document.getElementById("Barcode")?.addEventListener("keydown", e => {
+                    if (e.key === "Enter") {
+                        e.preventDefault();
+                        searchBarcodeBySerial();
                     }
                 });
             }
 
             // =========================================================
-            // 5. MULTI-SELECT COMPLAIN TYPE CHIPS & VALIDATION
+            // 4. COMPLAIN TYPES
             // =========================================================
             function initComplainTypes() {
-                const complainGrid = document.getElementById("complainTypeGrid");
-                const complainCountBadge = document.getElementById("complainSelectedCount");
-                const btnClearComplainTypes = document.getElementById("btnClearComplainTypes");
-                const complainValidationMsg = document.getElementById("complainTypeValidationMsg");
-                const callCenterForm = document.getElementById("callCenterForm");
+                const grid = document.getElementById("complainTypeGrid");
+                const countBadge = document.getElementById("complainSelectedCount");
+                const clearBtn = document.getElementById("btnClearComplainTypes");
+                const validationMsg = document.getElementById("complainTypeValidationMsg");
+                const form = document.getElementById("callCenterForm");
 
-                function getComplainCheckboxes() {
-                    return complainGrid
-                        ? complainGrid.querySelectorAll(".complain-chk")
-                        : document.querySelectorAll(".complain-chk");
-                }
+                const getBoxes = () => (grid ? grid.querySelectorAll(".complain-chk") : document.querySelectorAll(".complain-chk"));
 
-                function updateComplainSelectionState() {
-                    const checkboxes = getComplainCheckboxes();
-                    let selectedCount = 0;
-
-                    checkboxes.forEach(function (checkbox) {
-                        const chip = checkbox.closest(".form-check");
-                        if (checkbox.checked) {
-                            selectedCount++;
-                            chip?.classList.add("is-checked");
-                        } else {
-                            chip?.classList.remove("is-checked");
-                        }
+                function updateState() {
+                    const boxes = getBoxes();
+                    let count = 0;
+                    boxes.forEach(cb => {
+                        if (cb.checked) count++;
+                        cb.closest(".form-check")?.classList.toggle("is-checked", cb.checked);
                     });
-
-                    if (complainCountBadge) {
-                        complainCountBadge.textContent = `${selectedCount} Selected`;
-                    }
-
-                    if (selectedCount > 0 && complainValidationMsg) {
-                        complainValidationMsg.classList.add("d-none");
-                    }
+                    if (countBadge) countBadge.textContent = `${count} Selected`;
+                    if (count > 0) validationMsg?.classList.add("d-none");
                 }
 
-                complainGrid?.addEventListener("change", function (e) {
-                    if (e.target && e.target.classList.contains("complain-chk")) {
-                        updateComplainSelectionState();
-                    }
+                grid?.addEventListener("change", e => {
+                    if (e.target.classList.contains("complain-chk")) updateState();
                 });
 
-                btnClearComplainTypes?.addEventListener("click", function (e) {
+                clearBtn?.addEventListener("click", e => {
                     e.preventDefault();
-                    getComplainCheckboxes().forEach(cb => { cb.checked = false; });
-                    updateComplainSelectionState();
+                    getBoxes().forEach(cb => { cb.checked = false; });
+                    updateState();
                 });
 
-                callCenterForm?.addEventListener("submit", function (e) {
-                    const anySelected = Array.from(getComplainCheckboxes()).some(cb => cb.checked);
-                    if (!anySelected && complainValidationMsg) {
+                form?.addEventListener("submit", e => {
+                    const anyChecked = Array.from(getBoxes()).some(cb => cb.checked);
+                    if (!anyChecked && validationMsg) {
                         e.preventDefault();
-                        complainValidationMsg.classList.remove("d-none");
-                        complainValidationMsg.scrollIntoView({ behavior: "smooth", block: "center" });
+                        validationMsg.classList.remove("d-none");
+                        validationMsg.scrollIntoView({ behavior: "smooth", block: "center" });
                     }
                 });
 
-                updateComplainSelectionState();
+                updateState();
             }
 
             // =========================================================
-            // 6. JOB STATUS & DEPENDENT STATUS REASON DROPDOWN
+            // 5. SPARE PARTS TABLE, AUTOCOMPLETE & LOADER
             // =========================================================
-          
-           
+            const partCodeByLabel = new Map();
+            const labelByCode = new Map();
+
+            sparePartsTags.forEach(item => {
+                const labelKey = item.label.toLowerCase();
+                const codeKey = item.partCode.toLowerCase();
+                if (!partCodeByLabel.has(labelKey)) partCodeByLabel.set(labelKey, item.partCode);
+                if (codeKey && !labelByCode.has(codeKey)) labelByCode.set(codeKey, item.label);
+            });
+
+            function resolveSparePartMatch(rawValue) {
+                const trimmed = String(rawValue || "").trim();
+                if (!trimmed) return null;
+
+                const lower = trimmed.toLowerCase();
+                if (partCodeByLabel.has(lower)) {
+                    const code = partCodeByLabel.get(lower);
+                    return { label: trimmed, code };
+                }
+                if (labelByCode.has(lower)) {
+                    return { label: labelByCode.get(lower), code: trimmed };
+                }
+
+                const prefixCode = trimmed.split(" - ")[0].trim().toLowerCase();
+                if (prefixCode && labelByCode.has(prefixCode)) {
+                    return { label: labelByCode.get(prefixCode), code: partCodeByLabel.get(labelByCode.get(prefixCode).toLowerCase()) || prefixCode };
+                }
+
+                return null;
+            }
+
+            function destroyRowAutocomplete(row) {
+                if (!row || !window.jQuery) return;
+                const $row = $(row);
+                $row.find(".ui-helper-hidden-accessible").remove();
+                const $input = $row.find(".spare-part-input");
+                if ($input.data("ui-autocomplete") || $input.data("uiAutocomplete")) {
+                    try { $input.autocomplete("destroy"); } catch (_) {}
+                }
+                $input
+                    .removeClass("ui-autocomplete-input ui-autocomplete-loading")
+                    .removeData("ui-autocomplete")
+                    .removeData("uiAutocomplete")
+                    .removeData("selectingFromMenu")
+                    .removeAttr("autocomplete aria-autocomplete aria-activedescendant");
+            }
+
+            window.attachSparePartAutocomplete = function ($input) {
+                if (!window.jQuery || !$input || !$input.length) return;
+                const row = $input.closest("tr")[0];
+                destroyRowAutocomplete(row);
+
+                $input.autocomplete({
+                    source: sparePartsTags,
+                    minLength: 0,
+                    appendTo: "body",
+                    focus: function () {
+                        $(this).data("selectingFromMenu", true);
+                        return false;
+                    },
+                    select: function (event, ui) {
+                        const $el = $(this);
+                        const $row = $el.closest("tr");
+                        $el.data("selectingFromMenu", false);
+                        $el.val(ui.item.label);
+                        $row.find(".spare-part-code").val(ui.item.partCode);
+                        $el.removeClass("is-invalid");
+                        $el.trigger("change");
+                        return false;
+                    },
+                    close: function () {
+                        const $el = $(this);
+                        setTimeout(() => $el.data("selectingFromMenu", false), 0);
+                    },
+                    change: function (event, ui) {
+                        const $el = $(this);
+                        const $row = $el.closest("tr");
+                        if (ui.item) {
+                            $el.val(ui.item.label);
+                            $row.find(".spare-part-code").val(ui.item.partCode);
+                            $el.removeClass("is-invalid");
+                            return;
+                        }
+
+                        const match = resolveSparePartMatch($el.val());
+                        if (match) {
+                            $el.val(match.label);
+                            $row.find(".spare-part-code").val(match.code);
+                            $el.removeClass("is-invalid");
+                        } else if (!String($el.val() || "").trim()) {
+                            $row.find(".spare-part-code").val("");
+                            $row.find(".rate-input").val("0.00");
+                            $row.find(".discount-input").val("0.00");
+                        }
+                    }
+                });
+            };
+
+            function initSparePartsTable() {
+                const partsTable = document.getElementById("partsTable");
+                if (!partsTable) return;
+
+                const tbody = partsTable.querySelector("tbody");
+                const datalist = document.getElementById("sparePartsList");
+                const schemeSelect = document.getElementById("ProductScheme");
+                const totalSparesEl = document.getElementById("tblTotalSparesAmount");
+                const partsChargeEl = document.getElementById("PartsCharge");
+
+                // Merge any extra datalist options into the shared lookup maps
+                datalist?.querySelectorAll("option").forEach(opt => {
+                    const label = String(opt.value || "").trim();
+                    const code = String(opt.dataset.code || label.split(" - ")[0] || "").trim();
+                    if (label && code) {
+                        const lKey = label.toLowerCase();
+                        const cKey = code.toLowerCase();
+                        if (!partCodeByLabel.has(lKey)) partCodeByLabel.set(lKey, code);
+                        if (!labelByCode.has(cKey)) labelByCode.set(cKey, label);
+                    }
+                });
+
+                function isDuplicatePart(currentRow, itemCode) {
+                    if (!itemCode) return false;
+                    const target = itemCode.toLowerCase();
+
+                    return Array.from(tbody.querySelectorAll("tr")).some(row => {
+                        if (row === currentRow) return false;
+                        const existingCode = (
+                            row.querySelector(".spare-part-code")?.value ||
+                            resolveSparePartMatch(row.querySelector(".spare-part-input")?.value)?.code ||
+                            ""
+                        ).trim().toLowerCase();
+                        return existingCode === target;
+                    });
+                }
+
+                function resetRowInputs(row) {
+                    delete row.dataset.reqToken;
+                    row.querySelectorAll("input, select, textarea").forEach(el => {
+                        if (el.classList.contains("qty-input")) el.value = "1";
+                        else if (
+                            el.classList.contains("rate-input") ||
+                            el.classList.contains("discount-input") ||
+                            el.classList.contains("line-total-display")
+                        ) el.value = "0.00";
+                        else if (el.type === "checkbox" || el.type === "radio") el.checked = false;
+                        else el.value = "";
+                        if (typeof el.setCustomValidity === "function") el.setCustomValidity("");
+                        el.classList.remove("is-invalid");
+                    });
+                }
+
+                function reindexRows() {
+                    const rows = tbody.querySelectorAll("tr");
+                    rows.forEach((row, index) => {
+                        row.querySelectorAll("[name]").forEach(el => {
+                            el.name = el.name.replace(/SpareParts\[\d+\]/i, `SpareParts[${index}]`);
+                        });
+                    });
+                    tbody.querySelectorAll(".btn-remove").forEach(btn => {
+                        btn.disabled = rows.length <= 1;
+                    });
+                }
+
+                function recalculateSparesTotals() {
+                    let totalSpares = 0;
+                    tbody.querySelectorAll("tr").forEach(row => {
+                        const qty = Math.max(0, toNumber(row.querySelector(".qty-input")?.value));
+                        const rate = Math.max(0, toNumber(row.querySelector(".rate-input")?.value));
+                        const discount = Math.max(0, toNumber(row.querySelector(".discount-input")?.value));
+                        const lineTotal = Math.max(0, qty * rate - discount);
+
+                        totalSpares += lineTotal;
+                        const display = row.querySelector(".line-total-display");
+                        if (display) display.value = formatMoney(lineTotal);
+                    });
+
+                    if (totalSparesEl) totalSparesEl.textContent = formatMoney(totalSpares);
+                    if (partsChargeEl) partsChargeEl.value = formatMoney(totalSpares);
+                    recalculateDueAmount();
+                }
+
+                async function loadPartPricingForRow(row) {
+                    const partInput = row.querySelector(".spare-part-input");
+                    const codeInput = row.querySelector(".spare-part-code");
+                    const rateInput = row.querySelector(".rate-input");
+                    const discountInput = row.querySelector(".discount-input");
+
+                    const rawText = String(partInput?.value || "").trim();
+                    const match = resolveSparePartMatch(rawText);
+                    const scheme = String(schemeSelect?.value || "").trim();
+
+                    if (!rawText) {
+                        if (codeInput) codeInput.value = "";
+                        if (rateInput) rateInput.value = "0.00";
+                        if (discountInput) discountInput.value = "0.00";
+                        partInput?.classList.remove("is-invalid");
+                        recalculateSparesTotals();
+                        return;
+                    }
+
+                    if (!match) {
+                        if (codeInput) codeInput.value = "";
+                        partInput?.classList.add("is-invalid");
+                        return;
+                    }
+
+                    const itemCode = match.code;
+                    partInput?.classList.remove("is-invalid");
+
+                    if (isDuplicatePart(row, itemCode)) {
+                        alert(`Spare part "${itemCode}" is already added in another row.`);
+                        resetRowInputs(row);
+                        window.attachSparePartAutocomplete($(partInput));
+                        recalculateSparesTotals();
+                        partInput?.focus();
+                        return;
+                    }
+
+                    if (codeInput) codeInput.value = itemCode;
+                    if (!scheme) {
+                        recalculateSparesTotals();
+                        return;
+                    }
+
+                    const token = String(Date.now() + Math.random());
+                    row.dataset.reqToken = token;
+
+                    try {
+                        const data = await fetchJson(buildPageHandlerUrl("SparePartPricing", { scheme, itemCode }));
+                        if (row.dataset.reqToken !== token) return;
+                        if (rateInput) rateInput.value = formatMoney(pickValue(data, "mrp", "MRP"));
+                        if (discountInput) discountInput.value = formatMoney(pickValue(data, "discount", "Discount"));
+                        recalculateSparesTotals();
+                    } catch (err) {
+                        if (row.dataset.reqToken !== token) return;
+                        console.error("[SparePartPricing] Failed:", err);
+                        recalculateSparesTotals();
+                    }
+                }
+
+                // Single delegated handler for + and - buttons
+                partsTable.addEventListener("click", e => {
+                    const addBtn = e.target.closest(".btn-add");
+                    if (addBtn) {
+                        const currentRow = addBtn.closest("tr");
+                        if (!currentRow) return;
+                        const newRow = currentRow.cloneNode(true);
+                        resetRowInputs(newRow);
+                        destroyRowAutocomplete(newRow);
+                        currentRow.insertAdjacentElement("afterend", newRow);
+                        reindexRows();
+                        recalculateSparesTotals();
+                        const $newInput = $(newRow).find(".spare-part-input");
+                        window.attachSparePartAutocomplete($newInput);
+                        $newInput.trigger("focus");
+                        return;
+                    }
+
+                    const removeBtn = e.target.closest(".btn-remove");
+                    if (removeBtn) {
+                        const targetRow = removeBtn.closest("tr");
+                        if (!targetRow) return;
+                        destroyRowAutocomplete(targetRow);
+                        if (tbody.querySelectorAll("tr").length > 1) targetRow.remove();
+                        else {
+                            resetRowInputs(targetRow);
+                            window.attachSparePartAutocomplete($(targetRow).find(".spare-part-input"));
+                        }
+                        reindexRows();
+                        recalculateSparesTotals();
+                    }
+                });
+
+                tbody.addEventListener("change", e => {
+                    if (e.target.matches(".spare-part-input")) {
+                        const row = e.target.closest("tr");
+                        if (row) loadPartPricingForRow(row);
+                    }
+                });
+
+                tbody.addEventListener("input", e => {
+                    if (e.target.matches(".spare-part-input")) {
+                        const row = e.target.closest("tr");
+                        const val = e.target.value.trim();
+                        if (!val) {
+                            const codeInput = row?.querySelector(".spare-part-code");
+                            if (codeInput) codeInput.value = "";
+                            if (row) {
+                                const rateEl = row.querySelector(".rate-input");
+                                const discEl = row.querySelector(".discount-input");
+                                if (rateEl) rateEl.value = "0.00";
+                                if (discEl) discEl.value = "0.00";
+                            }
+                            e.target.classList.remove("is-invalid");
+                            recalculateSparesTotals();
+                        } else {
+                            // Clear stale code while typing partial text so focusout/submit won't mis-match
+                            const codeInput = row?.querySelector(".spare-part-code");
+                            if (codeInput && !resolveSparePartMatch(val)) {
+                                codeInput.value = "";
+                            }
+                        }
+                    } else if (e.target.matches(".calc-spares")) {
+                        recalculateSparesTotals();
+                    }
+                });
+
+                tbody.addEventListener("focusout", e => {
+                    if (!e.target.matches(".spare-part-input")) return;
+                    const input = e.target;
+                    const $input = $(input);
+
+                    if ($input.data("selectingFromMenu")) return;
+
+                    const val = input.value.trim();
+                    if (!val) {
+                        input.classList.remove("is-invalid");
+                        return;
+                    }
+
+                    const match = resolveSparePartMatch(val);
+                    if (match) {
+                        input.value = match.label;
+                        const row = input.closest("tr");
+                        if (row) {
+                            const codeInput = row.querySelector(".spare-part-code");
+                            if (codeInput) codeInput.value = match.code;
+                        }
+                        input.classList.remove("is-invalid");
+                        loadPartPricingForRow(input.closest("tr"));
+                    } else {
+                        input.classList.add("is-invalid");
+                    }
+                });
+
+                schemeSelect?.addEventListener("change", () => {
+                    tbody.querySelectorAll("tr").forEach(row => {
+                        if (row.querySelector(".spare-part-input")?.value.trim()) {
+                            loadPartPricingForRow(row);
+                        }
+                    });
+                });
+
+                window.SparePartsTable = {
+                    resetRowInputs,
+                    reindexRows,
+                    recalculateSparesTotals,
+                    resolveSparePartMatch
+                };
+
+                reindexRows();
+                recalculateSparesTotals();
+                $(tbody).find(".spare-part-input").each(function () {
+                    window.attachSparePartAutocomplete($(this));
+                });
+            }
+
+            window.LoadSparePartsByJobNo = async function (jobNo) {
+                const cleanJobNo = (jobNo || document.getElementById("JobNo")?.value || "").trim();
+                const tbody = document.querySelector("#partsTable tbody");
+                const api = window.SparePartsTable;
+                if (!tbody || !api) return [];
+
+                function clearRows() {
+                    const rows = Array.from(tbody.querySelectorAll("tr"));
+                    rows.forEach((row, idx) => {
+                        destroyRowAutocomplete(row);
+                        if (idx > 0) row.remove();
+                    });
+                    const first = tbody.querySelector("tr");
+                    if (first) {
+                        api.resetRowInputs(first);
+                        api.reindexRows();
+                        window.attachSparePartAutocomplete($(first).find(".spare-part-input"));
+                    }
+                    api.recalculateSparesTotals();
+                }
+
+                if (!cleanJobNo) {
+                    clearRows();
+                    return [];
+                }
+
+                const url = buildPageHandlerUrl("SparePartsByJobNo", { jobNo: cleanJobNo });
+                const data = await fetchJson(url);
+                const items = Array.isArray(data?.items) ? data.items : [];
+
+                if (!items.length) {
+                    clearRows();
+                    return [];
+                }
+
+                const templateRow = tbody.querySelector("tr");
+                Array.from(tbody.querySelectorAll("tr")).forEach((row, idx) => {
+                    destroyRowAutocomplete(row);
+                    if (idx > 0) row.remove();
+                });
+
+                const rows = [templateRow];
+                for (let i = 1; i < items.length; i++) {
+                    const clone = templateRow.cloneNode(true);
+                    tbody.appendChild(clone);
+                    rows.push(clone);
+                }
+
+                items.forEach((item, idx) => {
+                    const row = rows[idx];
+                    api.resetRowInputs(row);
+
+                    const partsCode = String(pickValue(item, "partsCode", "PartsCode") || "").trim();
+                    const usedText = String(pickValue(item, "usedSpareParts", "UsedSpareParts") || partsCode).trim();
+                    const qty = toNumber(pickValue(item, "quantity", "Quantity")) || 1;
+                    const unitPrice = toNumber(pickValue(item, "unitPrice", "UnitPrice"));
+                    const discount = toNumber(pickValue(item, "discount", "Discount"));
+                    const remarks = String(pickValue(item, "remarks", "Remarks") || "");
+
+                    const match = api.resolveSparePartMatch(usedText) || api.resolveSparePartMatch(partsCode);
+                    row.querySelector(".spare-part-input").value = match ? match.label : usedText;
+                    row.querySelector(".spare-part-code").value = match ? match.code : partsCode;
+                    row.querySelector(".qty-input").value = qty;
+                    row.querySelector(".rate-input").value = formatMoney(unitPrice);
+                    row.querySelector(".discount-input").value = formatMoney(discount);
+                    const remarksInput = row.querySelector('input[name$=".Remarks"]');
+                    if (remarksInput) remarksInput.value = remarks;
+                });
+
+                api.reindexRows();
+                api.recalculateSparesTotals();
+                rows.forEach(row => window.attachSparePartAutocomplete($(row).find(".spare-part-input")));
+
+                return items;
+            };
 
             // =========================================================
-            // 7. PENDING JOBS MODAL: SEARCH, SERIAL EDIT & LOAD JOB CARD
+            // 6. PENDING JOBS MODAL & SAVE
             // =========================================================
             function cleanupModalAndPageLocks() {
-                // 1. Remove any stuck Bootstrap modal backdrops and body lock classes
-                document.querySelectorAll(".modal-backdrop").forEach((backdrop) => backdrop.remove());
+                document.querySelectorAll(".modal-backdrop").forEach(el => el.remove());
                 document.body.classList.remove("modal-open");
                 document.body.style.removeProperty("overflow");
                 document.body.style.removeProperty("padding-right");
-
-                // 2. Remove any inert/disabled/overlay states on the main layout or form
-                document.querySelectorAll("[inert]").forEach((el) => el.removeAttribute("inert"));
-
-                const form = document.getElementById("callCenterForm");
-                if (form) {
-                    form.removeAttribute("disabled");
-                    form.style.removeProperty("pointer-events");
-                    form.style.removeProperty("opacity");
-                }
-
-                // 3. Re-enable inputs/selects/textareas (except JobNo and DueAmount)
-                const isIndoor = document.getElementById("serviceLocationType")?.value === "Indoor";
-                document.querySelectorAll("#callCenterForm input, #callCenterForm select, #callCenterForm textarea").forEach((el) => {
-                    if (el.id === "JobNo" || el.id === "DueAmount") return;
-                    if (el.classList.contains("indoor-field") && !isIndoor) return;
-
-                    el.disabled = false;
-                    el.readOnly = false;
-                    el.style.removeProperty("pointer-events");
-                    el.classList.remove("bg-light", "disabled");
-
-                    if (el.tagName === "SELECT" && el.id) {
-                        document.getElementById(`hidden_${el.id}`)?.remove();
-                    }
-                });
+                document.querySelectorAll("[inert]").forEach(el => el.removeAttribute("inert"));
             }
 
             function unlockLoadedFields() {
                 const isIndoor = document.getElementById("serviceLocationType")?.value === "Indoor";
-
                 document.querySelectorAll("#callCenterForm input, #callCenterForm select, #callCenterForm textarea").forEach(el => {
                     if (el.id === "JobNo") return;
                     if (el.classList.contains("indoor-field") && !isIndoor) return;
-
                     el.disabled = false;
                     el.readOnly = false;
                     el.classList.remove("bg-light");
-
                     if (el.tagName === "SELECT" && el.id) {
                         document.getElementById(`hidden_${el.id}`)?.remove();
                     }
@@ -2103,15 +2337,10 @@
 
             function populateJobCardForm(data) {
                 if (!data || typeof data !== "object") return;
-
-                // Normalize keys case-insensitively so camelCase / PascalCase both work
                 const map = {};
                 Object.entries(data).forEach(([k, v]) => {
-                    if (v !== null && v !== undefined) {
-                        map[k.toLowerCase()] = v;
-                    }
+                    if (v !== null && v !== undefined) map[k.toLowerCase()] = v;
                 });
-
                 const getVal = (...keys) => {
                     for (const k of keys) {
                         const found = map[k.toLowerCase()];
@@ -2119,496 +2348,62 @@
                     }
                     return undefined;
                 };
-
-                const toLocalDateStr = (raw) => {
-                    if (!raw) return "";
-                    const s = String(raw).trim();
-                    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-                    const d = new Date(s);
-                    if (Number.isNaN(d.getTime()) || d.getFullYear() <= 1) return "";
-                    const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
-                    return local.toISOString().slice(0, 10);
-                };
-
-                const toLocalDateTimeStr = (raw) => {
-                    if (!raw) return "";
-                    const s = String(raw).trim();
-                    const d = new Date(s);
-                    if (Number.isNaN(d.getTime()) || d.getFullYear() <= 1) return "";
-                    const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
-                    return local.toISOString().slice(0, 16);
-                };
-
-                const setInputOrSelect = (elementId, rawValue) => {
-                    if (rawValue === undefined || rawValue === null) return;
-                    const el = document.getElementById(elementId) || document.querySelector(`[name="${elementId}"]`);
+                const setField = (id, rawVal) => {
+                    if (rawVal === undefined || rawVal === null) return;
+                    const el = document.getElementById(id) || document.querySelector(`[name="${id}"]`);
                     if (!el) return;
-
                     if (el.tagName === "SELECT") {
-                        const target = String(rawValue).trim().toLowerCase();
-                        if (!target) {
-                            el.selectedIndex = 0;
-                        } else {
-                            const matchedOpt = Array.from(el.options).find(opt => {
-                                const v = opt.value.trim().toLowerCase();
-                                const t = opt.text.trim().toLowerCase();
-                                return v === target || t === target || v.startsWith(target + " |") || t.includes(target);
-                            });
-                            if (matchedOpt) {
-                                el.value = matchedOpt.value;
-                            } else {
-                                el.add(new Option(String(rawValue), String(rawValue), true, true));
-                            }
-                        }
-                        el.dispatchEvent(new Event("change", { bubbles: true }));
-                        return;
-                    }
-
-                    if (el.type === "checkbox") {
-                        el.checked = Boolean(rawValue);
-                    } else if (el.type === "date") {
-                        el.value = toLocalDateStr(rawValue);
-                    } else if (el.type === "datetime-local") {
-                        el.value = toLocalDateTimeStr(rawValue);
-                    } else {
-                        el.value = String(rawValue);
-                    }
-
+                        const target = String(rawVal).trim().toLowerCase();
+                        const matched = Array.from(el.options).find(opt => {
+                            const v = opt.value.trim().toLowerCase();
+                            const t = opt.text.trim().toLowerCase();
+                            return v === target || t === target || v.startsWith(`${target} |`) || t.includes(target);
+                        });
+                        if (matched) el.value = matched.value;
+                        else if (target) el.add(new Option(String(rawVal), String(rawVal), true, true));
+                    } else if (el.type === "date") el.value = toDateInput(rawVal);
+                    else if (el.type === "datetime-local") el.value = toDateTimeLocalInput(rawVal);
+                    else el.value = String(rawVal);
                     el.dispatchEvent(new Event("change", { bubbles: true }));
                 };
 
-                // Map JobCardInputModel properties -> AgentConsole.cshtml field IDs
-                const fieldMap = {
-                    JobNo: getVal("JobNo"),
-                    ComplainReceivedDateTime: getVal("ReceivedDateTime", "ComplainReceivedDateTime"),
-                    ddlBranch: getVal("BranchID", "ServiceCenterName"),
-                    CustomerType: getVal("CustomerType"),
-                    CustomerName: getVal("CustomerName"),
-                    CustomerMobile: getVal("CustomerMobile"),
-                    CustomerMobileAltr: getVal("CustomerMobileAlt", "CustomerMobileAltr"),
-                    Address: getVal("Address"),
-                    DisplayProduct: getVal("DisplayProduct"),
-                    Brand: getVal("Brand"),
-                    Product: getVal("Segment", "Product"),
-                    Model: getVal("Model"),
-                    Barcode: getVal("Barcode"),
-                    DealerCode: getVal("DealerCode"),
-                    DealerName: getVal("DealerName"),
-                    DealerAddress: getVal("DealerAddress"),
-                    DealerContactNumber: getVal("DealerContactNumber"),
-                    WarrantyStatus: getVal("WarrantyStatus"),
-                    ProductionDate: getVal("ProductionDate"),
-                    FactoryDeliveryDate: getVal("FactoryWarehouseDeliveryDate", "FactoryDeliveryDate"),
-                    SalesDate: getVal("SalesDate"),
-                    WarrantyCardSalesDate: getVal("WarrantyCardSalesDate"),
-                    CustomerProblem: getVal("CustomerProblem"),
-                    TechnicianIdName: getVal("TechnicianID", "TechnicianName")
-                        ? `${getVal("TechnicianID") || ""} | ${getVal("TechnicianName") || ""}`.replace(/^\s*\|\s*|\s*\|\s*$/g, "")
-                        : "",
-                    SeAssignDateTime: getVal("ServiceEngineerAssignDate", "SeAssignDateTime"),
-                    ServiceCharge: getVal("ServiceCharge"),
-                    PartsCharge: getVal("PartsCharge"),
-                    TakenAmount: getVal("TakenAmount"),
-                    TransportType: getVal("TransportType"),
-                    CourierReceiving: getVal("CourierIdentificationRecv", "CourierReceiving"),
-                    CourierDelivery: getVal("CourierIdentificationDelv", "CourierDelivery"),
-                    ReceiverIdName: getVal("ReceiverID", "ReceiverName")
-                        ? `${getVal("ReceiverID") || ""} | ${getVal("ReceiverName") || ""}`.replace(/^\s*\|\s*|\s*\|\s*$/g, "")
-                        : ""
-                };
-
-                Object.entries(fieldMap).forEach(([elId, val]) => setInputOrSelect(elId, val));
-
-                // Sync Complain Type checkboxes if ComplainType string is returned
-                const complainRaw = getVal("ComplainType");
-                if (typeof complainRaw === "string") {
-                    const selectedSet = new Set(
-                        complainRaw.split(",").map(s => s.trim().toLowerCase()).filter(Boolean)
-                    );
-                    document.querySelectorAll(".complain-chk").forEach(chk => {
-                        const chkVal = chk.value.trim().toLowerCase();
-                        const isMatch = selectedSet.has(chkVal);
-                        chk.checked = isMatch;
-                        chk.closest(".form-check")?.classList.toggle("is-checked", isMatch);
-                    });
-                    const countBadge = document.getElementById("complainSelectedCount");
-                    if (countBadge) {
-                        const totalChecked = document.querySelectorAll(".complain-chk:checked").length;
-                        countBadge.textContent = `${totalChecked} Selected`;
-                    }
-                }
-
-                // Trigger DueAmount recalculation if present
-                document.getElementById("TakenAmount")?.dispatchEvent(new Event("input", { bubbles: true }));
+                setField("JobNo", getVal("JobNo"));
+                setField("ComplainReceivedDateTime", getVal("ReceivedDateTime", "ComplainReceivedDateTime"));
+                setField("ddlBranch", getVal("BrID", "BranchID", "ServiceCenterName"));
+                setField("CustomerType", getVal("CustomerType"));
+                setField("CustomerName", getVal("CustomerName"));
+                setField("CustomerMobile", getVal("CustomerMobile"));
+                setField("CustomerMobileAltr", getVal("CustomerMobileAlt", "CustomerMobileAltr"));
+                setField("Address", getVal("Address"));
+                setField("Brand", getVal("Brand"));
+                setField("Product", getVal("Segment", "Product"));
+                setField("Model", getVal("Model"));
+                setField("Barcode", getVal("Barcode"));
+                setField("CustomerProblem", getVal("CustomerProblem"));
+                recalculateDueAmount();
             }
 
-            function initPendingJobsModal() {
-                const modalEl = document.getElementById("pendingJobsModal");
-                const searchInput = document.getElementById("txtPendingJobSearch");
-                const clearSearchBtn = document.getElementById("btnClearPendingSearch");
-                const tableBody = document.getElementById("tblModalPendingJobBody");
-                const noMatchRow = document.getElementById("pendingJobNoMatchRow");
-                const confirmSelectBtn = document.getElementById("btnConfirmSelectJob");
-                const feedbackEl = document.getElementById("serialUpdateFeedback");
-
-                if (!tableBody) return;
-
-                function getJobRows() {
-                    return Array.from(tableBody.querySelectorAll("tr[data-job-no]"));
-                }
-
-                function setFeedback(message, isError = false) {
-                    if (!feedbackEl) return;
-                    feedbackEl.textContent = message || "";
-                    feedbackEl.classList.toggle("text-danger", isError);
-                    feedbackEl.classList.toggle("text-muted", !isError);
-                }
-
-                function filterPendingJobs() {
-                    const query = (searchInput?.value || "").trim().toLowerCase();
-                    const rows = getJobRows();
-                    let visibleCount = 0;
-
-                    rows.forEach(row => {
-                        const searchableText = [
-                            row.dataset.jobNo,
-                            row.dataset.primaryPhone,
-                            row.dataset.customerName,
-                            row.dataset.productName,
-                            row.dataset.serialNumber,
-                            row.dataset.status,
-                            row.textContent
-                        ]
-                            .join(" ")
-                            .toLowerCase();
-
-                        const matches = !query || searchableText.includes(query);
-                        row.classList.toggle("d-none", !matches);
-                        if (matches) visibleCount++;
-                    });
-
-                    if (noMatchRow) {
-                        noMatchRow.classList.toggle("d-none", !(rows.length > 0 && visibleCount === 0));
-                    }
-                }
-
-                function toggleSerialEditMode(row, isEditing) {
-                    const wrapper = row.querySelector(".serial-cell-wrapper");
-                    if (!wrapper) return;
-
-                    const displaySpan = wrapper.querySelector(".serial-display");
-                    const editBtn = wrapper.querySelector(".btn-edit-serial");
-                    const editInput = wrapper.querySelector(".serial-edit-input");
-                    const updateBtn = wrapper.querySelector(".btn-update-serial");
-                    const cancelBtn = wrapper.querySelector(".btn-cancel-serial");
-
-                    displaySpan?.classList.toggle("d-none", isEditing);
-                    editBtn?.classList.toggle("d-none", isEditing);
-                    updateBtn?.classList.toggle("d-none", !isEditing);
-                    cancelBtn?.classList.toggle("d-none", !isEditing);
-
-                    if (editInput) {
-                        editInput.classList.toggle("d-none", !isEditing);
-                        if (isEditing) {
-                            editInput.value = row.dataset.serialNumber || (displaySpan ? displaySpan.textContent.trim() : "");
-                            editInput.focus();
-                            editInput.select();
-                        }
-                    }
-                }
-
-                async function saveSerialNumber(row, newSerial) {
-                    const jobNo = row.dataset.jobNo;
-                    const wrapper = row.querySelector(".serial-cell-wrapper");
-                    const updateBtn = wrapper?.querySelector(".btn-update-serial");
-                    const cancelBtn = wrapper?.querySelector(".btn-cancel-serial");
-
-                    if (!jobNo) {
-                        setFeedback("Job No is missing for this row.", true);
-                        return;
-                    }
-
-                    if (updateBtn) updateBtn.disabled = true;
-                    if (cancelBtn) cancelBtn.disabled = true;
-
-                    const antiForgeryToken = document.querySelector('input[name="__RequestVerificationToken"]')?.value || "";
-                    const headers = { "Content-Type": "application/json" };
-                    if (antiForgeryToken) headers["RequestVerificationToken"] = antiForgeryToken;
-
-                    try {
-                        const response = await fetch("?handler=UpdateBarcode", {
-                            method: "POST",
-                            headers,
-                            body: JSON.stringify([{ jobNo, barcode: newSerial }])
-                        });
-
-                        const data = await response.json().catch(() => null);
-                        if (!response.ok || (data && data.success === false)) {
-                            throw new Error((data && data.message) || `Failed to update barcode (HTTP ${response.status}).`);
-                        }
-
-                        row.dataset.serialNumber = newSerial;
-                        const displaySpan = wrapper?.querySelector(".serial-display");
-                        if (displaySpan) displaySpan.textContent = newSerial;
-
-                        const editInput = wrapper?.querySelector(".serial-edit-input");
-                        if (editInput) editInput.value = newSerial;
-
-                        toggleSerialEditMode(row, false);
-                        filterPendingJobs();
-                        setFeedback((data && data.message) || `Barcode updated for Job ${jobNo}.`, false);
-                    } catch (err) {
-                        setFeedback(err.message || "Could not update barcode.", true);
-                    } finally {
-                        if (updateBtn) updateBtn.disabled = false;
-                        if (cancelBtn) cancelBtn.disabled = false;
-                    }
-                }
-
-                searchInput?.addEventListener("input", filterPendingJobs);
-                clearSearchBtn?.addEventListener("click", function () {
-                    if (searchInput) {
-                        searchInput.value = "";
-                        searchInput.focus();
-                    }
-                    filterPendingJobs();
-                });
-
-                tableBody.addEventListener("click", function (e) {
-                    const editBtn = e.target.closest(".btn-edit-serial");
-                    const updateBtn = e.target.closest(".btn-update-serial");
-                    const cancelBtn = e.target.closest(".btn-cancel-serial");
-                    const row = e.target.closest("tr[data-job-no]");
-
-                    if (!row) return;
-
-                    if (editBtn || updateBtn || cancelBtn || e.target.closest(".serial-edit-input")) {
-                        e.stopPropagation();
-                    }
-
-                    if (editBtn) {
-                        setFeedback("");
-                        toggleSerialEditMode(row, true);
-                        return;
-                    }
-
-                    if (cancelBtn) {
-                        setFeedback("");
-                        toggleSerialEditMode(row, false);
-                        return;
-                    }
-
-                    if (updateBtn) {
-                        const editInput = row.querySelector(".serial-edit-input");
-                        const newSerial = editInput ? editInput.value.trim() : "";
-                        if (!newSerial) {
-                            setFeedback("Serial number cannot be empty.", true);
-                            editInput?.focus();
-                            return;
-                        }
-                        saveSerialNumber(row, newSerial);
-                        return;
-                    }
-
-                    if (!e.target.closest(".job-row-radio")) {
-                        const radio = row.querySelector(".job-row-radio");
-                        if (radio && !radio.disabled) {
-                            radio.checked = true;
-                            radio.dispatchEvent(new Event("change", { bubbles: true }));
-                        }
-                    }
-                });
-
-                tableBody.addEventListener("keydown", function (e) {
-                    const editInput = e.target.closest(".serial-edit-input");
-                    if (!editInput) return;
-
-                    const row = editInput.closest("tr[data-job-no]");
-                    if (!row) return;
-
-                    if (e.key === "Enter") {
-                        e.preventDefault();
-                        const newSerial = editInput.value.trim();
-                        if (!newSerial) {
-                            setFeedback("Serial number cannot be empty.", true);
-                            return;
-                        }
-                        saveSerialNumber(row, newSerial);
-                    } else if (e.key === "Escape") {
-                        e.preventDefault();
-                        setFeedback("");
-                        toggleSerialEditMode(row, false);
-                    }
-                });
-
-                confirmSelectBtn?.addEventListener("click", async function () {
-                    const selectedRadio = tableBody.querySelector('input[type="radio"][name="rdoSelectedJob"]:checked');
-                    if (!selectedRadio) {
-                        setFeedback("Please select a job first.", true);
-                        return;
-                    }
-
-                    const jobNo = selectedRadio.value.trim();
-                    const originalBtnText = confirmSelectBtn.textContent;
-                    confirmSelectBtn.disabled = true;
-                    confirmSelectBtn.textContent = "Loading...";
-                    setFeedback(`Loading job card ${jobNo}...`, false);
-
-                    try {
-                        const url = `${window.location.pathname}?handler=JobCardInfo&jobNo=${encodeURIComponent(jobNo)}`;
-                        const response = await fetch(url, {
-                            method: "GET",
-                            headers: {
-                                "Accept": "application/json",
-                                "X-Requested-With": "XMLHttpRequest"
-                            }
-                        });
-
-                        if (!response.ok) {
-                            let errorMsg = `Failed to load job info (HTTP ${response.status}).`;
-                            try {
-                                const errBody = await response.json();
-                                if (errBody?.message) errorMsg = errBody.message;
-                            } catch (_) { }
-                            throw new Error(errorMsg);
-                        }
-
-                        const jobCard = await response.json();
-
-                        const selectedRow = selectedRadio.closest("tr.pending-job-row");
-                        const editedSerial = selectedRow?.querySelector(".serial-display")?.textContent?.trim();
-                        if (editedSerial && !jobCard.barcode && !jobCard.Barcode) {
-                            jobCard.barcode = editedSerial;
-                        }
-
-                        populateJobCardForm(jobCard);
-                        unlockLoadedFields();
-
-                        document.dispatchEvent(new CustomEvent("jobcard:loaded", { detail: jobCard }));
-
-                        if (modalEl && window.bootstrap?.Modal) {
-                            const bsModal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
-                            bsModal.hide();
-                            cleanupModalAndPageLocks();
-                        }
-
-                        setFeedback("", false);
-                    } catch (err) {
-                        console.error("Error loading JobCardInfo:", err);
-                        setFeedback(err.message || "Error loading job card details.", true);
-                    } finally {
-                        confirmSelectBtn.disabled = false;
-                        confirmSelectBtn.textContent = originalBtnText;
-                    }
-                });
-            }
-
-            // =========================================================
-            // 8. SAVE JOB CARD TO DATABASE
-            // =========================================================
             window.StoreJobCard2DB = function () {
                 const jobNo = ($("#JobNo").val() || "").trim();
-                const receivedDateTime = ($("#ComplainReceivedDateTime").val() || "").trim();
-                const serviceCenterName = ($("#ddlBranch option:selected").text() || "").trim();
-                const serviceLocationType = ($("#serviceLocationType").val() || "").trim();
                 const branchId = ($("#ddlBranch").val() || "").trim();
-                const agentMobile = ($("#AgentMobile").val() || "").trim();
-
-                const customerType = ($("#CustomerType").val() || "").trim();
                 const customerName = ($("#CustomerName").val() || "").trim();
-                const address = ($("#Address").val() || "").trim();
                 const customerMobile = ($("#CustomerMobile").val() || "").trim();
-                const customerMobileAlt = ($("#CustomerMobileAltr").val() || "").trim();
-
-                const displayProduct = ($("#DisplayProduct").val() || "").trim();
                 const brand = ($("#Brand").val() || "").trim();
                 const segment = ($("#Product").val() || "").trim();
                 const model = ($("#Model").val() || "").trim();
-                const barcode = ($("#Barcode").val() || "").trim();
+                const complainType = $(".complain-chk:checked").map((_, el) => ($(el).val() || "").trim()).get().filter(Boolean).join(", ");
 
-                const dealerCode = ($("#DealerCode").val() || "").trim();
-                const dealerName = ($("#DealerName").val() || "").trim();
-                const dealerAddress = ($("#DealerAddress").val() || "").trim();
-                const dealerContactNumber = ($("#DealerContactNumber").val() || "").trim();
-
-                const warrantyStatus = ($("#WarrantyStatus").val() || "").trim();
-                const productionDate = ($("#ProductionDate").val() || "").trim();
-                const factoryWarehouseDeliveryDate = ($("#FactoryDeliveryDate").val() || "").trim();
-                const salesDate = ($("#SalesDate").val() || "").trim();
-                const warrantyCardSalesDate = ($("#WarrantyCardSalesDate").val() || "").trim();
-                const customerProblem = ($("#CustomerProblem").val() || "").trim();
-
-                const technicianRaw = ($("#TechnicianIdName").val() || "").trim();
-                const techParts = technicianRaw.split("|").map(s => s.trim());
-                const technicianId = techParts[0] || "";
-                const technicianName = techParts[1] || technicianRaw;
-
-                const serviceEngineerAssignDate = ($("#SeAssignDateTime").val() || "").trim();
-                const serviceCharge = parseFloat($("#ServiceCharge").val()) || 0;
-                const partsCharge = parseFloat($("#PartsCharge").val()) || 0;
-                const takenAmount = parseFloat($("#TakenAmount").val()) || 0;
-
-                const transportType = ($("#TransportType").val() || "").trim();
-                const courierReceiving = ($("#CourierReceiving").val() || "").trim();
-                const courierDelivery = ($("#CourierDelivery").val() || "").trim();
-
-                const receiverRaw = ($("#ReceiverIdName").val() || "").trim();
-                const receiverParts = receiverRaw.split("|").map(s => s.trim());
-                const receiverId = receiverParts[0] || "";
-                const receiverName = receiverParts[1] || receiverRaw;
-
-                const technicianFoundProblem = ($("#txtTechnicianFoundProblem").val() || "").trim();
-                const technicianSolution = ($("#txtTechnicianSolution").val() || "").trim();
-                const replacementBatteryBarcode = ($("#txtReplacementBatteryBarcode").val() || "").trim();
-                const technicianRemarks = ($("#txtTechnicianRemarks").val() || "").trim();
-                const faultyType = ($("#txtFaultyType").val() || "").trim();
-                const jobStatus = ($("#JobStatus").val() || "").trim();
-                const statusReason = ($("#StatusReason").val() || "").trim();
-                const labourHr = parseFloat($("#txtLabourHr").val()) || 0;
-                const productSource = ($("#ProductSourceStatus").val() || "").trim();
-
-                const selectedComplains = [];
-                $(".complain-chk:checked").each(function () {
-                    const val = ($(this).val() || "").trim();
-                    if (val) selectedComplains.push(val);
-                });
-                const complainType = selectedComplains.join(", ");
-
-                // Required field validation
-                if (!jobNo) {
-                    alert("Job number is required.");
-                    $("#JobNo").focus();
-                    return false;
-                }
-                if (!branchId) {
-                    alert("Please select a Service Center Name first.");
-                    $("#ddlBranch").focus();
-                    return false;
-                }
-                if (!customerName) {
-                    alert("Please enter Customer Name.");
-                    $("#CustomerName").focus();
-                    return false;
-                }
-                if (!customerMobile) {
-                    alert("Please enter Customer Mobile Number.");
-                    $("#CustomerMobile").focus();
-                    return false;
-                }
-                if (!brand) {
-                    alert("Please enter Product Brand.");
-                    $("#Brand").focus();
-                    return false;
-                }
-                if (!segment) {
-                    alert("Please enter Product Segment.");
-                    $("#Segment").focus();
-                    return false;
-                }
-                if (!model) {
-                    alert("Please enter Product Model.");
-                    $("#Model").focus();
-                    return false;
+                const checks = [
+                    [jobNo, "Job number is required.", "#JobNo"],
+                    [branchId, "Please select a Service Center Name first.", "#ddlBranch"],
+                    [customerName, "Please enter Customer Name.", "#CustomerName"],
+                    [customerMobile, "Please enter Customer Mobile Number.", "#CustomerMobile"],
+                    [brand, "Please enter Product Brand.", "#Brand"],
+                    [segment, "Please enter Product Segment.", "#Product"],
+                    [model, "Please enter Product Model.", "#Model"]
+                ];
+                for (const [val, msg, selector] of checks) {
+                    if (!val) { alert(msg); $(selector).focus(); return false; }
                 }
                 if (!complainType) {
                     $("#complainTypeValidationMsg").removeClass("d-none");
@@ -2616,60 +2411,39 @@
                     return false;
                 }
 
-                $("#complainTypeValidationMsg").addClass("d-none");
-
-                const paraMeter = [{
-                    JobNo: jobNo || null,
-                    ReceivedDateTime: receivedDateTime ? new Date(receivedDateTime).toISOString() : new Date().toISOString(),
-                    ServiceCenterName: serviceCenterName || null,
-                    BrID: branchId || null,
-                    ServiceLocationType: serviceLocationType || null,
-                    AgentMobile: agentMobile || null,
+                const payload = [{
+                    JobNo: jobNo,
+                    ReceivedDateTime: $("#ComplainReceivedDateTime").val() ? new Date($("#ComplainReceivedDateTime").val()).toISOString() : new Date().toISOString(),
+                    ServiceCenterName: ($("#ddlBranch option:selected").text() || "").trim() || null,
+                    BrID: branchId,
+                    ServiceLocationType: ($("#serviceLocationType").val() || "Indoor").trim(),
                     ComplainType: complainType,
-                    CustomerType: customerType || null,
+                    CustomerType: ($("#CustomerType").val() || "").trim() || null,
                     CustomerName: customerName,
-                    Address: address || null,
-                    CustomerMobile: customerMobile || null,
-                    CustomerMobileAlt: customerMobileAlt || null,
-                    Brand: brand || null,
-                    Segment: segment || null,
+                    Address: ($("#Address").val() || "").trim() || null,
+                    CustomerMobile: customerMobile,
+                    CustomerMobileAlt: ($("#CustomerMobileAltr").val() || "").trim() || null,
+                    Brand: brand,
+                    Segment: segment,
                     Model: model,
-                    Barcode: barcode || null,
-                    DealerCode: dealerCode || null,
-                    DealerName: dealerName || null,
-                    DealerAddress: dealerAddress || null,
-                    DealerContactNumber: dealerContactNumber || null,
-                    WarrantyStatus: warrantyStatus || null,
-                    DisplayProduct: displayProduct || null,
-                    ProductionDate: toNullableDate(productionDate),
-                    FactoryWarehouseDeliveryDate: toNullableDate(factoryWarehouseDeliveryDate),
-                    SalesDate: toNullableDate(salesDate),
-                    WarrantyCardSalesDate: toNullableDate(warrantyCardSalesDate),
-                    CustomerProblem: customerProblem || null,
-                    ServiceEngineerAssignDate: serviceEngineerAssignDate ? new Date(serviceEngineerAssignDate).toISOString() : null,
-                    TechnicianID: technicianId || null,
-                    TechnicianName: technicianName || null,
-                    ProblematicPCBBarcode: null,
-                    TechnicianFoundProblem: technicianFoundProblem || null,
-                    TechnicianSolution: technicianSolution || null,
-                    ReplacementBatteryBarcode: replacementBatteryBarcode || null,
-                    TechnicianRemarks: technicianRemarks || null,
-                    ServiceCharge: serviceCharge,
-                    PartsCharge: partsCharge,
-                    TakenAmount: takenAmount,
-                    HAPSBillNumber: null,
-                    FaultyType: faultyType || null,
-                    JobStatus: jobStatus,
-                    StatusReason: statusReason,
-                    JobCompletedDate: null,
-                    DeliveryDateTime: null,
-                    TransportType: transportType || null,
-                    CourierIdentificationRecv: courierReceiving || null,
-                    CourierIdentificationDelv: courierDelivery || null,
-                    ReceiverID: receiverId || null,
-                    ReceiverName: receiverName || null,
-                    LabourHr: labourHr,
-                    ProductSource: productSource || null,
+                    Barcode: ($("#Barcode").val() || "").trim() || null,
+                    DealerCode: ($("#DealerCode").val() || "").trim() || null,
+                    DealerName: ($("#DealerName").val() || "").trim() || null,
+                    DealerAddress: ($("#DealerAddress").val() || "").trim() || null,
+                    DealerContactNumber: ($("#DealerContactNumber").val() || "").trim() || null,
+                    WarrantyStatus: ($("#WarrantyStatus").val() || "").trim() || null,
+                    DisplayProduct: ($("#DisplayProduct").val() || "").trim() || null,
+                    ProductionDate: toNullableDate($("#ProductionDate").val()),
+                    FactoryWarehouseDeliveryDate: toNullableDate($("#FactoryDeliveryDate").val()),
+                    SalesDate: toNullableDate($("#SalesDate").val()),
+                    WarrantyCardSalesDate: toNullableDate($("#WarrantyCardSalesDate").val()),
+                    CustomerProblem: ($("#CustomerProblem").val() || "").trim() || null,
+                    ServiceCharge: toNumber($("#ServiceCharge").val()),
+                    PartsCharge: toNumber($("#PartsCharge").val()),
+                    TakenAmount: toNumber($("#TakenAmount").val()),
+                    JobStatus: ($("#JobStatus").val() || "Open").trim(),
+                    StatusReason: ($("#StatusReason").val() || "").trim(),
+                    ProductSource: ($("#ProductSourceStatus").val() || "").trim() || null,
                     CreatedDateTime: new Date().toISOString(),
                     UpdatedDateTime: null
                 }];
@@ -2677,376 +2451,214 @@
                 const antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
 
                 $.ajax({
-                    url: window.location.pathname + "?handler=SaveJobCard",
+                    url: buildPageHandlerUrl("SaveJobCard"),
                     type: "POST",
                     contentType: "application/json; charset=utf-8",
-                    headers: {
-                        "RequestVerificationToken": antiForgeryToken
-                    },
-                    data: JSON.stringify(paraMeter),
-                    success: function (data) {
-                        const savedJobNo = (data && (data.jobNo || data.JobNo)) || jobNo;
-                        if (typeof window.StoreSpareParts2DB === "function") {
-                            window.StoreSpareParts2DB(savedJobNo)
-                                .done(function () {
-                                    alert(data.message || "Job card and spare parts saved successfully!");
-                                    location.reload();
+                    headers: antiForgeryToken ? { "RequestVerificationToken": antiForgeryToken } : {},
+                    data: JSON.stringify(payload),
+                    success(data) {
+                        const savedJobNo = data?.jobNo || data?.JobNo || jobNo;
+                        if (typeof window.SaveSpareParts === "function") {
+                            window.SaveSpareParts(savedJobNo)
+                                .done(() => {
+                                    alert(data?.message || "Job card and spare parts saved successfully!");
+                                    window.location.href = "/Service/JobCard";
                                 })
-                                .fail(function (xhr, status, error) {
-                                    if (typeof xhr === "string") return;
-                                    console.error("Spare parts error:", status, error, xhr?.responseText);
-                                    alert("Job card saved, but failed to save spare parts: " + (xhr?.responseText || error));
+                                .fail((xhr, status, error) => {
+                                    const msg = typeof xhr === "string" ? xhr : (xhr?.responseJSON?.message || xhr?.responseText || error);
+                                    alert("Job card saved, but failed to save spare parts: " + msg);
                                 });
                         } else {
-                            alert(data.message || "Job card saved successfully!");
+                            alert(data?.message || "Job card saved successfully!");
                             window.location.href = "/Service/JobCard";
                         }
                     },
-                    error: function (xhr, status, error) {
-                        console.error("Error:", status, error, xhr.responseText);
-                        alert("An error occurred: " + (xhr.responseText || error));
+                    error(xhr, status, error) {
+                        alert("An error occurred: " + (xhr?.responseJSON?.message || xhr?.responseText || error));
                     }
                 });
-
                 return false;
             };
 
-            // =========================================================
-            // 9. NAVIGATION BUTTONS & PAGE INITIALIZATION
-            // =========================================================
-            function initNavigationButtons() {
-                document.getElementById("btnFetchJobNo")?.addEventListener("click", function () {
-                    const url = new URL("./JobCardList", window.location.href);
-                    window.location.href = url.toString();
+            window.SaveSpareParts = function (jobNo) {
+                const cleanJobNo = (jobNo || $("#JobNo").val() || "").trim();
+                if (!cleanJobNo) return $.Deferred().reject("JobNo is required to save spare parts.").promise();
+
+                const rows = [];
+                const seenCodes = new Set();
+
+                $("#partsTable tbody tr").each(function () {
+                    const $row = $(this);
+                    const usedText = ($row.find(".spare-part-input").val() || "").trim();
+                    const partsCode = ($row.find(".spare-part-code").val() || "").trim();
+                    if (!partsCode && !usedText) return;
+                    if (!partsCode) return;
+
+                    const key = partsCode.toLowerCase();
+                    if (seenCodes.has(key)) return;
+                    seenCodes.add(key);
+
+                    rows.push({
+                        JobNo: cleanJobNo,
+                        PartsCode: partsCode.slice(0, 50),
+                        UsedSpareParts: usedText.slice(0, 200),
+                        Quantity: Math.max(0.01, toNumber($row.find(".qty-input").val()) || 1),
+                        UnitPrice: Math.max(0, toNumber($row.find(".rate-input").val())),
+                        Discount: Math.max(0, toNumber($row.find(".discount-input").val())),
+                        VAT: 0,
+                        Remarks: (($row.find('input[name$=".Remarks"]').val() || "").trim() || null)
+                    });
                 });
-            }
+
+                if (!rows.length) return $.Deferred().resolve({ success: true, skipped: true }).promise();
+
+                const antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
+                return $.ajax({
+                    url: buildPageHandlerUrl("SaveSpareParts"),
+                    type: "POST",
+                    contentType: "application/json; charset=utf-8",
+                    headers: antiForgeryToken ? { "RequestVerificationToken": antiForgeryToken } : {},
+                    data: JSON.stringify(rows)
+                });
+            };
 
             document.addEventListener("DOMContentLoaded", function () {
                 initServiceModeAndDefaults();
+                initProfilePanels();
                 initCustomerSearch();
-                initProductSourceControls();
-                initBarcodeLookup();
+                initBarcodeAndSourceControls();
                 initComplainTypes();
-                initPendingJobsModal();
-                initNavigationButtons();
+                initSparePartsTable();
 
-                document.getElementById("btnSaveJobCard")?.addEventListener("click", function (e) {
-                    e.preventDefault();
-                    window.StoreJobCard2DB("Draft");
+                document.getElementById("btnFetchJobNo")?.addEventListener("click", () => {
+                    window.location.href = new URL("./JobCardList", window.location.href).toString();
                 });
+
+                document.getElementById("btnSaveJobCard")?.addEventListener("click", e => {
+                    e.preventDefault();
+                    window.StoreJobCard2DB();
+                });
+
+                const initialJobNo = (document.getElementById("JobNo")?.value || "").trim();
+                if (initialJobNo) {
+                    window.LoadSparePartsByJobNo(initialJobNo).catch(err =>
+                        console.error("Initial spare parts load failed:", err)
+                    );
+                }
+            });
+
+            document.addEventListener("jobcard:loaded", function (e) {
+                const jobNo = e.detail?.jobNo || e.detail?.JobNo || document.getElementById("JobNo")?.value;
+                if (jobNo) {
+                    window.LoadSparePartsByJobNo(jobNo).catch(err =>
+                        console.error("Spare parts load after jobcard:loaded failed:", err)
+                    );
+                }
             });
         })();
     </script>
 }
+
 <script>
-        document.addEventListener("DOMContentLoaded", function () {
-        const partsTable = document.getElementById("partsTable");
-        if (!partsTable) return;
 
-        const tbody = partsTable.querySelector("tbody");
-        const totalSparesEl = document.getElementById("tblTotalSparesAmount");
-        const partsChargeEl = document.getElementById("PartsCharge");
-        const serviceChargeEl = document.getElementById("ServiceCharge");
-        const takenAmountEl = document.getElementById("TakenAmount");
-        const dueAmountEl = document.getElementById("DueAmount");
-
-        function toNumber(val) {
-            const num = parseFloat(val);
-            return Number.isFinite(num) ? num : 0;
-        }
-
-        function formatMoney(num) {
-            return num.toFixed(2);
-        }
-
-        function resetRowInputs(row) {
-            row.querySelectorAll("input, select, textarea").forEach((el) => {
-                if (el.classList.contains("qty-input")) {
-                    el.value = "1";
-                } else if (
-                    el.classList.contains("rate-input") ||
-                    el.classList.contains("discount-input")
-                ) {
-                    el.value = "0.00";
-                } else if (el.classList.contains("line-total-display")) {
-                    el.value = "0.00";
-                } else if (el.type === "checkbox" || el.type === "radio") {
-                    el.checked = false;
-                } else {
-                    el.value = "";
-                }
-            });
-        }
-
-        function reindexRows() {
-            const rows = tbody.querySelectorAll("tr");
-            rows.forEach((row, index) => {
-                row.querySelectorAll("[name]").forEach((el) => {
-                    el.name = el.name.replace(/SpareParts\[\d+\]/i, `SpareParts[${index}]`);
-                });
-
-                row.querySelectorAll("[id]").forEach((el) => {
-                    el.id = el.id.replace(/(_\d+|_\[\d+\]|-\d+)$/, `_${index}`);
-                });
-
-                row.querySelectorAll("label[for]").forEach((label) => {
-                    label.htmlFor = label.htmlFor.replace(/(_\d+|_\[\d+\]|-\d+)$/, `_${index}`);
-                });
-            });
-
-            // Keep at least one row, and optionally disable remove on the sole remaining row
-            const removeButtons = tbody.querySelectorAll(".btn-remove");
-            removeButtons.forEach((btn) => {
-                btn.disabled = rows.length <= 1;
-            });
-        }
-
-        function recalculateTotals() {
-            let totalSpares = 0;
-
-            tbody.querySelectorAll("tr").forEach((row) => {
-                const qty = Math.max(0, toNumber(row.querySelector(".qty-input")?.value));
-                const rate = Math.max(0, toNumber(row.querySelector(".rate-input")?.value));
-                const discount = Math.max(0, toNumber(row.querySelector(".discount-input")?.value));
-
-                const rawLineTotal = qty * rate - discount;
-                const lineTotal = Math.max(0, rawLineTotal);
-
-                totalSpares += lineTotal;
-
-                const lineTotalDisplay = row.querySelector(".line-total-display");
-                if (lineTotalDisplay) {
-                    lineTotalDisplay.value = formatMoney(lineTotal);
-                }
-            });
-
-            if (totalSparesEl) {
-                totalSparesEl.textContent = formatMoney(totalSpares);
-            }
-
-            if (partsChargeEl) {
-                partsChargeEl.value = formatMoney(totalSpares);
-            }
-
-            const serviceCharge = toNumber(serviceChargeEl?.value);
-            const takenAmount = toNumber(takenAmountEl?.value);
-            const dueAmount = serviceCharge + totalSpares - takenAmount;
-
-            if (dueAmountEl) {
-                dueAmountEl.value = formatMoney(dueAmount);
-            }
-        }
-
-        // Event delegation for + (add) and - (remove) buttons
-        partsTable.addEventListener("click", function (event) {
-            const addBtn = event.target.closest(".btn-add");
-            if (addBtn) {
-                const currentRow = addBtn.closest("tr");
-                if (!currentRow) return;
-
-                const newRow = currentRow.cloneNode(true);
-                resetRowInputs(newRow);
-                currentRow.insertAdjacentElement("afterend", newRow);
-
-                reindexRows();
-                recalculateTotals();
-
-                const firstInput = newRow.querySelector(".spare-part-input") || newRow.querySelector("input");
-                if (firstInput) firstInput.focus();
-                return;
-            }
-
-            const removeBtn = event.target.closest(".btn-remove");
-            if (removeBtn) {
-                const rows = tbody.querySelectorAll("tr");
-                const targetRow = removeBtn.closest("tr");
-                if (!targetRow) return;
-
-                if (rows.length > 1) {
-                    targetRow.remove();
-                    reindexRows();
-                    recalculateTotals();
-                } else {
-                    // If only 1 row exists, reset it instead of leaving an empty table
-                    resetRowInputs(targetRow);
-                    reindexRows();
-                    recalculateTotals();
-                }
-            }
-        });
-
-        // Event delegation for spare part row inputs
-        tbody.addEventListener("input", function (event) {
-            if (event.target.matches(".calc-spares")) {
-                recalculateTotals();
-            }
-        });
-
-        // Recalculate when Service Charge or Taken Amount changes
-        [serviceChargeEl, takenAmountEl].forEach((input) => {
-            if (input) {
-                input.addEventListener("input", recalculateTotals);
-                input.addEventListener("change", recalculateTotals);
-            }
-        });
-
-        // Initial run on page load (handles edit mode pre-filled values)
-        reindexRows();
-        recalculateTotals();
-    });
-</script>
-<script>
-    
     document.addEventListener("DOMContentLoaded", function () {
-        const profileSelect = document.getElementById("profileTypeSelect");
-        const badge = document.getElementById("activeProfileBadge");
-        const panels = document.querySelectorAll(".profile-panel");
 
-        if (!profileSelect) return;
+        const sparePartsList = document.getElementById("sparePartsList");
 
-        const profileToPanelId = {
-            EV: "panel-EVER",
-            ER: "panel-EVER",
-            IPS: "panel-IPSSOLAR",
-            SOLAR: "panel-IPSSOLAR",
-            LIION: "panel-LIION",
-            IPSONLY: "panel-IPSONLY"
-        };
+        // Create a lookup dictionary from the datalist
+        const validParts = new Map();
 
-        function updateProfilePanel() {
-            const selectedValue = (profileSelect.value || "").trim().toUpperCase();
-            const targetPanelId = profileToPanelId[selectedValue] || "panel-EVER";
+        Array.from(sparePartsList.options).forEach(option => {
+            validParts.set(option.value.trim().toLowerCase(),
+                           option.dataset.code);
+        });
 
-            panels.forEach((panel) => {
-                panel.classList.toggle("d-none", panel.id !== targetPanelId);
-            });
+        // Validate each spare part input
+        document.addEventListener("input", function (e) {
 
-            if (badge) {
-                const selectedOption = profileSelect.options[profileSelect.selectedIndex];
-                badge.textContent = selectedOption ? selectedOption.textContent.trim() : selectedValue;
-            }
-        }
+            if (!e.target.classList.contains("spare-part-input"))
+                return;
 
-        profileSelect.addEventListener("change", updateProfilePanel);
+            const input = e.target;
+            const row = input.closest("tr");
+            const hiddenCode = row.querySelector(".spare-part-code");
 
-        // Run once on load so edit mode or default value shows the right panel immediately
-        updateProfilePanel();
-    });
-</script>
-<script>
+            const enteredValue = input.value.trim().toLowerCase();
 
-      function clearBarcodeHiddenInputs() {
-        $("#hdnItemCode").val("");
-        $("#hdnItemName").val("");
-        $("#hdnProductID").val("");
-        $("#hdnQty").val("");
-        $("#hdnRate").val("");
-    }
+            if (validParts.has(enteredValue)) {
 
-    function checkReplacementBarcode() {
-        const barcode = ($("#txtReplacementBarcode").val() || "").trim();
-        const brID = ($("#ddlBranch").val() || "").trim();
-        const productName = ($("#txtReplacementProductName").val() || "IPS").trim();
-        const statusInput = $("#txtBarcodeStatus");
-        const itemInfoLabel = $("#lblBarcodeItemInfo");
+                hiddenCode.value = validParts.get(enteredValue);
+                input.setCustomValidity("");
+                input.classList.remove("is-invalid");
 
-        if (!barcode) {
-            alert("Please enter a Replacement Battery Barcode first.");
-            $("#txtReplacementBarcode").focus();
-            return;
-        }
+            } else {
 
-        if (!brID) {
-            alert("Please select a Branch first.");
-            $("#ddlBranch").focus();
-            return;
-        }
-
-        if (!productName) {
-            alert("Please enter Product Name.");
-            $("#txtReplacementProductName").focus();
-            return;
-        }
-
-        const btn = $("#btnSearchBarcode");
-        btn.prop("disabled", true).html('<span class="spinner-border spinner-border-sm"></span>');
-
-        $.ajax({
-            url: window.location.pathname + '?handler=CheckBarcode',
-            type: 'GET',
-            data: {
-                barcode: barcode,
-                brID: brID,
-                productName: productName
-            },
-            success: function (res) {
-                const isAvailable = res.isAvailable ?? res.available ?? false;
-
-                statusInput.removeClass("text-success text-danger border-success border-danger");
-                itemInfoLabel.removeClass("text-success text-danger").text("");
-                clearBarcodeHiddenInputs();
-
-                if (isAvailable) {
-                    const itemCode = res.itemCode ?? res.ItemCode ?? "";
-                    const itemName = res.itemName ?? res.ItemName ?? "";
-                    const productId = res.productId ?? res.ProductID ?? barcode;
-                    const qty = res.qty ?? res.Qty ?? 0;
-                    const rate = res.rate ?? res.Rate ?? 0;
-
-                    $("#hdnItemCode").val(itemCode);
-                    $("#hdnItemName").val(itemName);
-                    $("#hdnProductID").val(productId);
-                    $("#hdnQty").val(qty);
-                    $("#hdnRate").val(rate);
-
-                    statusInput
-                        .val("Available")
-                        .addClass("text-success border-success");
-
-                    itemInfoLabel
-                        .addClass("text-success")
-                        .text(`${itemCode} - ${itemName} | Qty: ${qty} | Rate: ${rate}`);
-                } else {
-                    statusInput
-                        .val("Not Available")
-                        .addClass("text-danger border-danger");
-
-                    itemInfoLabel
-                        .addClass("text-danger")
-                        .text("No stock found for this barcode in the selected branch.");
-                }
-            },
-            error: function (xhr, status, error) {
-                console.error("Barcode lookup failed:", xhr.responseText || error);
-                clearBarcodeHiddenInputs();
-                statusInput
-                    .val("Error")
-                    .removeClass("text-success border-success")
-                    .addClass("text-danger border-danger");
-                itemInfoLabel.text("");
-            },
-            complete: function () {
-                btn.prop("disabled", false).html('<i class="bi bi-search"></i> Search');
+                hiddenCode.value = "";
+                input.setCustomValidity(
+                    "Please select a valid spare part from the list."
+                );
+                input.classList.add("is-invalid");
             }
         });
-    }
 
-    // Clear status and item info automatically if user edits barcode, product, or branch
-    $("#txtReplacementBarcode, #txtReplacementProductName, #ddlBranch").on("input change", function () {
-        $("#txtBarcodeStatus")
-            .val("")
-            .removeClass("text-success text-danger border-success border-danger");
-        $("#lblBarcodeItemInfo").text("");
-        clearBarcodeHiddenInputs();
-    });
+        // Validate before form submission
+        document.addEventListener("submit", function (e) {
 
-    // Allow pressing Enter in the barcode input to trigger Search
-    $("#txtReplacementBarcode").on("keydown", function (e) {
-        if (e.key === "Enter") {
-            e.preventDefault();
-            checkReplacementBarcode();
+            const form = e.target;
+
+            const inputs = form.querySelectorAll(".spare-part-input");
+
+            let isValid = true;
+
+            inputs.forEach(input => {
+
+                const row = input.closest("tr");
+                const hiddenCode = row.querySelector(".spare-part-code");
+
+                const enteredValue = input.value.trim().toLowerCase();
+
+                if (enteredValue === "" || !validParts.has(enteredValue)) {
+
+                    input.setCustomValidity(
+                        "Please select a valid spare part from the list."
+                    );
+
+                    input.classList.add("is-invalid");
+                    hiddenCode.value = "";
+
+                    isValid = false;
+                }
+            });
+
+            if (!isValid) {
+                e.preventDefault();
+                form.querySelector(".spare-part-input.is-invalid")?.reportValidity();
+            }
+
+        }, true);
+
+            document.addEventListener("blur", function (e) {
+
+        if (!e.target.classList.contains("spare-part-input"))
+            return;
+
+        const input = e.target;
+        const row = input.closest("tr");
+        const hiddenCode = row.querySelector(".spare-part-code");
+
+        const enteredValue = input.value.trim().toLowerCase();
+
+        if (enteredValue !== "" && !validParts.has(enteredValue)) {
+
+            input.value = "";
+            hiddenCode.value = "";
+            input.classList.remove("is-invalid");
+            input.setCustomValidity("");
+
         }
+
+    }, true);
+
     });
 
 </script>
-
