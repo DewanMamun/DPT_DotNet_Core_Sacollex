@@ -2317,8 +2317,46 @@ namespace WebSacollex.Pages.Service
 
 
 
+        public JsonResult OnGetFindInventoryBalance(string productType, string itemCode)
+        {
+            double myBalance = 0;
+            string myUnit = "";
+            string myBalanceText = "";
 
+            var username = HttpContext.Session.GetString("Username");
 
+            using (SqlConnection con = new SqlConnection(_config.GetConnectionString("MyConnectionSting")))
+            {
+                using (SqlCommand cmd = new SqlCommand("SP_INV_REP_IND_Qty", con))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    // Correct parameter order
+                    cmd.Parameters.Add("@ProductType", SqlDbType.VarChar, 50).Value = productType ?? (object)DBNull.Value;
+                    cmd.Parameters.Add("@ItemCode", SqlDbType.VarChar, 50).Value = itemCode ?? (object)DBNull.Value;
+                    cmd.Parameters.Add("@UserName", SqlDbType.VarChar, 50).Value = username ?? (object)DBNull.Value;
+                    cmd.Parameters.Add("@ClosingDate", SqlDbType.DateTime).Value = DateTime.Now;
+
+                    con.Open();
+
+                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                    {
+                        DataTable dt = new DataTable();
+                        da.Fill(dt);
+
+                        if (dt.Rows.Count > 0 && dt.Rows[0]["Qty"] != DBNull.Value)
+                        {
+                            myBalance = Convert.ToDouble(dt.Rows[0]["Qty"]);
+                            myUnit = dt.Rows[0]["Unit"]?.ToString() ?? "";
+                        }
+
+                        myBalanceText = myBalance.ToString("#,##0.00") + " " + myUnit;
+                    }
+                }
+            }
+
+            return new JsonResult(new { Balance = myBalance, Unit = myUnit, BalanceText = myBalanceText });
+        }
 
 
 

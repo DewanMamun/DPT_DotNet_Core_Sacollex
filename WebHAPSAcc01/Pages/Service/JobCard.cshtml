@@ -1061,8 +1061,11 @@
         <!-- 7. Billing to Customer-->
         <div class="card shadow-sm border-0 mb-4 border-start border-4 border-success" id="jobStatusSection">
             <div class="card-header card-header-custom py-3 d-flex justify-content-between align-items-center">
-                <span class="fw-semibold">
-                    <i class="bi bi-receipt-cutoff text-success me-2"></i>Spare Parts &amp; Materials
+                <span class="fw-semibold d-inline-flex align-items-center gap-2 flex-wrap">
+                    <span>
+                        <i class="bi bi-receipt-cutoff text-success me-2"></i>Spare Parts &amp; Materials
+                    </span>
+                    <span id="inventoryBalanceBadge" class="badge bg-light text-dark border d-none"></span>
                 </span>
 
                 <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-success-subtle border border-success-subtle">
@@ -2058,6 +2061,61 @@
                     recalculateDueAmount();
                 }
 
+                //***** Spare Qty Load*/
+
+                let latestInventoryReqToken = 0;
+
+                function setInventoryBalanceMessage(text, variant = "secondary") {
+                    const badge = document.getElementById("inventoryBalanceBadge");
+                    if (!badge) return;
+
+                    if (!text) {
+                        badge.textContent = "";
+                        badge.className = "badge bg-light text-dark border d-none";
+                        return;
+                    }
+
+                    badge.textContent = text;
+                    badge.className = `badge bg-${variant}-subtle text-${variant} border border-${variant}-subtle`;
+                }
+
+                async function updateInventoryBalanceBadge(productType, itemCode) {
+                    const token = ++latestInventoryReqToken;
+
+                    if (!itemCode) {
+                        setInventoryBalanceMessage("");
+                        return null;
+                    }
+
+                    setInventoryBalanceMessage("Checking stock...", "secondary");
+
+                    try {
+                        const url = buildPageHandlerUrl("FindInventoryBalance", {
+                            productType: productType || "Common",
+                            itemCode
+                        });
+                        const data = await fetchJson(url);
+                        if (token !== latestInventoryReqToken) return null;
+
+                        const balanceText = pickValue(data, "balanceText", "BalanceText") ?? "";
+                        const balance = Number(pickValue(data, "balance", "Balance") ?? 0);
+
+                        if (!balanceText) {
+                            setInventoryBalanceMessage("Stock: N/A", "secondary");
+                            return { balance: 0, balanceText: "" };
+                        }
+
+                        const variant = balance <= 0 ? "danger" : "success";
+                        setInventoryBalanceMessage(`Stock: ${balanceText}`, variant);
+                        return { balance, balanceText };
+                    } catch (err) {
+                        if (token !== latestInventoryReqToken) return null;
+                        console.error("[FindInventoryBalance] Failed:", err);
+                        setInventoryBalanceMessage("Stock: unavailable", "warning");
+                        return null;
+                    }
+                }
+
                 async function loadPartPricingForRow(row) {
                     const partInput = row.querySelector(".spare-part-input");
                     const codeInput = row.querySelector(".spare-part-code");
@@ -2073,6 +2131,7 @@
                         if (rateInput) rateInput.value = "0.00";
                         if (discountInput) discountInput.value = "0.00";
                         partInput?.classList.remove("is-invalid");
+                        setInventoryBalanceMessage("");
                         recalculateSparesTotals();
                         return;
                     }
@@ -2080,22 +2139,43 @@
                     if (!match) {
                         if (codeInput) codeInput.value = "";
                         partInput?.classList.add("is-invalid");
+                        setInventoryBalanceMessage("");
                         return;
                     }
 
                     const itemCode = match.code;
+                    const productType =
+                        match.productType ??
+                        row.dataset.productType ??
+                        document.querySelector("#ProductType, .product-type-select")?.value ??
+                        "";
+
                     partInput?.classList.remove("is-invalid");
 
                     if (isDuplicatePart(row, itemCode)) {
                         alert(`Spare part "${itemCode}" is already added in another row.`);
                         resetRowInputs(row);
                         window.attachSparePartAutocomplete($(partInput));
+                        setInventoryBalanceMessage("");
+                        recalculateSparesTotals();
+                        partInput?.focus();
+                        return;
+                    }
+
+                    // Check stock before accepting the item or loading pricing
+                    const stock = await updateInventoryBalanceBadge(productType, itemCode);
+                    if (stock && stock.balance <= 0) {
+                        alert(`Spare part "${itemCode}" is out of stock (${stock.balanceText || stock.balance}).`);
+                        resetRowInputs(row);
+                        window.attachSparePartAutocomplete($(partInput));
+                        setInventoryBalanceMessage("");
                         recalculateSparesTotals();
                         partInput?.focus();
                         return;
                     }
 
                     if (codeInput) codeInput.value = itemCode;
+
                     if (!scheme) {
                         recalculateSparesTotals();
                         return;

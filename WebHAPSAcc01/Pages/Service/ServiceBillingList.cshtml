@@ -3,6 +3,11 @@
 @{
     Layout = "_Layout";
     ViewData["Title"] = "Service Billing List";
+
+    var userName = ViewData["User"] as string;
+
+  
+
 }
 
 @Html.AntiForgeryToken()
@@ -72,6 +77,8 @@
 </style>
 
 <div class="container-fluid py-4 px-lg-3">
+
+   
     <!-- Top Banner -->
     <div class="pending-list-header p-4 mb-3 shadow-sm">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
@@ -88,6 +95,12 @@
             </div>
 
             <div class="d-flex flex-wrap align-items-center gap-2">
+                @if (@userName == "Admin")
+                {
+                    <button type="button" id="btnDelete" class="btn btn-outline-light btn-sm px-3">
+                        Delete
+                    </button>
+                }
                 <button type="button" id="btnPreviewInvoice" class="btn btn-outline-light btn-sm px-3">
                     Preview
                 </button>
@@ -153,7 +166,7 @@
 
                     <!-- Find Button -->
                     <div class="col-auto">
-                        <button type="submit" id="btnFindByDate" class="btn btn-success btn-sm px-3 fw-semibold d-flex align-items-center gap-1">
+                        <button type="button" id="btnFindByDate" class="btn btn-success btn-sm px-3 fw-semibold d-flex align-items-center gap-1">
                             <i class="bi bi-funnel-fill"></i> Find
                         </button>
                     </div>
@@ -422,3 +435,137 @@
         })();
     </script>
 }
+<script>
+
+    document.getElementById("btnDelete")?.addEventListener("click", async function () {
+        const btn = this;
+        const selectedJob = getSelectedPendingJob();
+
+        if (!selectedJob) {
+            alert("Please select a Job No from the table first.");
+            return;
+        }
+
+        const jobNo = selectedJob.jobNo;
+
+        if (!confirm(`Are you sure you want to delete battery details for JobNo "${jobNo}"?`)) {
+            return;
+        }
+
+        const token = document.querySelector("input[name='__RequestVerificationToken']")?.value || "";
+
+        btn.disabled = true;
+        const originalText = btn.textContent;
+        btn.textContent = "Deleting...";
+
+        try {
+            const response = await fetch("?handler=DeleteBatteryDetails", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "RequestVerificationToken": token
+                },
+                body: JSON.stringify({ jobNo })
+            });
+
+            const result = await response.json().catch(() => null);
+
+            if (!response.ok || !result?.success) {
+                throw new Error(result?.message || `Request failed (${response.status})`);
+            }
+
+            alert(`Deleted ${result.deletedRows ?? 0} battery detail row(s) for JobNo "${jobNo}".`);
+
+            // Optional: uncheck radio or remove/refresh the row if the job itself was removed
+            selectedJob.row?.remove();
+
+        } catch (err) {
+            console.error("[DeleteBatteryDetails] Failed:", err);
+            alert(err.message || "Failed to delete battery details.");
+        } finally {
+            btn.disabled = false;
+            btn.textContent = originalText;
+        }
+    });
+    function getSelectedPendingJob() {
+        const checkedRadio = document.querySelector('#tblPendingJobs input[name="rdoSelectedJob"]:checked');
+        if (!checkedRadio) return null;
+
+        const row = checkedRadio.closest("tr.pending-job-row");
+        const jobNo = String(row?.dataset.jobNo || checkedRadio.value || "").trim();
+
+        if (!jobNo) return null;
+
+        return {
+            jobNo,
+            row,
+            primaryPhone: row?.dataset.primaryPhone || "",
+            customerName: row?.dataset.customerName || "",
+            productName: row?.dataset.productName || "",
+            serialNumber: row?.dataset.serialNumber || "",
+            status: row?.dataset.status || ""
+        };
+    }
+</script>
+
+<script>
+        document.getElementById("btnFindByDate")?.addEventListener("click", async function () {
+        const toDate = document.getElementById("txtToDate")?.value || "";
+        const fromDate = document.getElementById("txtFromDate")?.value || toDate;
+
+        if (!toDate) {
+            alert("Please select a To date.");
+            return;
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        params.set("handler", "PendingJobs");
+        params.set("fromDate", fromDate);
+        params.set("toDate", toDate);
+
+        const url = `${window.location.pathname}?${params.toString()}`;
+        const res = await fetch(url, { redirect: "manual" });
+
+        if (res.type === "opaqueredirect" || res.status === 302 || res.status === 401) {
+            alert("Session expired or unauthorized. Please log in again.");
+            return;
+        }
+
+        const contentType = res.headers.get("content-type") || "";
+        if (!res.ok || !contentType.includes("application/json")) {
+            const html = await res.text();
+            console.error("Expected JSON, got:", res.status, html.slice(0, 300));
+            return;
+        }
+
+        const jobs = await res.json();
+        const tbody = document.getElementById("tblModalPendingJobBody");
+        const badge = document.getElementById("pendingTotalBadge");
+
+        if (!jobs.length) {
+            tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">No open pending jobs found.</td></tr>`;
+            if (badge) badge.textContent = "0 Jobs";
+            return;
+        }
+
+        tbody.innerHTML = jobs.map(j => `
+            <tr class="pending-job-row"
+                data-job-no="${j.jobNo}"
+                data-primary-phone="${j.primaryPhone}"
+                data-customer-name="${j.customerName}"
+                data-product-name="${j.productName}"
+                data-serial-number="${j.serialNumber}"
+                data-status="${j.status}">
+                <td class="text-center"><input type="radio" name="rdoSelectedJob" class="form-check-input job-row-radio" value="${j.jobNo}" /></td>
+                <td class="text-nowrap fw-semibold text-primary">${j.jobNo}</td>
+                <td class="text-nowrap">${j.primaryPhone}</td>
+                <td class="fw-medium">${j.customerName}</td>
+                <td>${j.productName}</td>
+                <td class="text-nowrap">${j.serialNumber}</td>
+                <td class="text-nowrap"><span class="status-pill">${j.status}</span></td>
+            </tr>
+        `).join("");
+
+        if (badge) badge.textContent = `${jobs.length} Jobs`;
+    });
+</script>

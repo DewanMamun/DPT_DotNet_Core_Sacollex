@@ -16,16 +16,38 @@ namespace WebSacollex.Pages.Service
 
         private IDbConnection CreateConnection() =>
             new SqlConnection(_config.GetConnectionString("MyConnectionSting"));
-        public async Task OnGetAsync()
+        public async Task OnGetAsync( DateTime? fromDate = null, DateTime? toDate = null,
+                                    CancellationToken cancellationToken = default)
         {
-            // 1. Session check
             var username = HttpContext.Session.GetString("Username");
             ViewData["User"] = username;
 
-            PendingJobList = await LoadPendingJobAsync();
+            var start = (fromDate ?? DateTime.Today).Date;
+            var endExclusive = (toDate ?? start).Date.AddDays(1);
+
+            PendingJobList = await LoadPendingJobAsync(
+                startDate: start,
+                endDateExclusive: endExclusive,
+                cancellationToken: cancellationToken);
         }
 
 
+        // This method is used to fetch pending jobs as JSON for AJAX calls
+        public async Task<JsonResult> OnGetPendingJobsAsync(
+            DateTime? fromDate = null,
+            DateTime? toDate = null,
+            CancellationToken cancellationToken = default)
+        {
+            var start = (fromDate ?? DateTime.Today).Date;
+            var endExclusive = (toDate ?? start).Date.AddDays(1);
+
+            var jobs = await LoadPendingJobAsync(
+                startDate: start,
+                endDateExclusive: endExclusive,
+                cancellationToken: cancellationToken);
+
+            return new JsonResult(jobs);
+        }
 
         public List<PendingJob> PendingJobList { get; set; } = new();
 
@@ -39,18 +61,36 @@ namespace WebSacollex.Pages.Service
             public string Status { get; set; } = string.Empty;
         }
 
-        public async Task<List<PendingJob>> LoadPendingJobAsync(CancellationToken cancellationToken = default)
+        public async Task<List<PendingJob>> LoadPendingJobAsync(
+            CancellationToken cancellationToken = default,
+            DateTime? startDate = null,
+            DateTime? endDateExclusive = null)
         {
             var pendingJobs = new List<PendingJob>();
 
-            const string query = @"SELECT     TOP (100) JobNo, CustomerMobile AS PrimaryPhone, CustomerName, Brand AS ProductName, Barcode AS SerialNumber, JobStatus AS Status
-                    FROM         dbo.JobCard
-                    WHERE     (JobStatus = 'Open') OR
-                                          (JobStatus = 'Close')
-                    ORDER BY JobNo";
+            const string query = @"
+                        SELECT TOP (100)
+                            JobNo,
+                            CustomerMobile AS PrimaryPhone,
+                            CustomerName,
+                            Brand AS ProductName,
+                            Barcode AS SerialNumber,
+                            JobStatus AS Status,
+                            ReceivedDateTime
+                        FROM dbo.JobCard
+                        WHERE JobStatus IN ('Open', 'Close')
+                          AND ReceivedDateTime >= @FromDate
+                          AND ReceivedDateTime < @ToDateExclusive
+                        ORDER BY JobNo;";
 
             await using var conn = (SqlConnection)CreateConnection();
             await using var cmd = new SqlCommand(query, conn);
+
+            var effectiveStart = (startDate ?? DateTime.Today).Date;
+            var effectiveEndExclusive = endDateExclusive ?? effectiveStart.AddDays(1);
+
+            cmd.Parameters.Add("@FromDate", SqlDbType.DateTime).Value = effectiveStart;
+            cmd.Parameters.Add("@ToDateExclusive", SqlDbType.DateTime).Value = effectiveEndExclusive;
 
             await conn.OpenAsync(cancellationToken);
             await using SqlDataReader reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -79,6 +119,75 @@ namespace WebSacollex.Pages.Service
         }
 
 
+
+        public class DeleteBatteryRequest
+        {
+            public string? JobNo { get; set; }
+        }
+
+        public async Task<IActionResult> OnPostDeleteBatteryDetailsAsync([FromBody] DeleteBatteryRequest? request)
+        {
+            var cleanJobNo = request?.JobNo?.Trim();
+            if (string.IsNullOrWhiteSpace(cleanJobNo))
+            {
+                return BadRequest(new { success = false, message = "JobNo is required to delete battery details." });
+            }
+
+            const string deleteSql = @"
+                        DELETE FROM dbo.TBLACC110050510 WHERE [Ref] = @JobNo;
+                        DELETE FROM dbo.TBLSTC7000252144 WHERE [Ref] = @JobNo;
+                        DELETE FROM dbo.JobCard WHERE [JobNo] = @JobNo;
+                        DELETE FROM dbo.JobCardBatteryDetail WHERE [JobNo] = @JobNo;
+                        DELETE FROM dbo.JobCardIPSSolarBatteryDetail WHERE [JobNo] = @JobNo;
+                        DELETE FROM dbo.JobCardLiIonBatteryDetail WHERE [JobNo] = @JobNo;";
+
+            var connectionString = _config.GetConnectionString("MyConnectionSting"); // check your key spelling
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                return StatusCode(500, new { success = false, message = "Database connection string is missing." });
+            }
+
+            await using var con = new SqlConnection(connectionString);
+            await con.OpenAsync();
+
+            await using var tx = (SqlTransaction)await con.BeginTransactionAsync();
+
+            try
+            {
+                int deletedRows;
+
+                await using (var cmd = new SqlCommand(deleteSql, con, tx))
+                {
+                    cmd.Parameters.Add("@JobNo", SqlDbType.VarChar, 50).Value = cleanJobNo;
+                    deletedRows = await cmd.ExecuteNonQueryAsync();
+                }
+
+                await tx.CommitAsync();
+
+                return new JsonResult(new
+                {
+                    success = true,
+                    deletedRows
+                });
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    await tx.RollbackAsync();
+                }
+                catch
+                {
+                    // Ignore rollback errors if connection is already faulted
+                }
+
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = $"Error deleting battery details: {ex.Message}"
+                });
+            }
+        }
 
 
 

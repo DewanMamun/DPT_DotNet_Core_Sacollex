@@ -51,7 +51,7 @@ namespace WebSacollex.Pages.CallCenter
             PendingJobList = await LoadPendingJobAsync();
             JobRefNumber = await GetLastJobRefNumberAsync(jobDate);
             myComplainCategories = await LoadComplainCategoriesAsync();
-            technicaianList = await LoadTechnicaianAsync();
+            TechnicianList = await LoadTechniciansAsync();
             UserMobileList = await LoadUserMobilesAsync();
             TransportList = await LoadTransportsAsync();
             StatusReasonList = await LoadStatusReasonsAsync();
@@ -1061,42 +1061,7 @@ namespace WebSacollex.Pages.CallCenter
         }
 
 
-        public List<Technicaian> technicaianList { get; set; } = new();
-
-        public class Technicaian
-        {
-            public string Id { get; set; } = string.Empty;
-            public string TechnicianName { get; set; } = string.Empty;
-
-        }
-
-
-        public async Task<List<Technicaian>> LoadTechnicaianAsync()
-        {
-            var technicaians = new List<Technicaian>();
-
-            const string query = @"
-                                SELECT     TOP (100) PERCENT Id, TechnicianName
-                                FROM         dbo.TBL_TECHNICIAN
-                                ORDER BY Id";
-
-            await using var conn = (SqlConnection)CreateConnection();
-            await using var cmd = new SqlCommand(query, conn);
-
-            await conn.OpenAsync();
-            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
-
-            while (await reader.ReadAsync())
-            {
-                technicaians.Add(new Technicaian
-                {
-                    Id = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
-                    TechnicianName = reader.IsDBNull(1) ? string.Empty : reader.GetString(1)
-                });
-            }
-
-            return technicaians;
-        }
+      
 
 
 
