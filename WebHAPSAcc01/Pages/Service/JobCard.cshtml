@@ -601,7 +601,7 @@
                             <option value="IPS">IPS Battery</option>
                             <option value="SOLAR">Solar Battery</option>
                             <option value="LIION">Li-ion Battery</option>
-                            <option value="IPSOnly">IPS Only</option>
+                            <option value="IPSONLY">IPS Only</option>
                         </select>
                     </div>
                    
@@ -624,7 +624,7 @@
                     <div class="row g-3 mb-3">
                         <div class="col-md-2">
                             <label class="form-label">Vehicle Type</label>
-                            <select asp-for="EvEr.VehicleType" class="form-select">
+                            <select id="VehicleType" asp-for="EvEr.VehicleType" class="form-select">
                                 <option value="">--</option>
                                 <option>Type-A</option>
                                 <option>Type-B</option>
@@ -632,7 +632,7 @@
                         </div>
                         <div class="col-md-2">
                             <label class="form-label">Charger Condition</label>
-                            <select asp-for="EvEr.ChargerCondition" class="form-select">
+                            <select id="ChargerCondition" asp-for="EvEr.ChargerCondition" class="form-select">
                                 <option value="">--</option>
                                 <option>Good</option>
                                 <option>Bad</option>
@@ -640,7 +640,7 @@
                         </div>
                         <div class="col-md-2">
                             <label class="form-label">Vehicle Condition</label>
-                            <select asp-for="EvEr.VehicleCondition" class="form-select">
+                            <select id="VehicleCondition" asp-for="EvEr.VehicleCondition" class="form-select">
                                 <option value="">--</option>
                                 <option>Good</option>
                                 <option>Bad</option>
@@ -648,11 +648,11 @@
                         </div>
                         <div class="col-md-3">
                             <label class="form-label">Road Condition</label>
-                            <input asp-for="EvEr.RoadCondition" class="form-control" />
+                            <input id="RoadCondition" asp-for="EvEr.RoadCondition" class="form-control" />
                         </div>
                         <div class="col-md-3">
                             <label class="form-label">Mileage</label>
-                            <input asp-for="EvEr.Mileage" type="number" step="0.01" class="form-control" />
+                            <input id="Mileage" asp-for="EvEr.Mileage" type="number" step="0.01" class="form-control" />
                         </div>
                     </div>
 
@@ -679,50 +679,50 @@
                                             <td class="fw-semibold text-start">After Charge (Initial)</td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="EvEr.InitCharge_SG_Cell1" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="EvEr.InitCharge_V_Cell1" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="InitCharge_SG_Cell1" asp-for="EvEr.InitCharge_SG_Cell1" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="InitCharge_V_Cell1" asp-for="EvEr.InitCharge_V_Cell1" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="EvEr.InitCharge_SG_Cell2" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="EvEr.InitCharge_V_Cell2" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="InitCharge_SG_Cell2" asp-for="EvEr.InitCharge_SG_Cell2" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="InitCharge_V_Cell2" asp-for="EvEr.InitCharge_V_Cell2" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="EvEr.InitCharge_SG_Cell3" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="EvEr.InitCharge_V_Cell3" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="InitCharge_SG_Cell3" asp-for="EvEr.InitCharge_SG_Cell3" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="InitCharge_V_Cell3" asp-for="EvEr.InitCharge_V_Cell3" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="EvEr.InitCharge_SG_Cell4" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="EvEr.InitCharge_V_Cell4" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="InitCharge_SG_Cell4" asp-for="EvEr.InitCharge_SG_Cell4" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="InitCharge_V_Cell4" asp-for="EvEr.InitCharge_V_Cell4" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="EvEr.InitCharge_SG_Cell5" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="EvEr.InitCharge_V_Cell5" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="InitCharge_SG_Cell5" asp-for="EvEr.InitCharge_SG_Cell5" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="InitCharge_V_Cell5" asp-for="EvEr.InitCharge_V_Cell5" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="EvEr.InitCharge_SG_Cell6" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="EvEr.InitCharge_V_Cell6" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="InitCharge_SG_Cell6" asp-for="EvEr.InitCharge_SG_Cell6" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="InitCharge_V_Cell6" asp-for="EvEr.InitCharge_V_Cell6" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="EvEr.InitCharge_SG_OCV" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="EvEr.InitCharge_V_OCV" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="InitCharge_SG_OCV" asp-for="EvEr.InitCharge_SG_OCV" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="InitCharge_V_OCV" asp-for="EvEr.InitCharge_V_OCV" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="EvEr.InitCharge_SG_LV" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="EvEr.InitCharge_V_LV" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="InitCharge_SG_LV" asp-for="EvEr.InitCharge_SG_LV" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="InitCharge_V_LV" asp-for="EvEr.InitCharge_V_LV" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                         </tr>
@@ -732,50 +732,50 @@
                                             <td class="fw-semibold text-start">After Discharge</td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="EvEr.Discharge_SG_Cell1" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="EvEr.Discharge_V_Cell1" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="Discharge_SG_Cell1" asp-for="EvEr.Discharge_SG_Cell1" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="Discharge_V_Cell1" asp-for="EvEr.Discharge_V_Cell1" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="EvEr.Discharge_SG_Cell2" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="EvEr.Discharge_V_Cell2" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="Discharge_SG_Cell2" asp-for="EvEr.Discharge_SG_Cell2" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="Discharge_V_Cell2" asp-for="EvEr.Discharge_V_Cell2" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="EvEr.Discharge_SG_Cell3" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="EvEr.Discharge_V_Cell3" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="Discharge_SG_Cell3" asp-for="EvEr.Discharge_SG_Cell3" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="Discharge_V_Cell3" asp-for="EvEr.Discharge_V_Cell3" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="EvEr.Discharge_SG_Cell4" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="EvEr.Discharge_V_Cell4" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="Discharge_SG_Cell4" asp-for="EvEr.Discharge_SG_Cell4" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="Discharge_V_Cell4" asp-for="EvEr.Discharge_V_Cell4" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="EvEr.Discharge_SG_Cell5" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="EvEr.Discharge_V_Cell5" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="Discharge_SG_Cell5" asp-for="EvEr.Discharge_SG_Cell5" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="Discharge_V_Cell5" asp-for="EvEr.Discharge_V_Cell5" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="EvEr.Discharge_SG_Cell6" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="EvEr.Discharge_V_Cell6" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="Discharge_SG_Cell6" asp-for="EvEr.Discharge_SG_Cell6" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="Discharge_V_Cell6" asp-for="EvEr.Discharge_V_Cell6" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="EvEr.Discharge_SG_OCV" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="EvEr.Discharge_V_OCV" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="Discharge_SG_OCV" asp-for="EvEr.Discharge_SG_OCV" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="Discharge_V_OCV" asp-for="EvEr.Discharge_V_OCV" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="EvEr.Discharge_SG_LV" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="EvEr.Discharge_V_LV" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="Discharge_SG_LV" asp-for="EvEr.Discharge_SG_LV" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="Discharge_V_LV" asp-for="EvEr.Discharge_V_LV" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                         </tr>
@@ -791,19 +791,19 @@
                     <div class="row g-3 mb-3">
                         <div class="col-md-3">
                             <label class="form-label">Usage Product</label>
-                            <input asp-for="IpsSolar.UsageProduct" class="form-control" />
+                            <input id="IpsSolar_UsageProduct" asp-for="IpsSolar.UsageProduct" class="form-control" />
                         </div>
                         <div class="col-md-3">
                             <label class="form-label">Watt</label>
-                            <input asp-for="IpsSolar.Backup_Watt" type="number" step="0.01" class="form-control" />
+                            <input id="IpsSolar_Backup_Watt" asp-for="IpsSolar.Backup_Watt" type="number" step="0.01" class="form-control" />
                         </div>
                         <div class="col-md-3">
                             <label class="form-label">Discharge Amp</label>
-                            <input asp-for="IpsSolar.Backup_DischargeAmp" type="number" step="0.01" class="form-control" />
+                            <input id="IpsSolar_Backup_DischargeAmp" asp-for="IpsSolar.Backup_DischargeAmp" type="number" step="0.01" class="form-control" />
                         </div>
                         <div class="col-md-3">
                             <label class="form-label">Backup Time (Mins)</label>
-                            <input asp-for="IpsSolar.Backup_TimeMinutes" type="number" step="0.01" class="form-control" />
+                            <input id="IpsSolar_Backup_TimeMinutes" asp-for="IpsSolar.Backup_TimeMinutes" type="number" step="0.01" class="form-control" />
                         </div>
                     </div>
 
@@ -830,50 +830,50 @@
                                             <td class="fw-semibold text-start">Receiving Report</td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="IpsSolar.Recv_SG_Cell1" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="IpsSolar.Recv_V_Cell1" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Recv_SG_Cell1" asp-for="IpsSolar.Recv_SG_Cell1" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Recv_V_Cell1" asp-for="IpsSolar.Recv_V_Cell1" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="IpsSolar.Recv_SG_Cell2" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="IpsSolar.Recv_V_Cell2" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Recv_SG_Cell2" asp-for="IpsSolar.Recv_SG_Cell2" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Recv_V_Cell2" asp-for="IpsSolar.Recv_V_Cell2" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="IpsSolar.Recv_SG_Cell3" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="IpsSolar.Recv_V_Cell3" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Recv_SG_Cell3" asp-for="IpsSolar.Recv_SG_Cell3" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Recv_V_Cell3" asp-for="IpsSolar.Recv_V_Cell3" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="IpsSolar.Recv_SG_Cell4" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="IpsSolar.Recv_V_Cell4" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Recv_SG_Cell4" asp-for="IpsSolar.Recv_SG_Cell4" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Recv_V_Cell4" asp-for="IpsSolar.Recv_V_Cell4" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="IpsSolar.Recv_SG_Cell5" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="IpsSolar.Recv_V_Cell5" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Recv_SG_Cell5" asp-for="IpsSolar.Recv_SG_Cell5" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Recv_V_Cell5" asp-for="IpsSolar.Recv_V_Cell5" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="IpsSolar.Recv_SG_Cell6" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="IpsSolar.Recv_V_Cell6" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Recv_SG_Cell6" asp-for="IpsSolar.Recv_SG_Cell6" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Recv_V_Cell6" asp-for="IpsSolar.Recv_V_Cell6" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="IpsSolar.Recv_SG_OCV" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="IpsSolar.Recv_V_OCV" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Recv_SG_OCV" asp-for="IpsSolar.Recv_SG_OCV" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Recv_V_OCV" asp-for="IpsSolar.Recv_V_OCV" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="IpsSolar.Recv_SG_LV" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="IpsSolar.Recv_V_LV" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Recv_SG_LV" asp-for="IpsSolar.Recv_SG_LV" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Recv_V_LV" asp-for="IpsSolar.Recv_V_LV" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                         </tr>
@@ -883,50 +883,50 @@
                                             <td class="fw-semibold text-start">After Charge</td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="IpsSolar.Charge_SG_Cell1" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="IpsSolar.Charge_V_Cell1" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Charge_SG_Cell1" asp-for="IpsSolar.Charge_SG_Cell1" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Charge_V_Cell1" asp-for="IpsSolar.Charge_V_Cell1" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="IpsSolar.Charge_SG_Cell2" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="IpsSolar.Charge_V_Cell2" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Charge_SG_Cell2" asp-for="IpsSolar.Charge_SG_Cell2" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Charge_V_Cell2" asp-for="IpsSolar.Charge_V_Cell2" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="IpsSolar.Charge_SG_Cell3" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="IpsSolar.Charge_V_Cell3" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Charge_SG_Cell3" asp-for="IpsSolar.Charge_SG_Cell3" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Charge_V_Cell3" asp-for="IpsSolar.Charge_V_Cell3" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="IpsSolar.Charge_SG_Cell4" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="IpsSolar.Charge_V_Cell4" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Charge_SG_Cell4" asp-for="IpsSolar.Charge_SG_Cell4" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Charge_V_Cell4" asp-for="IpsSolar.Charge_V_Cell4" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="IpsSolar.Charge_SG_Cell5" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="IpsSolar.Charge_V_Cell5" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Charge_SG_Cell5" asp-for="IpsSolar.Charge_SG_Cell5" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Charge_V_Cell5" asp-for="IpsSolar.Charge_V_Cell5" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="IpsSolar.Charge_SG_Cell6" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="IpsSolar.Charge_V_Cell6" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Charge_SG_Cell6" asp-for="IpsSolar.Charge_SG_Cell6" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Charge_V_Cell6" asp-for="IpsSolar.Charge_V_Cell6" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="IpsSolar.Charge_SG_OCV" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="IpsSolar.Charge_V_OCV" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Charge_SG_OCV" asp-for="IpsSolar.Charge_SG_OCV" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Charge_V_OCV" asp-for="IpsSolar.Charge_V_OCV" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                             <td>
                                                 <div class="d-flex flex-column gap-1">
-                                                    <input asp-for="IpsSolar.Charge_SG_LV" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
-                                                    <input asp-for="IpsSolar.Charge_V_LV" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Charge_SG_LV" asp-for="IpsSolar.Charge_SG_LV" type="number" step="0.001" placeholder="SG" title="Acid Gravity" class="form-control form-control-sm text-end" />
+                                                    <input id="IpsSolar_Charge_V_LV" asp-for="IpsSolar.Charge_V_LV" type="number" step="0.01" placeholder="V" title="Voltage" class="form-control form-control-sm text-end" />
                                                 </div>
                                             </td>
                                         </tr>
@@ -942,11 +942,11 @@
                     <div class="row g-3">
                         <div class="col-md-3">
                             <label class="form-label">Vehicle Type</label>
-                            <input asp-for="LiIon.VehicleType" class="form-control" />
+                            <input id="LiIon_VehicleType" asp-for="LiIon.VehicleType" class="form-control" />
                         </div>
                         <div class="col-md-2">
                             <label class="form-label">Charger Condition</label>
-                            <select asp-for="LiIon.ChargerCondition" class="form-select">
+                            <select id="LiIon_ChargerCondition" asp-for="LiIon.ChargerCondition" class="form-select">
                                 <option value="">--</option>
                                 <option>Good</option>
                                 <option>Bad</option>
@@ -954,7 +954,7 @@
                         </div>
                         <div class="col-md-2">
                             <label class="form-label">Vehicle Condition</label>
-                            <select asp-for="LiIon.VehicleCondition" class="form-select">
+                            <select id="LiIon_VehicleCondition" asp-for="LiIon.VehicleCondition" class="form-select">
                                 <option value="">--</option>
                                 <option>Good</option>
                                 <option>Bad</option>
@@ -962,7 +962,7 @@
                         </div>
                         <div class="col-md-2">
                             <label class="form-label">Road Condition</label>
-                            <select asp-for="LiIon.RoadCondition" class="form-select">
+                            <select id="LiIon_RoadCondition" asp-for="LiIon.RoadCondition" class="form-select">
                                 <option value="">--</option>
                                 <option>Good</option>
                                 <option>Bad</option>
@@ -970,7 +970,7 @@
                         </div>
                         <div class="col-md-3">
                             <label class="form-label">BMS Condition</label>
-                            <select asp-for="LiIon.BMSCondition" class="form-select">
+                            <select id="LiIon_BMSCondition" asp-for="LiIon.BMSCondition" class="form-select">
                                 <option value="">--</option>
                                 <option>Good</option>
                                 <option>Bad</option>
@@ -978,11 +978,11 @@
                         </div>
                         <div class="col-md-3">
                             <label class="form-label">Passenger Load</label>
-                            <input asp-for="LiIon.PassengerLoad" type="number" class="form-control" />
+                            <input id="LiIon_PassengerLoad" asp-for="LiIon.PassengerLoad" type="number" class="form-control" />
                         </div>
                         <div class="col-md-3">
                             <label class="form-label">Mileage</label>
-                            <input asp-for="LiIon.Mileage" type="number" step="0.01" class="form-control" />
+                            <input id="LiIon_Mileage" asp-for="LiIon.Mileage" type="number" step="0.01" class="form-control" />
                         </div>
                     </div>
                 </div>
@@ -994,7 +994,7 @@
                         <!-- Row 1: Fault Type, Product Name, Replacement Barcode + Search, Status -->
                         <div class="col-md-3">
                             <label asp-for="Input.FaultyType" class="form-label fw-medium">Faulty Type</label>
-                            <input asp-for="Input.FaultyType" class="form-control" placeholder="e.g., Inverter / PCB" />
+                            <input id="Input_FaultyType" asp-for="Input.FaultyType" class="form-control" placeholder="e.g., Inverter / PCB" />
                         </div>
 
                         <div class="col-md-2">
@@ -1044,15 +1044,15 @@
                         <!-- Row 2: Diagnosis, Solution & Remarks -->
                         <div class="col-md-4">
                             <label asp-for="Input.TechnicianFoundProblem" class="form-label fw-medium">Technician Found Problem</label>
-                            <textarea asp-for="Input.TechnicianFoundProblem" rows="2" class="form-control" placeholder="Describe the issue found..."></textarea>
+                            <textarea id="Input_TechnicianFoundProblem" asp-for="Input.TechnicianFoundProblem" rows="2" class="form-control" placeholder="Describe the issue found..."></textarea>
                         </div>
                         <div class="col-md-4">
                             <label asp-for="Input.TechnicianSolution" class="form-label fw-medium">Technician Solution</label>
-                            <textarea asp-for="Input.TechnicianSolution" rows="2" class="form-control" placeholder="Describe the repair or action taken..."></textarea>
+                            <textarea id="Input_TechnicianSolution" asp-for="Input.TechnicianSolution" rows="2" class="form-control" placeholder="Describe the repair or action taken..."></textarea>
                         </div>
                         <div class="col-md-4">
                             <label asp-for="Input.TechnicianRemarks" class="form-label fw-medium">Technician Remarks</label>
-                            <textarea asp-for="Input.TechnicianRemarks" rows="2" class="form-control" placeholder="Additional notes or observations..."></textarea>
+                            <textarea id="Input_TechnicianRemarks" asp-for="Input.TechnicianRemarks" rows="2" class="form-control" placeholder="Additional notes or observations..."></textarea>
                         </div>
                     </div>
                 </div>
@@ -2450,34 +2450,14 @@
 
                 const antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
 
-                $.ajax({
+                return $.ajax({
                     url: buildPageHandlerUrl("SaveJobCard"),
                     type: "POST",
                     contentType: "application/json; charset=utf-8",
                     headers: antiForgeryToken ? { "RequestVerificationToken": antiForgeryToken } : {},
-                    data: JSON.stringify(payload),
-                    success(data) {
-                        const savedJobNo = data?.jobNo || data?.JobNo || jobNo;
-                        if (typeof window.SaveSpareParts === "function") {
-                            window.SaveSpareParts(savedJobNo)
-                                .done(() => {
-                                    alert(data?.message || "Job card and spare parts saved successfully!");
-                                    window.location.href = "/Service/JobCard";
-                                })
-                                .fail((xhr, status, error) => {
-                                    const msg = typeof xhr === "string" ? xhr : (xhr?.responseJSON?.message || xhr?.responseText || error);
-                                    alert("Job card saved, but failed to save spare parts: " + msg);
-                                });
-                        } else {
-                            alert(data?.message || "Job card saved successfully!");
-                            window.location.href = "/Service/JobCard";
-                        }
-                    },
-                    error(xhr, status, error) {
-                        alert("An error occurred: " + (xhr?.responseJSON?.message || xhr?.responseText || error));
-                    }
+                    data: JSON.stringify(payload)
                 });
-                return false;
+              
             };
 
             window.SaveSpareParts = function (jobNo) {
@@ -2527,7 +2507,601 @@
                 });
             };
 
+            window.DeleteBatteryDetails = function (jobNo) {
+                const cleanJobNo = (jobNo || $("#JobNo").val() || "").trim();
+                if (!cleanJobNo) {
+                    return $.Deferred().reject("JobNo is required to delete battery details.").promise();
+                }
+
+                const antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
+                return $.ajax({
+                    url: buildPageHandlerUrl("DeleteBatteryDetails"),
+                    type: "POST",
+                    contentType: "application/json; charset=utf-8",
+                    headers: antiForgeryToken ? { "RequestVerificationToken": antiForgeryToken } : {},
+                    data: JSON.stringify({ JobNo: cleanJobNo })
+                });
+            };
+
+            window.SaveBatteryDetail = function (jobNo) {
+                
+                const cleanJobNo = (jobNo || $("#JobNo").val() || "").trim();
+                if (!cleanJobNo) {
+                    return $.Deferred().reject("JobNo is required to save EV battery details.").promise();
+                }
+
+                const profileType = ($("#profileTypeSelect").val() || "").trim();
+
+                const getStr = (id) => {
+                    const val = ($("#" + id).val() || "").trim();
+                    return val === "" ? null : val;
+                };
+
+                const getNum = (id) => {
+                    const val = ($("#" + id).val() || "").trim();
+                    return val === "" ? null : toNumber(val);
+                };
+
+                const record = {
+                    JobNo: cleanJobNo,
+                    ProfileType : profileType,
+                    VehicleType: getStr("VehicleType"),
+                    ChargerCondition: getStr("ChargerCondition"),
+                    VehicleCondition: getStr("VehicleCondition"),
+                    RoadCondition: getStr("RoadCondition"),
+                    Mileage: getNum("Mileage"),
+
+                    // After Charge (Initial) - SG
+                    InitCharge_SG_Cell1: getNum("InitCharge_SG_Cell1"),
+                    InitCharge_SG_Cell2: getNum("InitCharge_SG_Cell2"),
+                    InitCharge_SG_Cell3: getNum("InitCharge_SG_Cell3"),
+                    InitCharge_SG_Cell4: getNum("InitCharge_SG_Cell4"),
+                    InitCharge_SG_Cell5: getNum("InitCharge_SG_Cell5"),
+                    InitCharge_SG_Cell6: getNum("InitCharge_SG_Cell6"),
+                    InitCharge_SG_OCV: getNum("InitCharge_SG_OCV"),
+                    InitCharge_SG_LV: getNum("InitCharge_SG_LV"),
+
+                    // After Charge (Initial) - V
+                    InitCharge_V_Cell1: getNum("InitCharge_V_Cell1"),
+                    InitCharge_V_Cell2: getNum("InitCharge_V_Cell2"),
+                    InitCharge_V_Cell3: getNum("InitCharge_V_Cell3"),
+                    InitCharge_V_Cell4: getNum("InitCharge_V_Cell4"),
+                    InitCharge_V_Cell5: getNum("InitCharge_V_Cell5"),
+                    InitCharge_V_Cell6: getNum("InitCharge_V_Cell6"),
+                    InitCharge_V_OCV: getNum("InitCharge_V_OCV"),
+                    InitCharge_V_LV: getNum("InitCharge_V_LV"),
+
+                    // After Discharge - SG
+                    Discharge_SG_Cell1: getNum("Discharge_SG_Cell1"),
+                    Discharge_SG_Cell2: getNum("Discharge_SG_Cell2"),
+                    Discharge_SG_Cell3: getNum("Discharge_SG_Cell3"),
+                    Discharge_SG_Cell4: getNum("Discharge_SG_Cell4"),
+                    Discharge_SG_Cell5: getNum("Discharge_SG_Cell5"),
+                    Discharge_SG_Cell6: getNum("Discharge_SG_Cell6"),
+                    Discharge_SG_OCV: getNum("Discharge_SG_OCV"),
+                    Discharge_SG_LV: getNum("Discharge_SG_LV"),
+
+                    // After Discharge - V
+                    Discharge_V_Cell1: getNum("Discharge_V_Cell1"),
+                    Discharge_V_Cell2: getNum("Discharge_V_Cell2"),
+                    Discharge_V_Cell3: getNum("Discharge_V_Cell3"),
+                    Discharge_V_Cell4: getNum("Discharge_V_Cell4"),
+                    Discharge_V_Cell5: getNum("Discharge_V_Cell5"),
+                    Discharge_V_Cell6: getNum("Discharge_V_Cell6"),
+                    Discharge_V_OCV: getNum("Discharge_V_OCV"),
+                    Discharge_V_LV: getNum("Discharge_V_LV")
+                };
+
+                const hasAnyValue = Object.entries(record).some(([key, val]) => key !== "JobNo" && val !== null);
+                if (!hasAnyValue) {
+                    return $.Deferred().resolve({ success: true, skipped: true }).promise();
+                }
+
+                const antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
+                return $.ajax({
+                    url: buildPageHandlerUrl("SaveBatteryDetail"),
+                    type: "POST",
+                    contentType: "application/json; charset=utf-8",
+                    headers: antiForgeryToken ? { "RequestVerificationToken": antiForgeryToken } : {},
+                    data: JSON.stringify([record])
+                });
+            };
+
+            window.LoadBatteryDetailByJobNo = async function (jobNo) {
+                
+                const cleanJobNo = (jobNo || document.getElementById("JobNo")?.value || "").trim();
+
+                const fieldIds = [
+                    "VehicleType", "ChargerCondition", "VehicleCondition", "RoadCondition", "Mileage",
+                    "InitCharge_SG_Cell1", "InitCharge_SG_Cell2", "InitCharge_SG_Cell3", "InitCharge_SG_Cell4",
+                    "InitCharge_SG_Cell5", "InitCharge_SG_Cell6", "InitCharge_SG_OCV", "InitCharge_SG_LV",
+                    "InitCharge_V_Cell1", "InitCharge_V_Cell2", "InitCharge_V_Cell3", "InitCharge_V_Cell4",
+                    "InitCharge_V_Cell5", "InitCharge_V_Cell6", "InitCharge_V_OCV", "InitCharge_V_LV",
+                    "Discharge_SG_Cell1", "Discharge_SG_Cell2", "Discharge_SG_Cell3", "Discharge_SG_Cell4",
+                    "Discharge_SG_Cell5", "Discharge_SG_Cell6", "Discharge_SG_OCV", "Discharge_SG_LV",
+                    "Discharge_V_Cell1", "Discharge_V_Cell2", "Discharge_V_Cell3", "Discharge_V_Cell4",
+                    "Discharge_V_Cell5", "Discharge_V_Cell6", "Discharge_V_OCV", "Discharge_V_LV"
+                ];
+
+                function clearBatteryFields() {
+                    fieldIds.forEach(id => {
+                        const el = document.getElementById(id);
+                        if (!el) return;
+                        if (el.tagName === "SELECT") el.selectedIndex = 0;
+                        else el.value = "";
+                    });
+                }
+
+                if (!cleanJobNo) {
+                    clearBatteryFields();
+                    return null;
+                }
+
+                const url = buildPageHandlerUrl("BatteryDetailByJobNo", { jobNo: cleanJobNo });
+                const data = await fetchJson(url);
+                const item = data?.item;
+
+                if (!item) {
+                    clearBatteryFields();
+                    return null;
+                }
+
+                // Set #profileTypeSelect explicitly and trigger change to show the matching panel
+                const profileTypeVal = String(pickValue(item, "profileType", "ProfileType") || "").trim();
+                const profileSelect = document.getElementById("profileTypeSelect");
+                if (profileSelect && profileTypeVal) {
+                    const matchedOpt = Array.from(profileSelect.options).find(
+                        opt => opt.value.toLowerCase() === profileTypeVal.toLowerCase()
+                            || opt.text.toLowerCase() === profileTypeVal.toLowerCase()
+                    );
+                    if (matchedOpt) {
+                        profileSelect.value = matchedOpt.value;
+                        profileSelect.dispatchEvent(new Event("change", { bubbles: true }));
+                    }
+                }
+
+                fieldIds.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+
+                    // Handles both camelCase and PascalCase JSON keys
+                    const camelKey = id.charAt(0).toLowerCase() + id.slice(1);
+                    const val = pickValue(item, camelKey, id);
+
+                    if (el.tagName === "SELECT") {
+                        const strVal = val === "" || val === null || val === undefined ? "" : String(val).trim();
+                        if (strVal) {
+                            const matched = Array.from(el.options).find(
+                                opt => opt.value.toLowerCase() === strVal.toLowerCase() || opt.text.toLowerCase() === strVal.toLowerCase()
+                            );
+                            if (matched) el.value = matched.value;
+                            else el.add(new Option(strVal, strVal, true, true));
+                        } else {
+                            el.selectedIndex = 0;
+                        }
+                    } else {
+                        el.value = val === null || val === undefined ? "" : String(val);
+                    }
+                });
+
+                return item;
+            };
+
+            const IPS_SOLAR_FIELD_IDS = [
+                "IpsSolar_UsageProduct",
+                "IpsSolar_Backup_Watt",
+                "IpsSolar_Backup_DischargeAmp",
+                "IpsSolar_Backup_TimeMinutes",
+
+                "IpsSolar_Recv_SG_Cell1", "IpsSolar_Recv_SG_Cell2", "IpsSolar_Recv_SG_Cell3", "IpsSolar_Recv_SG_Cell4",
+                "IpsSolar_Recv_SG_Cell5", "IpsSolar_Recv_SG_Cell6", "IpsSolar_Recv_SG_OCV", "IpsSolar_Recv_SG_LV",
+
+                "IpsSolar_Recv_V_Cell1", "IpsSolar_Recv_V_Cell2", "IpsSolar_Recv_V_Cell3", "IpsSolar_Recv_V_Cell4",
+                "IpsSolar_Recv_V_Cell5", "IpsSolar_Recv_V_Cell6", "IpsSolar_Recv_V_OCV", "IpsSolar_Recv_V_LV",
+
+                "IpsSolar_Charge_SG_Cell1", "IpsSolar_Charge_SG_Cell2", "IpsSolar_Charge_SG_Cell3", "IpsSolar_Charge_SG_Cell4",
+                "IpsSolar_Charge_SG_Cell5", "IpsSolar_Charge_SG_Cell6", "IpsSolar_Charge_SG_OCV", "IpsSolar_Charge_SG_LV",
+
+                "IpsSolar_Charge_V_Cell1", "IpsSolar_Charge_V_Cell2", "IpsSolar_Charge_V_Cell3", "IpsSolar_Charge_V_Cell4",
+                "IpsSolar_Charge_V_Cell5", "IpsSolar_Charge_V_Cell6", "IpsSolar_Charge_V_OCV", "IpsSolar_Charge_V_LV"
+            ];
+
+            window.SaveIpsSolarBatteryDetail = function (jobNo) {
+                const cleanJobNo = (jobNo || $("#JobNo").val() || "").trim();
+                if (!cleanJobNo) {
+                    return $.Deferred().reject("JobNo is required to save IPS/Solar battery details.").promise();
+                }
+
+                const profileType = ($("#profileTypeSelect").val() || "").trim().toUpperCase();
+                if (profileType !== "IPS" && profileType !== "SOLAR") {
+                    return $.Deferred().resolve({ success: true, skipped: true }).promise();
+                }
+
+                const getStr = (id) => {
+                    const val = ($("#" + id).val() || "").trim();
+                    return val === "" ? null : val;
+                };
+
+                const getNum = (id) => {
+                    const val = ($("#" + id).val() || "").trim();
+                    return val === "" ? null : toNumber(val);
+                };
+
+                const record = {
+                    JobNo: cleanJobNo,
+                    BatteryCategory: profileType,
+                    UsageProduct: getStr("IpsSolar_UsageProduct"),
+
+                    Recv_SG_Cell1: getNum("IpsSolar_Recv_SG_Cell1"),
+                    Recv_SG_Cell2: getNum("IpsSolar_Recv_SG_Cell2"),
+                    Recv_SG_Cell3: getNum("IpsSolar_Recv_SG_Cell3"),
+                    Recv_SG_Cell4: getNum("IpsSolar_Recv_SG_Cell4"),
+                    Recv_SG_Cell5: getNum("IpsSolar_Recv_SG_Cell5"),
+                    Recv_SG_Cell6: getNum("IpsSolar_Recv_SG_Cell6"),
+                    Recv_SG_OCV: getNum("IpsSolar_Recv_SG_OCV"),
+                    Recv_SG_LV: getNum("IpsSolar_Recv_SG_LV"),
+
+                    Recv_V_Cell1: getNum("IpsSolar_Recv_V_Cell1"),
+                    Recv_V_Cell2: getNum("IpsSolar_Recv_V_Cell2"),
+                    Recv_V_Cell3: getNum("IpsSolar_Recv_V_Cell3"),
+                    Recv_V_Cell4: getNum("IpsSolar_Recv_V_Cell4"),
+                    Recv_V_Cell5: getNum("IpsSolar_Recv_V_Cell5"),
+                    Recv_V_Cell6: getNum("IpsSolar_Recv_V_Cell6"),
+                    Recv_V_OCV: getNum("IpsSolar_Recv_V_OCV"),
+                    Recv_V_LV: getNum("IpsSolar_Recv_V_LV"),
+
+                    Charge_SG_Cell1: getNum("IpsSolar_Charge_SG_Cell1"),
+                    Charge_SG_Cell2: getNum("IpsSolar_Charge_SG_Cell2"),
+                    Charge_SG_Cell3: getNum("IpsSolar_Charge_SG_Cell3"),
+                    Charge_SG_Cell4: getNum("IpsSolar_Charge_SG_Cell4"),
+                    Charge_SG_Cell5: getNum("IpsSolar_Charge_SG_Cell5"),
+                    Charge_SG_Cell6: getNum("IpsSolar_Charge_SG_Cell6"),
+                    Charge_SG_OCV: getNum("IpsSolar_Charge_SG_OCV"),
+                    Charge_SG_LV: getNum("IpsSolar_Charge_SG_LV"),
+
+                    Charge_V_Cell1: getNum("IpsSolar_Charge_V_Cell1"),
+                    Charge_V_Cell2: getNum("IpsSolar_Charge_V_Cell2"),
+                    Charge_V_Cell3: getNum("IpsSolar_Charge_V_Cell3"),
+                    Charge_V_Cell4: getNum("IpsSolar_Charge_V_Cell4"),
+                    Charge_V_Cell5: getNum("IpsSolar_Charge_V_Cell5"),
+                    Charge_V_Cell6: getNum("IpsSolar_Charge_V_Cell6"),
+                    Charge_V_OCV: getNum("IpsSolar_Charge_V_OCV"),
+                    Charge_V_LV: getNum("IpsSolar_Charge_V_LV"),
+
+                    Backup_Watt: getNum("IpsSolar_Backup_Watt"),
+                    Backup_DischargeAmp: getNum("IpsSolar_Backup_DischargeAmp"),
+                    Backup_TimeMinutes: getNum("IpsSolar_Backup_TimeMinutes")
+                };
+
+                const hasAnyValue = Object.entries(record).some(
+                    ([key, val]) => key !== "JobNo" && key !== "BatteryCategory" && val !== null
+                );
+                if (!hasAnyValue) {
+                    return $.Deferred().resolve({ success: true, skipped: true }).promise();
+                }
+
+                const antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
+                return $.ajax({
+                    url: buildPageHandlerUrl("SaveIpsSolarBatteryDetail"),
+                    type: "POST",
+                    contentType: "application/json; charset=utf-8",
+                    headers: antiForgeryToken ? { "RequestVerificationToken": antiForgeryToken } : {},
+                    data: JSON.stringify([record])
+                });
+            };
+
+            window.LoadIpsSolarBatteryDetailByJobNo = async function (jobNo) {
+                const cleanJobNo = (jobNo || document.getElementById("JobNo")?.value || "").trim();
+
+                function clearFields() {
+                    IPS_SOLAR_FIELD_IDS.forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el) el.value = "";
+                    });
+                }
+
+                if (!cleanJobNo) {
+                    clearFields();
+                    return null;
+                }
+
+                const data = await fetchJson(buildPageHandlerUrl("IpsSolarBatteryDetailByJobNo", { jobNo: cleanJobNo }));
+                const item = data?.item;
+
+                if (!item) {
+                    clearFields();
+                    return null;
+                }
+
+                const categoryVal = String(pickValue(item, "batteryCategory", "BatteryCategory") || "").trim();
+                const profileSelect = document.getElementById("profileTypeSelect");
+                if (profileSelect && categoryVal) {
+                    const matchedOpt = Array.from(profileSelect.options).find(
+                        opt => opt.value.toLowerCase() === categoryVal.toLowerCase()
+                            || opt.text.toLowerCase() === categoryVal.toLowerCase()
+                    );
+                    if (matchedOpt) {
+                        profileSelect.value = matchedOpt.value;
+                        profileSelect.dispatchEvent(new Event("change", { bubbles: true }));
+                    }
+                }
+
+                IPS_SOLAR_FIELD_IDS.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+
+                    const propName = id.replace(/^IpsSolar_/, "");
+                    const camelKey = propName.charAt(0).toLowerCase() + propName.slice(1);
+                    const val = pickValue(item, camelKey, propName);
+                    el.value = val === null || val === undefined ? "" : String(val);
+                });
+
+                return item;
+            };
+
+            const LIION_FIELD_IDS = [
+                "LiIon_VehicleType",
+                "LiIon_ChargerCondition",
+                "LiIon_VehicleCondition",
+                "LiIon_RoadCondition",
+                "LiIon_BMSCondition",
+                "LiIon_PassengerLoad",
+                "LiIon_Mileage"
+            ];
+
+            window.SaveLiIonBatteryDetail = function (jobNo) {
+                const cleanJobNo = (jobNo || $("#JobNo").val() || "").trim();
+                if (!cleanJobNo) {
+                    return $.Deferred().reject("JobNo is required to save Li-ion battery details.").promise();
+                }
+
+                const profileType = ($("#profileTypeSelect").val() || "").trim().toUpperCase();
+                if (profileType !== "LIION") {
+                    return $.Deferred().resolve({ success: true, skipped: true }).promise();
+                }
+
+                const getStr = (id) => {
+                    const el = document.getElementById(id);
+                    const val = el ? String(el.value ?? "").trim() : "";
+                    return val === "" ? null : val;
+                };
+
+                const getInt = (id) => {
+                    const el = document.getElementById(id);
+                    const val = el ? String(el.value ?? "").trim() : "";
+                    if (val === "") return null;
+                    const parsed = parseInt(val, 10);
+                    return Number.isFinite(parsed) ? parsed : null;
+                };
+
+                const getNum = (id) => {
+                    const el = document.getElementById(id);
+                    const val = el ? String(el.value ?? "").trim() : "";
+                    return val === "" ? null : toNumber(val);
+                };
+
+                const record = {
+                    JobNo: cleanJobNo,
+                    VehicleType: getStr("LiIon_VehicleType"),
+                    ChargerCondition: getStr("LiIon_ChargerCondition"),
+                    VehicleCondition: getStr("LiIon_VehicleCondition"),
+                    RoadCondition: getStr("LiIon_RoadCondition"),
+                    BMSCondition: getStr("LiIon_BMSCondition"),
+                    PassengerLoad: getInt("LiIon_PassengerLoad"),
+                    Mileage: getNum("LiIon_Mileage")
+                };
+
+                const hasAnyValue = Object.entries(record).some(([key, val]) => key !== "JobNo" && val !== null);
+                if (!hasAnyValue) {
+                    return $.Deferred().resolve({ success: true, skipped: true }).promise();
+                }
+
+                const antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
+                return $.ajax({
+                    url: buildPageHandlerUrl("SaveLiIonBatteryDetail"),
+                    type: "POST",
+                    contentType: "application/json; charset=utf-8",
+                    headers: antiForgeryToken ? { "RequestVerificationToken": antiForgeryToken } : {},
+                    data: JSON.stringify([record])
+                });
+            };
+
+            window.LoadLiIonBatteryDetailByJobNo = async function (jobNo) {
+                const cleanJobNo = (jobNo || document.getElementById("JobNo")?.value || "").trim();
+
+                function clearFields() {
+                    LIION_FIELD_IDS.forEach(id => {
+                        const el = document.getElementById(id);
+                        if (!el) return;
+                        if (el.tagName === "SELECT") el.selectedIndex = 0;
+                        else el.value = "";
+                    });
+                }
+
+                if (!cleanJobNo) {
+                    clearFields();
+                    return null;
+                }
+
+                const data = await fetchJson(buildPageHandlerUrl("LiIonBatteryDetailByJobNo", { jobNo: cleanJobNo }));
+                const item = data?.item;
+
+                if (!item) {
+                    clearFields();
+                    return null;
+                }
+
+                const itemMap = new Map(
+                    Object.entries(item).map(([k, v]) => [k.toLowerCase(), v])
+                );
+
+                LIION_FIELD_IDS.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+
+                    const propName = id.replace(/^LiIon_/, "").toLowerCase();
+                    const val = itemMap.get(propName);
+
+                    if (el.tagName === "SELECT") {
+                        const strVal = val === null || val === undefined ? "" : String(val).trim();
+                        if (strVal) {
+                            const matched = Array.from(el.options).find(
+                                opt => opt.value.toLowerCase() === strVal.toLowerCase()
+                                    || opt.text.toLowerCase() === strVal.toLowerCase()
+                            );
+                            if (matched) el.value = matched.value;
+                            else el.add(new Option(strVal, strVal, true, true));
+                        } else {
+                            el.selectedIndex = 0;
+                        }
+                    } else {
+                        el.value = val === null || val === undefined ? "" : String(val);
+                    }
+                });
+
+                
+                const profileSelect = document.getElementById("profileTypeSelect");
+                    if (profileSelect) {
+                        profileSelect.value = "LIION";
+                        profileSelect.dispatchEvent(new Event("change", { bubbles: true }));
+                }
+
+                return item;
+            };
+
+
+
+         const IPS_ONLY_FIELD_IDS = [
+            "Input_FaultyType",
+            "txtReplacementBarcode",
+            "Input_TechnicianFoundProblem",
+            "Input_TechnicianSolution",
+            "Input_TechnicianRemarks"
+        ];
+
+        function getAntiForgeryToken() {
+            const inputToken = ($('input[name="__RequestVerificationToken"]').val() || "").trim();
+            if (inputToken) return inputToken;
+
+            const metaToken = (
+                document.querySelector('meta[name="csrf-token"], meta[name="request-verification-token"]')?.content || ""
+            ).trim();
+            if (metaToken) return metaToken;
+
+            const cookieMatch = document.cookie.match(/(?:^|;\s*)(?:XSRF-TOKEN|__RequestVerificationToken)=([^;]+)/i);
+            return cookieMatch ? decodeURIComponent(cookieMatch[1]) : "";
+        }
+
+        window.UpdateJobCardIpsOnly = function (jobNo) {
+            const cleanJobNo = (jobNo || $("#JobNo").val() || "").trim();
+            if (!cleanJobNo) {
+                return $.Deferred().reject("JobNo is required to update IPS Only details.").promise();
+            }
+
+            const profileType = ($("#profileTypeSelect").val() || "").trim().toUpperCase();
+            if (profileType !== "IPSONLY") {
+                return $.Deferred().resolve({ success: true, skipped: true }).promise();
+            }
+
+            const getVal = (id) => {
+                const el = document.getElementById(id);
+                const val = el ? String(el.value ?? "").trim() : "";
+                return val === "" ? null : val;
+            };
+
+            const payload = {
+                JobNo: cleanJobNo,
+                FaultyType: getVal("Input_FaultyType"),
+                ReplacementBatteryBarcode: getVal("txtReplacementBarcode"),
+                TechnicianFoundProblem: getVal("Input_TechnicianFoundProblem"),
+                TechnicianSolution: getVal("Input_TechnicianSolution"),
+                TechnicianRemarks: getVal("Input_TechnicianRemarks")
+            };
+
+            const antiForgeryToken = getAntiForgeryToken();
+            const headers = {};
+            if (antiForgeryToken) {
+                headers["RequestVerificationToken"] = antiForgeryToken;
+                headers["X-XSRF-TOKEN"] = antiForgeryToken;
+            }
+
+            return $.ajax({
+                url: buildPageHandlerUrl("UpdateJobCardIpsOnly"),
+                type: "POST",
+                contentType: "application/json; charset=utf-8",
+                headers,
+                data: JSON.stringify(payload)
+            });
+        };
+
+        window.SaveJobCardIpsOnly = window.UpdateJobCardIpsOnly;
+
+        window.LoadJobCardIpsOnlyByJobNo = async function (jobNo) {
+            const cleanJobNo = (jobNo || document.getElementById("JobNo")?.value || "").trim();
+
+            if (!cleanJobNo) {
+                IPS_ONLY_FIELD_IDS.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = "";
+                });
+                return null;
+            }
+
+            const data = await fetchJson(buildPageHandlerUrl("JobCardIpsOnlyByJobNo", { jobNo: cleanJobNo }));
+            const item = data?.item;
+            if (!item) return null;
+
+            const itemMap = new Map(
+                Object.entries(item).map(([k, v]) => [k.toLowerCase(), v])
+            );
+
+            const idToProp = {
+                Input_FaultyType: "faultytype",
+                txtReplacementBarcode: "replacementbatterybarcode",
+                Input_TechnicianFoundProblem: "technicianfoundproblem",
+                Input_TechnicianSolution: "techniciansolution",
+                Input_TechnicianRemarks: "technicianremarks"
+            };
+
+            let hasAnyIpsOnlyValue = false;
+
+            IPS_ONLY_FIELD_IDS.forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const val = itemMap.get(idToProp[id]);
+                const strVal = val === null || val === undefined ? "" : String(val).trim();
+                el.value = val === null || val === undefined ? "" : String(val);
+                if (strVal !== "") hasAnyIpsOnlyValue = true;
+            });
+
+            const profileSelect = document.getElementById("profileTypeSelect");
+            if (hasAnyIpsOnlyValue && profileSelect) {
+                const matched = Array.from(profileSelect.options).find(
+                    opt => opt.value.trim().toUpperCase() === "IPSONLY"
+                );
+                if (matched && profileSelect.value !== matched.value) {
+                    profileSelect.value = matched.value;
+                    profileSelect.dispatchEvent(new Event("change", { bubbles: true }));
+                }
+            }
+
+            return item;
+        };
+
+
+
+
+
+
+
+
+
+
+
+
+      
             document.addEventListener("DOMContentLoaded", function () {
+                
                 initServiceModeAndDefaults();
                 initProfilePanels();
                 initCustomerSearch();
@@ -2539,9 +3113,44 @@
                     window.location.href = new URL("./JobCardList", window.location.href).toString();
                 });
 
-                document.getElementById("btnSaveJobCard")?.addEventListener("click", e => {
+                document.getElementById("btnSaveJobCard")?.addEventListener("click", async (e) => {
                     e.preventDefault();
-                    window.StoreJobCard2DB();
+
+                    try {
+                        // 1. Save Job Card first and wait for the result
+                        const jobRes = await window.StoreJobCard2DB();
+                        if (!jobRes) return; // validation failed
+
+                        const savedJobNo = jobRes?.jobNo || jobRes?.JobNo || ($("#JobNo").val() || "").trim();
+
+                        const profileType = ($("#profileTypeSelect").val() || "").trim();
+
+                        // 2. Now run Spare Parts and Battery Detail separately
+                        await window.SaveSpareParts(savedJobNo);
+                        await window.DeleteBatteryDetails(savedJobNo);
+                        
+                        if (profileType === "EV" || profileType === "ER") {
+                             await window.SaveBatteryDetail(savedJobNo);
+                        }
+                        if (profileType === "IPS" || profileType === "SOLAR") {
+                           await window.SaveIpsSolarBatteryDetail(savedJobNo);
+                        }
+                        if (profileType === "LIION") {
+                           await window.SaveLiIonBatteryDetail(savedJobNo);
+                        }
+                        if (profileType === "IPSONLY") {
+                            await window.UpdateJobCardIpsOnly(savedJobNo);
+                        }
+                        
+
+                        alert(jobRes?.message || "Job card, spare parts, and battery details saved successfully!");
+                        window.location.href = "/Service/JobCard";
+                    } catch (xhr) {
+                        const msg = typeof xhr === "string"
+                            ? xhr
+                            : (xhr?.responseJSON?.message || xhr?.responseText || xhr?.statusText || "Unknown error");
+                        alert("An error occurred while saving: " + msg);
+                    }
                 });
 
                 const initialJobNo = (document.getElementById("JobNo")?.value || "").trim();
@@ -2549,7 +3158,22 @@
                     window.LoadSparePartsByJobNo(initialJobNo).catch(err =>
                         console.error("Initial spare parts load failed:", err)
                     );
+                    window.LoadBatteryDetailByJobNo(initialJobNo).catch(err =>
+                        console.error("Initial battery detail load failed:", err)
+                    );
+                    window.LoadIpsSolarBatteryDetailByJobNo(initialJobNo).catch(err =>
+                        console.error("Initial IPS/Solar battery load failed:", err)
+                    );
+                    window.LoadLiIonBatteryDetailByJobNo(initialJobNo).catch(err =>
+                        console.error("Initial Li-ion battery detail load failed:", err)
+                    );
+                    window.LoadJobCardIpsOnlyByJobNo(initialJobNo).catch(err =>
+                        console.error("Initial IPS Only load failed:", err)
+                    );
                 }
+
+
+
             });
 
             document.addEventListener("jobcard:loaded", function (e) {
@@ -2558,8 +3182,23 @@
                     window.LoadSparePartsByJobNo(jobNo).catch(err =>
                         console.error("Spare parts load after jobcard:loaded failed:", err)
                     );
+                    window.LoadBatteryDetailByJobNo(jobNo).catch(err =>
+                        console.error("Battery detail load after jobcard:loaded failed:", err)
+                    );
+                     window.LoadIpsSolarBatteryDetailByJobNo(jobNo).catch(err =>
+                        console.error("IPS Solar Battery detail load after jobcard:loaded failed:", err)
+                    );
+                    window.LoadLiIonBatteryDetailByJobNo(jobNo).catch(err =>
+                        console.error("Li-ion Battery detail load after jobcard:loaded failed:", err)
+                    );
+                    window.LoadJobCardIpsOnlyByJobNo(jobNo).catch(err =>
+                        console.error("IPS Only load failed:", err)
+                    );
                 }
             });
+
+
+
         })();
     </script>
 }

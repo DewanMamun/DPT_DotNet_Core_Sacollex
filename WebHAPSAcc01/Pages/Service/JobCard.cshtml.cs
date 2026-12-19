@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Data;
@@ -1345,5 +1346,985 @@ namespace WebSacollex.Pages.Service
 
 
 
+
+        // First run the delete and Update query to remove existing battery details for the given JobNo. 
+        public class DeleteBatteryRequest
+        {
+            public string? JobNo { get; set; }
+            public string? ProfileType { get; set; }
+            public bool ClearIpsOnlyFields { get; set; }
+
+            public string? FaultyType { get; set; }
+            public string? ReplacementBatteryBarcode { get; set; }
+            public string? TechnicianFoundProblem { get; set; }
+            public string? TechnicianSolution { get; set; }
+            public string? TechnicianRemarks { get; set; }
+        }
+        public async Task<IActionResult> OnPostDeleteBatteryDetailsAsync([FromBody] DeleteBatteryRequest? request)
+        {
+            var cleanJobNo = request?.JobNo?.Trim();
+            if (string.IsNullOrWhiteSpace(cleanJobNo))
+            {
+                return BadRequest(new { success = false, message = "JobNo is required to delete battery details." });
+            }
+
+            var profileType = request?.ProfileType?.Trim().ToUpperInvariant();
+            bool shouldUpdateJobCard = profileType == "IPSONLY" || request?.ClearIpsOnlyFields == true;
+
+            const string deleteSql = @"
+        DELETE FROM dbo.JobCardBatteryDetail WHERE [JobNo] = @JobNo;
+        DELETE FROM dbo.JobCardIPSSolarBatteryDetail WHERE [JobNo] = @JobNo;
+        DELETE FROM dbo.JobCardLiIonBatteryDetail WHERE [JobNo] = @JobNo;";
+
+            const string updateJobCardSql = @"
+        UPDATE dbo.JobCard
+        SET [FaultyType] = @FaultyType,
+            [ReplacementBatteryBarcode] = @ReplacementBatteryBarcode,
+            [TechnicianFoundProblem] = @TechnicianFoundProblem,
+            [TechnicianSolution] = @TechnicianSolution,
+            [TechnicianRemarks] = @TechnicianRemarks
+        WHERE RTRIM(LTRIM([JobNo])) = @JobNo;";
+
+            await using var conn = (SqlConnection)CreateConnection();
+            if (conn.State != ConnectionState.Open)
+            {
+                await conn.OpenAsync();
+            }
+
+            await using var tx = (SqlTransaction)await conn.BeginTransactionAsync();
+
+            try
+            {
+                int deletedRows;
+                await using (var deleteCmd = new SqlCommand(deleteSql, conn, tx))
+                {
+                    deleteCmd.Parameters.Add("@JobNo", SqlDbType.NVarChar, 50).Value = cleanJobNo;
+                    deletedRows = await deleteCmd.ExecuteNonQueryAsync();
+                }
+
+                int updatedRows = 0;
+                if (shouldUpdateJobCard)
+                {
+                    string? faultyType = request!.ClearIpsOnlyFields ? null : request.FaultyType?.Trim();
+                    string? replacementBarcode = request.ClearIpsOnlyFields ? null : request.ReplacementBatteryBarcode?.Trim();
+                    string? foundProblem = request.ClearIpsOnlyFields ? null : request.TechnicianFoundProblem;
+                    string? solution = request.ClearIpsOnlyFields ? null : request.TechnicianSolution;
+                    string? remarks = request.ClearIpsOnlyFields ? null : request.TechnicianRemarks;
+
+                    await using var updateCmd = new SqlCommand(updateJobCardSql, conn, tx);
+                    updateCmd.Parameters.Add("@JobNo", SqlDbType.NVarChar, 50).Value = cleanJobNo;
+                    updateCmd.Parameters.Add("@FaultyType", SqlDbType.NVarChar, 150).Value =
+                        string.IsNullOrWhiteSpace(faultyType) ? DBNull.Value : faultyType;
+                    updateCmd.Parameters.Add("@ReplacementBatteryBarcode", SqlDbType.NVarChar, 100).Value =
+                        string.IsNullOrWhiteSpace(replacementBarcode) ? DBNull.Value : replacementBarcode;
+                    updateCmd.Parameters.Add("@TechnicianFoundProblem", SqlDbType.NVarChar, -1).Value =
+                        (object?)foundProblem ?? DBNull.Value;
+                    updateCmd.Parameters.Add("@TechnicianSolution", SqlDbType.NVarChar, -1).Value =
+                        (object?)solution ?? DBNull.Value;
+                    updateCmd.Parameters.Add("@TechnicianRemarks", SqlDbType.NVarChar, -1).Value =
+                        (object?)remarks ?? DBNull.Value;
+
+                    updatedRows = await updateCmd.ExecuteNonQueryAsync();
+                }
+
+                await tx.CommitAsync();
+
+                return new JsonResult(new
+                {
+                    success = true,
+                    deletedRows,
+                    updatedRows
+                });
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    await tx.RollbackAsync();
+                }
+                catch
+                {
+                    // Ignore rollback errors if connection is already faulted
+                }
+
+                return StatusCode(500, new { success = false, message = $"Error deleting/updating battery details: {ex.Message}" });
+            }
+        }
+
+        // INSERT Function-EV & ER Battery Detail
+
+
+        public class JobCardBatteryDetailInputModel
+        {
+            public string? JobNo { get; set; }
+            public string? ProfileType { get; set; }
+            public string? VehicleType { get; set; }
+            public string? ChargerCondition { get; set; }
+            public string? VehicleCondition { get; set; }
+            public string? RoadCondition { get; set; }
+            public decimal? Mileage { get; set; }
+
+            public decimal? InitCharge_SG_Cell1 { get; set; }
+            public decimal? InitCharge_SG_Cell2 { get; set; }
+            public decimal? InitCharge_SG_Cell3 { get; set; }
+            public decimal? InitCharge_SG_Cell4 { get; set; }
+            public decimal? InitCharge_SG_Cell5 { get; set; }
+            public decimal? InitCharge_SG_Cell6 { get; set; }
+            public decimal? InitCharge_SG_OCV { get; set; }
+            public decimal? InitCharge_SG_LV { get; set; }
+
+            public decimal? InitCharge_V_Cell1 { get; set; }
+            public decimal? InitCharge_V_Cell2 { get; set; }
+            public decimal? InitCharge_V_Cell3 { get; set; }
+            public decimal? InitCharge_V_Cell4 { get; set; }
+            public decimal? InitCharge_V_Cell5 { get; set; }
+            public decimal? InitCharge_V_Cell6 { get; set; }
+            public decimal? InitCharge_V_OCV { get; set; }
+            public decimal? InitCharge_V_LV { get; set; }
+
+            public decimal? Discharge_SG_Cell1 { get; set; }
+            public decimal? Discharge_SG_Cell2 { get; set; }
+            public decimal? Discharge_SG_Cell3 { get; set; }
+            public decimal? Discharge_SG_Cell4 { get; set; }
+            public decimal? Discharge_SG_Cell5 { get; set; }
+            public decimal? Discharge_SG_Cell6 { get; set; }
+            public decimal? Discharge_SG_OCV { get; set; }
+            public decimal? Discharge_SG_LV { get; set; }
+
+            public decimal? Discharge_V_Cell1 { get; set; }
+            public decimal? Discharge_V_Cell2 { get; set; }
+            public decimal? Discharge_V_Cell3 { get; set; }
+            public decimal? Discharge_V_Cell4 { get; set; }
+            public decimal? Discharge_V_Cell5 { get; set; }
+            public decimal? Discharge_V_Cell6 { get; set; }
+            public decimal? Discharge_V_OCV { get; set; }
+            public decimal? Discharge_V_LV { get; set; }
+        }
+
+        public async Task<IActionResult> OnPostSaveBatteryDetailAsync([FromBody] List<JobCardBatteryDetailInputModel> model)
+        {
+            if (model == null || model.Count == 0)
+            {
+                return BadRequest(new { success = false, message = "No EV battery detail data received." });
+            }
+
+            await using var conn = (SqlConnection)CreateConnection();
+            if (conn.State != ConnectionState.Open)
+            {
+                await conn.OpenAsync();
+            }
+
+            await using var tx = (SqlTransaction)await conn.BeginTransactionAsync();
+
+            const string insertSql = @"
+            INSERT INTO dbo.JobCardBatteryDetail
+            ([JobNo], [ProfileType], [VehicleType], [ChargerCondition], [VehicleCondition], [RoadCondition], [Mileage],
+             [InitCharge_SG_Cell1], [InitCharge_SG_Cell2], [InitCharge_SG_Cell3], [InitCharge_SG_Cell4],
+             [InitCharge_SG_Cell5], [InitCharge_SG_Cell6], [InitCharge_SG_OCV], [InitCharge_SG_LV],
+             [InitCharge_V_Cell1], [InitCharge_V_Cell2], [InitCharge_V_Cell3], [InitCharge_V_Cell4],
+             [InitCharge_V_Cell5], [InitCharge_V_Cell6], [InitCharge_V_OCV], [InitCharge_V_LV],
+             [Discharge_SG_Cell1], [Discharge_SG_Cell2], [Discharge_SG_Cell3], [Discharge_SG_Cell4],
+             [Discharge_SG_Cell5], [Discharge_SG_Cell6], [Discharge_SG_OCV], [Discharge_SG_LV],
+             [Discharge_V_Cell1], [Discharge_V_Cell2], [Discharge_V_Cell3], [Discharge_V_Cell4],
+             [Discharge_V_Cell5], [Discharge_V_Cell6], [Discharge_V_OCV], [Discharge_V_LV])
+            VALUES
+            (@JobNo, @ProfileType, @VehicleType, @ChargerCondition, @VehicleCondition, @RoadCondition, @Mileage,
+             @InitCharge_SG_Cell1, @InitCharge_SG_Cell2, @InitCharge_SG_Cell3, @InitCharge_SG_Cell4,
+             @InitCharge_SG_Cell5, @InitCharge_SG_Cell6, @InitCharge_SG_OCV, @InitCharge_SG_LV,
+             @InitCharge_V_Cell1, @InitCharge_V_Cell2, @InitCharge_V_Cell3, @InitCharge_V_Cell4,
+             @InitCharge_V_Cell5, @InitCharge_V_Cell6, @InitCharge_V_OCV, @InitCharge_V_LV,
+             @Discharge_SG_Cell1, @Discharge_SG_Cell2, @Discharge_SG_Cell3, @Discharge_SG_Cell4,
+             @Discharge_SG_Cell5, @Discharge_SG_Cell6, @Discharge_SG_OCV, @Discharge_SG_LV,
+             @Discharge_V_Cell1, @Discharge_V_Cell2, @Discharge_V_Cell3, @Discharge_V_Cell4,
+             @Discharge_V_Cell5, @Discharge_V_Cell6, @Discharge_V_OCV, @Discharge_V_LV);";
+
+            static void AddDecimalParam(SqlCommand cmd, string name, decimal? value, byte precision, byte scale)
+            {
+                var param = cmd.Parameters.Add(name, SqlDbType.Decimal);
+                param.Precision = precision;
+                param.Scale = scale;
+                param.Value = (object?)value ?? DBNull.Value;
+            }
+
+            try
+            {
+                foreach (var item in model)
+                {
+                    var jobNoTrimmed = item.JobNo?.Trim();
+
+                    await using var cmd = new SqlCommand(insertSql, conn, tx);
+
+                    cmd.Parameters.Add("@JobNo", SqlDbType.NVarChar, 50).Value = (object?)jobNoTrimmed ?? DBNull.Value;
+                    cmd.Parameters.Add("@VehicleType", SqlDbType.NVarChar, 100).Value = (object?)item.VehicleType ?? DBNull.Value;
+                    cmd.Parameters.Add("@ProfileType", SqlDbType.NVarChar, 100).Value = (object?)item.ProfileType ?? DBNull.Value;
+                    cmd.Parameters.Add("@ChargerCondition", SqlDbType.VarChar, 20).Value = (object?)item.ChargerCondition ?? DBNull.Value;
+                    cmd.Parameters.Add("@VehicleCondition", SqlDbType.VarChar, 20).Value = (object?)item.VehicleCondition ?? DBNull.Value;
+                    cmd.Parameters.Add("@RoadCondition", SqlDbType.NVarChar, 100).Value = (object?)item.RoadCondition ?? DBNull.Value;
+
+                    AddDecimalParam(cmd, "@Mileage", item.Mileage, 18, 2);
+
+                    // InitCharge SG (decimal 10, 3)
+                    AddDecimalParam(cmd, "@InitCharge_SG_Cell1", item.InitCharge_SG_Cell1, 10, 3);
+                    AddDecimalParam(cmd, "@InitCharge_SG_Cell2", item.InitCharge_SG_Cell2, 10, 3);
+                    AddDecimalParam(cmd, "@InitCharge_SG_Cell3", item.InitCharge_SG_Cell3, 10, 3);
+                    AddDecimalParam(cmd, "@InitCharge_SG_Cell4", item.InitCharge_SG_Cell4, 10, 3);
+                    AddDecimalParam(cmd, "@InitCharge_SG_Cell5", item.InitCharge_SG_Cell5, 10, 3);
+                    AddDecimalParam(cmd, "@InitCharge_SG_Cell6", item.InitCharge_SG_Cell6, 10, 3);
+                    AddDecimalParam(cmd, "@InitCharge_SG_OCV", item.InitCharge_SG_OCV, 10, 3);
+                    AddDecimalParam(cmd, "@InitCharge_SG_LV", item.InitCharge_SG_LV, 10, 3);
+
+                    // InitCharge V (decimal 10, 3)
+                    AddDecimalParam(cmd, "@InitCharge_V_Cell1", item.InitCharge_V_Cell1, 10, 3);
+                    AddDecimalParam(cmd, "@InitCharge_V_Cell2", item.InitCharge_V_Cell2, 10, 3);
+                    AddDecimalParam(cmd, "@InitCharge_V_Cell3", item.InitCharge_V_Cell3, 10, 3);
+                    AddDecimalParam(cmd, "@InitCharge_V_Cell4", item.InitCharge_V_Cell4, 10, 3);
+                    AddDecimalParam(cmd, "@InitCharge_V_Cell5", item.InitCharge_V_Cell5, 10, 3);
+                    AddDecimalParam(cmd, "@InitCharge_V_Cell6", item.InitCharge_V_Cell6, 10, 3);
+                    AddDecimalParam(cmd, "@InitCharge_V_OCV", item.InitCharge_V_OCV, 10, 3);
+                    AddDecimalParam(cmd, "@InitCharge_V_LV", item.InitCharge_V_LV, 10, 3);
+
+                    // Discharge SG (decimal 10, 3)
+                    AddDecimalParam(cmd, "@Discharge_SG_Cell1", item.Discharge_SG_Cell1, 10, 3);
+                    AddDecimalParam(cmd, "@Discharge_SG_Cell2", item.Discharge_SG_Cell2, 10, 3);
+                    AddDecimalParam(cmd, "@Discharge_SG_Cell3", item.Discharge_SG_Cell3, 10, 3);
+                    AddDecimalParam(cmd, "@Discharge_SG_Cell4", item.Discharge_SG_Cell4, 10, 3);
+                    AddDecimalParam(cmd, "@Discharge_SG_Cell5", item.Discharge_SG_Cell5, 10, 3);
+                    AddDecimalParam(cmd, "@Discharge_SG_Cell6", item.Discharge_SG_Cell6, 10, 3);
+                    AddDecimalParam(cmd, "@Discharge_SG_OCV", item.Discharge_SG_OCV, 10, 3);
+                    AddDecimalParam(cmd, "@Discharge_SG_LV", item.Discharge_SG_LV, 10, 3);
+
+                    // Discharge V (decimal 10, 3)
+                    AddDecimalParam(cmd, "@Discharge_V_Cell1", item.Discharge_V_Cell1, 10, 3);
+                    AddDecimalParam(cmd, "@Discharge_V_Cell2", item.Discharge_V_Cell2, 10, 3);
+                    AddDecimalParam(cmd, "@Discharge_V_Cell3", item.Discharge_V_Cell3, 10, 3);
+                    AddDecimalParam(cmd, "@Discharge_V_Cell4", item.Discharge_V_Cell4, 10, 3);
+                    AddDecimalParam(cmd, "@Discharge_V_Cell5", item.Discharge_V_Cell5, 10, 3);
+                    AddDecimalParam(cmd, "@Discharge_V_Cell6", item.Discharge_V_Cell6, 10, 3);
+                    AddDecimalParam(cmd, "@Discharge_V_OCV", item.Discharge_V_OCV, 10, 3);
+                    AddDecimalParam(cmd, "@Discharge_V_LV", item.Discharge_V_LV, 10, 3);
+
+                    await cmd.ExecuteNonQueryAsync();
+                }
+
+                await tx.CommitAsync();
+                return new JsonResult(new { success = true, message = "EV battery detail saved successfully!" });
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    await tx.RollbackAsync();
+                }
+                catch
+                {
+                    // Ignore rollback errors if connection is already faulted
+                }
+
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        public async Task<IActionResult> OnGetBatteryDetailByJobNoAsync(string? jobNo)
+        {
+            var cleanJobNo = jobNo?.Trim();
+            if (string.IsNullOrWhiteSpace(cleanJobNo))
+            {
+                return new JsonResult(new { success = true, item = (object?)null });
+            }
+
+            const string sql = @"
+            SELECT TOP 1
+                [JobNo], [ProfileType], [VehicleType], [ChargerCondition], [VehicleCondition], [RoadCondition], [Mileage],
+                [InitCharge_SG_Cell1], [InitCharge_SG_Cell2], [InitCharge_SG_Cell3], [InitCharge_SG_Cell4],
+                [InitCharge_SG_Cell5], [InitCharge_SG_Cell6], [InitCharge_SG_OCV], [InitCharge_SG_LV],
+                [InitCharge_V_Cell1], [InitCharge_V_Cell2], [InitCharge_V_Cell3], [InitCharge_V_Cell4],
+                [InitCharge_V_Cell5], [InitCharge_V_Cell6], [InitCharge_V_OCV], [InitCharge_V_LV],
+                [Discharge_SG_Cell1], [Discharge_SG_Cell2], [Discharge_SG_Cell3], [Discharge_SG_Cell4],
+                [Discharge_SG_Cell5], [Discharge_SG_Cell6], [Discharge_SG_OCV], [Discharge_SG_LV],
+                [Discharge_V_Cell1], [Discharge_V_Cell2], [Discharge_V_Cell3], [Discharge_V_Cell4],
+                [Discharge_V_Cell5], [Discharge_V_Cell6], [Discharge_V_OCV], [Discharge_V_LV]
+            FROM dbo.JobCardBatteryDetail
+            WHERE [JobNo] = @JobNo;";
+
+            try
+            {
+                await using var conn = (SqlConnection)CreateConnection();
+                if (conn.State != ConnectionState.Open)
+                {
+                    await conn.OpenAsync();
+                }
+
+                await using var cmd = new SqlCommand(sql, conn);
+                cmd.Parameters.Add("@JobNo", SqlDbType.NVarChar, 50).Value = cleanJobNo;
+
+                await using var reader = await cmd.ExecuteReaderAsync();
+                if (!await reader.ReadAsync())
+                {
+                    return new JsonResult(new { success = true, item = (object?)null });
+                }
+
+                static decimal? GetNullableDecimal(SqlDataReader r, string col)
+                {
+                    int idx = r.GetOrdinal(col);
+                    return r.IsDBNull(idx) ? null : r.GetDecimal(idx);
+                }
+
+                static string? GetNullableString(SqlDataReader r, string col)
+                {
+                    int idx = r.GetOrdinal(col);
+                    return r.IsDBNull(idx) ? null : r.GetString(idx).Trim();
+                }
+
+                var item = new JobCardBatteryDetailInputModel
+                {
+                    JobNo = GetNullableString(reader, "JobNo"),
+                    ProfileType = GetNullableString(reader, "ProfileType"),
+                    VehicleType = GetNullableString(reader, "VehicleType"),
+                    ChargerCondition = GetNullableString(reader, "ChargerCondition"),
+                    VehicleCondition = GetNullableString(reader, "VehicleCondition"),
+                    RoadCondition = GetNullableString(reader, "RoadCondition"),
+                    Mileage = GetNullableDecimal(reader, "Mileage"),
+
+                    InitCharge_SG_Cell1 = GetNullableDecimal(reader, "InitCharge_SG_Cell1"),
+                    InitCharge_SG_Cell2 = GetNullableDecimal(reader, "InitCharge_SG_Cell2"),
+                    InitCharge_SG_Cell3 = GetNullableDecimal(reader, "InitCharge_SG_Cell3"),
+                    InitCharge_SG_Cell4 = GetNullableDecimal(reader, "InitCharge_SG_Cell4"),
+                    InitCharge_SG_Cell5 = GetNullableDecimal(reader, "InitCharge_SG_Cell5"),
+                    InitCharge_SG_Cell6 = GetNullableDecimal(reader, "InitCharge_SG_Cell6"),
+                    InitCharge_SG_OCV = GetNullableDecimal(reader, "InitCharge_SG_OCV"),
+                    InitCharge_SG_LV = GetNullableDecimal(reader, "InitCharge_SG_LV"),
+
+                    InitCharge_V_Cell1 = GetNullableDecimal(reader, "InitCharge_V_Cell1"),
+                    InitCharge_V_Cell2 = GetNullableDecimal(reader, "InitCharge_V_Cell2"),
+                    InitCharge_V_Cell3 = GetNullableDecimal(reader, "InitCharge_V_Cell3"),
+                    InitCharge_V_Cell4 = GetNullableDecimal(reader, "InitCharge_V_Cell4"),
+                    InitCharge_V_Cell5 = GetNullableDecimal(reader, "InitCharge_V_Cell5"),
+                    InitCharge_V_Cell6 = GetNullableDecimal(reader, "InitCharge_V_Cell6"),
+                    InitCharge_V_OCV = GetNullableDecimal(reader, "InitCharge_V_OCV"),
+                    InitCharge_V_LV = GetNullableDecimal(reader, "InitCharge_V_LV"),
+
+                    Discharge_SG_Cell1 = GetNullableDecimal(reader, "Discharge_SG_Cell1"),
+                    Discharge_SG_Cell2 = GetNullableDecimal(reader, "Discharge_SG_Cell2"),
+                    Discharge_SG_Cell3 = GetNullableDecimal(reader, "Discharge_SG_Cell3"),
+                    Discharge_SG_Cell4 = GetNullableDecimal(reader, "Discharge_SG_Cell4"),
+                    Discharge_SG_Cell5 = GetNullableDecimal(reader, "Discharge_SG_Cell5"),
+                    Discharge_SG_Cell6 = GetNullableDecimal(reader, "Discharge_SG_Cell6"),
+                    Discharge_SG_OCV = GetNullableDecimal(reader, "Discharge_SG_OCV"),
+                    Discharge_SG_LV = GetNullableDecimal(reader, "Discharge_SG_LV"),
+
+                    Discharge_V_Cell1 = GetNullableDecimal(reader, "Discharge_V_Cell1"),
+                    Discharge_V_Cell2 = GetNullableDecimal(reader, "Discharge_V_Cell2"),
+                    Discharge_V_Cell3 = GetNullableDecimal(reader, "Discharge_V_Cell3"),
+                    Discharge_V_Cell4 = GetNullableDecimal(reader, "Discharge_V_Cell4"),
+                    Discharge_V_Cell5 = GetNullableDecimal(reader, "Discharge_V_Cell5"),
+                    Discharge_V_Cell6 = GetNullableDecimal(reader, "Discharge_V_Cell6"),
+                    Discharge_V_OCV = GetNullableDecimal(reader, "Discharge_V_OCV"),
+                    Discharge_V_LV = GetNullableDecimal(reader, "Discharge_V_LV")
+                };
+
+                return new JsonResult(new { success = true, item });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { success = false, message = $"Error loading EV battery detail: {ex.Message}" });
+            }
+        }
+
+
+
+        // INSERT Function-IPS & Solar Battery Detail
+
+        public class JobCardIPSSolarBatteryDetailInputModel
+        {
+            public string? JobNo { get; set; }
+            public string? BatteryCategory { get; set; }
+            public string? UsageProduct { get; set; }
+
+            public decimal? Recv_SG_Cell1 { get; set; }
+            public decimal? Recv_SG_Cell2 { get; set; }
+            public decimal? Recv_SG_Cell3 { get; set; }
+            public decimal? Recv_SG_Cell4 { get; set; }
+            public decimal? Recv_SG_Cell5 { get; set; }
+            public decimal? Recv_SG_Cell6 { get; set; }
+            public decimal? Recv_SG_OCV { get; set; }
+            public decimal? Recv_SG_LV { get; set; }
+
+            public decimal? Recv_V_Cell1 { get; set; }
+            public decimal? Recv_V_Cell2 { get; set; }
+            public decimal? Recv_V_Cell3 { get; set; }
+            public decimal? Recv_V_Cell4 { get; set; }
+            public decimal? Recv_V_Cell5 { get; set; }
+            public decimal? Recv_V_Cell6 { get; set; }
+            public decimal? Recv_V_OCV { get; set; }
+            public decimal? Recv_V_LV { get; set; }
+
+            public decimal? Charge_SG_Cell1 { get; set; }
+            public decimal? Charge_SG_Cell2 { get; set; }
+            public decimal? Charge_SG_Cell3 { get; set; }
+            public decimal? Charge_SG_Cell4 { get; set; }
+            public decimal? Charge_SG_Cell5 { get; set; }
+            public decimal? Charge_SG_Cell6 { get; set; }
+            public decimal? Charge_SG_OCV { get; set; }
+            public decimal? Charge_SG_LV { get; set; }
+
+            public decimal? Charge_V_Cell1 { get; set; }
+            public decimal? Charge_V_Cell2 { get; set; }
+            public decimal? Charge_V_Cell3 { get; set; }
+            public decimal? Charge_V_Cell4 { get; set; }
+            public decimal? Charge_V_Cell5 { get; set; }
+            public decimal? Charge_V_Cell6 { get; set; }
+            public decimal? Charge_V_OCV { get; set; }
+            public decimal? Charge_V_LV { get; set; }
+
+            public decimal? Backup_Watt { get; set; }
+            public decimal? Backup_DischargeAmp { get; set; }
+            public decimal? Backup_TimeMinutes { get; set; }
+        }
+
+        public async Task<IActionResult> OnPostSaveIpsSolarBatteryDetailAsync([FromBody] List<JobCardIPSSolarBatteryDetailInputModel> model)
+        {
+            if (model == null || model.Count == 0)
+            {
+                return BadRequest(new { success = false, message = "No IPS/Solar battery detail data received." });
+            }
+
+            await using var conn = (SqlConnection)CreateConnection();
+            if (conn.State != ConnectionState.Open)
+            {
+                await conn.OpenAsync();
+            }
+
+            await using var tx = (SqlTransaction)await conn.BeginTransactionAsync();
+
+            const string insertSql = @"
+        INSERT INTO dbo.JobCardIPSSolarBatteryDetail
+            ([JobNo], [BatteryCategory], [UsageProduct],
+             [Recv_SG_Cell1], [Recv_SG_Cell2], [Recv_SG_Cell3], [Recv_SG_Cell4],
+             [Recv_SG_Cell5], [Recv_SG_Cell6], [Recv_SG_OCV], [Recv_SG_LV],
+             [Recv_V_Cell1], [Recv_V_Cell2], [Recv_V_Cell3], [Recv_V_Cell4],
+             [Recv_V_Cell5], [Recv_V_Cell6], [Recv_V_OCV], [Recv_V_LV],
+             [Charge_SG_Cell1], [Charge_SG_Cell2], [Charge_SG_Cell3], [Charge_SG_Cell4],
+             [Charge_SG_Cell5], [Charge_SG_Cell6], [Charge_SG_OCV], [Charge_SG_LV],
+             [Charge_V_Cell1], [Charge_V_Cell2], [Charge_V_Cell3], [Charge_V_Cell4],
+             [Charge_V_Cell5], [Charge_V_Cell6], [Charge_V_OCV], [Charge_V_LV],
+             [Backup_Watt], [Backup_DischargeAmp], [Backup_TimeMinutes])
+        VALUES
+            (@JobNo, @BatteryCategory, @UsageProduct,
+             @Recv_SG_Cell1, @Recv_SG_Cell2, @Recv_SG_Cell3, @Recv_SG_Cell4,
+             @Recv_SG_Cell5, @Recv_SG_Cell6, @Recv_SG_OCV, @Recv_SG_LV,
+             @Recv_V_Cell1, @Recv_V_Cell2, @Recv_V_Cell3, @Recv_V_Cell4,
+             @Recv_V_Cell5, @Recv_V_Cell6, @Recv_V_OCV, @Recv_V_LV,
+             @Charge_SG_Cell1, @Charge_SG_Cell2, @Charge_SG_Cell3, @Charge_SG_Cell4,
+             @Charge_SG_Cell5, @Charge_SG_Cell6, @Charge_SG_OCV, @Charge_SG_LV,
+             @Charge_V_Cell1, @Charge_V_Cell2, @Charge_V_Cell3, @Charge_V_Cell4,
+             @Charge_V_Cell5, @Charge_V_Cell6, @Charge_V_OCV, @Charge_V_LV,
+             @Backup_Watt, @Backup_DischargeAmp, @Backup_TimeMinutes);";
+
+            static void AddDecimalParam(SqlCommand cmd, string name, decimal? value, byte precision, byte scale)
+            {
+                var param = cmd.Parameters.Add(name, SqlDbType.Decimal);
+                param.Precision = precision;
+                param.Scale = scale;
+                param.Value = (object?)value ?? DBNull.Value;
+            }
+
+            try
+            {
+                foreach (var item in model)
+                {
+                    var jobNoTrimmed = item.JobNo?.Trim();
+                    if (string.IsNullOrWhiteSpace(jobNoTrimmed))
+                    {
+                        continue;
+                    }
+
+                    await using var cmd = new SqlCommand(insertSql, conn, tx);
+
+                    cmd.Parameters.Add("@JobNo", SqlDbType.NVarChar, 50).Value = jobNoTrimmed;
+                    cmd.Parameters.Add("@BatteryCategory", SqlDbType.NVarChar, 50).Value = (object?)item.BatteryCategory?.Trim() ?? DBNull.Value;
+                    cmd.Parameters.Add("@UsageProduct", SqlDbType.NVarChar, 150).Value = (object?)item.UsageProduct ?? DBNull.Value;
+
+                    // Recv SG (decimal 10, 3)
+                    AddDecimalParam(cmd, "@Recv_SG_Cell1", item.Recv_SG_Cell1, 10, 3);
+                    AddDecimalParam(cmd, "@Recv_SG_Cell2", item.Recv_SG_Cell2, 10, 3);
+                    AddDecimalParam(cmd, "@Recv_SG_Cell3", item.Recv_SG_Cell3, 10, 3);
+                    AddDecimalParam(cmd, "@Recv_SG_Cell4", item.Recv_SG_Cell4, 10, 3);
+                    AddDecimalParam(cmd, "@Recv_SG_Cell5", item.Recv_SG_Cell5, 10, 3);
+                    AddDecimalParam(cmd, "@Recv_SG_Cell6", item.Recv_SG_Cell6, 10, 3);
+                    AddDecimalParam(cmd, "@Recv_SG_OCV", item.Recv_SG_OCV, 10, 3);
+                    AddDecimalParam(cmd, "@Recv_SG_LV", item.Recv_SG_LV, 10, 3);
+
+                    // Recv V (decimal 10, 3)
+                    AddDecimalParam(cmd, "@Recv_V_Cell1", item.Recv_V_Cell1, 10, 3);
+                    AddDecimalParam(cmd, "@Recv_V_Cell2", item.Recv_V_Cell2, 10, 3);
+                    AddDecimalParam(cmd, "@Recv_V_Cell3", item.Recv_V_Cell3, 10, 3);
+                    AddDecimalParam(cmd, "@Recv_V_Cell4", item.Recv_V_Cell4, 10, 3);
+                    AddDecimalParam(cmd, "@Recv_V_Cell5", item.Recv_V_Cell5, 10, 3);
+                    AddDecimalParam(cmd, "@Recv_V_Cell6", item.Recv_V_Cell6, 10, 3);
+                    AddDecimalParam(cmd, "@Recv_V_OCV", item.Recv_V_OCV, 10, 3);
+                    AddDecimalParam(cmd, "@Recv_V_LV", item.Recv_V_LV, 10, 3);
+
+                    // Charge SG (decimal 10, 3)
+                    AddDecimalParam(cmd, "@Charge_SG_Cell1", item.Charge_SG_Cell1, 10, 3);
+                    AddDecimalParam(cmd, "@Charge_SG_Cell2", item.Charge_SG_Cell2, 10, 3);
+                    AddDecimalParam(cmd, "@Charge_SG_Cell3", item.Charge_SG_Cell3, 10, 3);
+                    AddDecimalParam(cmd, "@Charge_SG_Cell4", item.Charge_SG_Cell4, 10, 3);
+                    AddDecimalParam(cmd, "@Charge_SG_Cell5", item.Charge_SG_Cell5, 10, 3);
+                    AddDecimalParam(cmd, "@Charge_SG_Cell6", item.Charge_SG_Cell6, 10, 3);
+                    AddDecimalParam(cmd, "@Charge_SG_OCV", item.Charge_SG_OCV, 10, 3);
+                    AddDecimalParam(cmd, "@Charge_SG_LV", item.Charge_SG_LV, 10, 3);
+
+                    // Charge V (decimal 10, 3)
+                    AddDecimalParam(cmd, "@Charge_V_Cell1", item.Charge_V_Cell1, 10, 3);
+                    AddDecimalParam(cmd, "@Charge_V_Cell2", item.Charge_V_Cell2, 10, 3);
+                    AddDecimalParam(cmd, "@Charge_V_Cell3", item.Charge_V_Cell3, 10, 3);
+                    AddDecimalParam(cmd, "@Charge_V_Cell4", item.Charge_V_Cell4, 10, 3);
+                    AddDecimalParam(cmd, "@Charge_V_Cell5", item.Charge_V_Cell5, 10, 3);
+                    AddDecimalParam(cmd, "@Charge_V_Cell6", item.Charge_V_Cell6, 10, 3);
+                    AddDecimalParam(cmd, "@Charge_V_OCV", item.Charge_V_OCV, 10, 3);
+                    AddDecimalParam(cmd, "@Charge_V_LV", item.Charge_V_LV, 10, 3);
+
+                    // Backup (decimal 18, 2)
+                    AddDecimalParam(cmd, "@Backup_Watt", item.Backup_Watt, 18, 2);
+                    AddDecimalParam(cmd, "@Backup_DischargeAmp", item.Backup_DischargeAmp, 18, 2);
+                    AddDecimalParam(cmd, "@Backup_TimeMinutes", item.Backup_TimeMinutes, 18, 2);
+
+                    await cmd.ExecuteNonQueryAsync();
+                }
+
+                await tx.CommitAsync();
+                return new JsonResult(new { success = true, message = "IPS/Solar battery detail saved successfully!" });
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    await tx.RollbackAsync();
+                }
+                catch
+                {
+                    // Ignore rollback errors if connection is already faulted
+                }
+
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        public async Task<IActionResult> OnGetIpsSolarBatteryDetailByJobNoAsync(string? jobNo)
+        {
+            var cleanJobNo = jobNo?.Trim();
+            if (string.IsNullOrWhiteSpace(cleanJobNo))
+            {
+                return new JsonResult(new { success = true, item = (object?)null });
+            }
+
+            const string sql = @"
+        SELECT TOP 1
+            [JobNo], [BatteryCategory], [UsageProduct],
+            [Recv_SG_Cell1], [Recv_SG_Cell2], [Recv_SG_Cell3], [Recv_SG_Cell4],
+            [Recv_SG_Cell5], [Recv_SG_Cell6], [Recv_SG_OCV], [Recv_SG_LV],
+            [Recv_V_Cell1], [Recv_V_Cell2], [Recv_V_Cell3], [Recv_V_Cell4],
+            [Recv_V_Cell5], [Recv_V_Cell6], [Recv_V_OCV], [Recv_V_LV],
+            [Charge_SG_Cell1], [Charge_SG_Cell2], [Charge_SG_Cell3], [Charge_SG_Cell4],
+            [Charge_SG_Cell5], [Charge_SG_Cell6], [Charge_SG_OCV], [Charge_SG_LV],
+            [Charge_V_Cell1], [Charge_V_Cell2], [Charge_V_Cell3], [Charge_V_Cell4],
+            [Charge_V_Cell5], [Charge_V_Cell6], [Charge_V_OCV], [Charge_V_LV],
+            [Backup_Watt], [Backup_DischargeAmp], [Backup_TimeMinutes]
+        FROM dbo.JobCardIPSSolarBatteryDetail
+        WHERE [JobNo] = @JobNo;";
+
+            try
+            {
+                await using var conn = (SqlConnection)CreateConnection();
+                if (conn.State != ConnectionState.Open)
+                {
+                    await conn.OpenAsync();
+                }
+
+                await using var cmd = new SqlCommand(sql, conn);
+                cmd.Parameters.Add("@JobNo", SqlDbType.NVarChar, 50).Value = cleanJobNo;
+
+                await using var reader = await cmd.ExecuteReaderAsync();
+                if (!await reader.ReadAsync())
+                {
+                    return new JsonResult(new { success = true, item = (object?)null });
+                }
+
+                static decimal? GetNullableDecimal(SqlDataReader r, string col)
+                {
+                    int idx = r.GetOrdinal(col);
+                    return r.IsDBNull(idx) ? null : r.GetDecimal(idx);
+                }
+
+                static string? GetNullableString(SqlDataReader r, string col)
+                {
+                    int idx = r.GetOrdinal(col);
+                    return r.IsDBNull(idx) ? null : r.GetString(idx).Trim();
+                }
+
+                var item = new JobCardIPSSolarBatteryDetailInputModel
+                {
+                    JobNo = GetNullableString(reader, "JobNo"),
+                    BatteryCategory = GetNullableString(reader, "BatteryCategory"),
+                    UsageProduct = GetNullableString(reader, "UsageProduct"),
+
+                    Recv_SG_Cell1 = GetNullableDecimal(reader, "Recv_SG_Cell1"),
+                    Recv_SG_Cell2 = GetNullableDecimal(reader, "Recv_SG_Cell2"),
+                    Recv_SG_Cell3 = GetNullableDecimal(reader, "Recv_SG_Cell3"),
+                    Recv_SG_Cell4 = GetNullableDecimal(reader, "Recv_SG_Cell4"),
+                    Recv_SG_Cell5 = GetNullableDecimal(reader, "Recv_SG_Cell5"),
+                    Recv_SG_Cell6 = GetNullableDecimal(reader, "Recv_SG_Cell6"),
+                    Recv_SG_OCV = GetNullableDecimal(reader, "Recv_SG_OCV"),
+                    Recv_SG_LV = GetNullableDecimal(reader, "Recv_SG_LV"),
+
+                    Recv_V_Cell1 = GetNullableDecimal(reader, "Recv_V_Cell1"),
+                    Recv_V_Cell2 = GetNullableDecimal(reader, "Recv_V_Cell2"),
+                    Recv_V_Cell3 = GetNullableDecimal(reader, "Recv_V_Cell3"),
+                    Recv_V_Cell4 = GetNullableDecimal(reader, "Recv_V_Cell4"),
+                    Recv_V_Cell5 = GetNullableDecimal(reader, "Recv_V_Cell5"),
+                    Recv_V_Cell6 = GetNullableDecimal(reader, "Recv_V_Cell6"),
+                    Recv_V_OCV = GetNullableDecimal(reader, "Recv_V_OCV"),
+                    Recv_V_LV = GetNullableDecimal(reader, "Recv_V_LV"),
+
+                    Charge_SG_Cell1 = GetNullableDecimal(reader, "Charge_SG_Cell1"),
+                    Charge_SG_Cell2 = GetNullableDecimal(reader, "Charge_SG_Cell2"),
+                    Charge_SG_Cell3 = GetNullableDecimal(reader, "Charge_SG_Cell3"),
+                    Charge_SG_Cell4 = GetNullableDecimal(reader, "Charge_SG_Cell4"),
+                    Charge_SG_Cell5 = GetNullableDecimal(reader, "Charge_SG_Cell5"),
+                    Charge_SG_Cell6 = GetNullableDecimal(reader, "Charge_SG_Cell6"),
+                    Charge_SG_OCV = GetNullableDecimal(reader, "Charge_SG_OCV"),
+                    Charge_SG_LV = GetNullableDecimal(reader, "Charge_SG_LV"),
+
+                    Charge_V_Cell1 = GetNullableDecimal(reader, "Charge_V_Cell1"),
+                    Charge_V_Cell2 = GetNullableDecimal(reader, "Charge_V_Cell2"),
+                    Charge_V_Cell3 = GetNullableDecimal(reader, "Charge_V_Cell3"),
+                    Charge_V_Cell4 = GetNullableDecimal(reader, "Charge_V_Cell4"),
+                    Charge_V_Cell5 = GetNullableDecimal(reader, "Charge_V_Cell5"),
+                    Charge_V_Cell6 = GetNullableDecimal(reader, "Charge_V_Cell6"),
+                    Charge_V_OCV = GetNullableDecimal(reader, "Charge_V_OCV"),
+                    Charge_V_LV = GetNullableDecimal(reader, "Charge_V_LV"),
+
+                    Backup_Watt = GetNullableDecimal(reader, "Backup_Watt"),
+                    Backup_DischargeAmp = GetNullableDecimal(reader, "Backup_DischargeAmp"),
+                    Backup_TimeMinutes = GetNullableDecimal(reader, "Backup_TimeMinutes")
+                };
+
+                return new JsonResult(new { success = true, item });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { success = false, message = $"Error loading IPS/Solar battery detail: {ex.Message}" });
+            }
+        }
+
+
+
+        // INSERT Function-Lion Battery Detail
+        public class JobCardLiIonBatteryDetailInputModel
+        {
+            public string? JobNo { get; set; }
+            public string? VehicleType { get; set; }
+            public string? ChargerCondition { get; set; }
+            public string? VehicleCondition { get; set; }
+            public string? RoadCondition { get; set; }
+            public string? BMSCondition { get; set; }
+            public int? PassengerLoad { get; set; }
+            public decimal? Mileage { get; set; }
+        }
+
+
+        public async Task<IActionResult> OnPostSaveLiIonBatteryDetailAsync([FromBody] List<JobCardLiIonBatteryDetailInputModel> model)
+        {
+            if (model == null || model.Count == 0)
+            {
+                return BadRequest(new { success = false, message = "No Li-ion battery detail data received." });
+            }
+
+            await using var conn = (SqlConnection)CreateConnection();
+            if (conn.State != ConnectionState.Open)
+            {
+                await conn.OpenAsync();
+            }
+
+            await using var tx = (SqlTransaction)await conn.BeginTransactionAsync();
+
+            const string insertSql = @"
+        INSERT INTO dbo.JobCardLiIonBatteryDetail
+            ([JobNo], [VehicleType], [ChargerCondition], [VehicleCondition],
+             [RoadCondition], [BMSCondition], [PassengerLoad], [Mileage])
+        VALUES
+            (@JobNo, @VehicleType, @ChargerCondition, @VehicleCondition,
+             @RoadCondition, @BMSCondition, @PassengerLoad, @Mileage);";
+
+            try
+            {
+                foreach (var item in model)
+                {
+                    var jobNoTrimmed = item.JobNo?.Trim();
+                    if (string.IsNullOrWhiteSpace(jobNoTrimmed))
+                    {
+                        continue;
+                    }
+
+                    await using var cmd = new SqlCommand(insertSql, conn, tx);
+
+                    cmd.Parameters.Add("@JobNo", SqlDbType.NVarChar, 50).Value = jobNoTrimmed;
+                    cmd.Parameters.Add("@VehicleType", SqlDbType.NVarChar, 100).Value = (object?)item.VehicleType ?? DBNull.Value;
+                    cmd.Parameters.Add("@ChargerCondition", SqlDbType.VarChar, 20).Value = (object?)item.ChargerCondition ?? DBNull.Value;
+                    cmd.Parameters.Add("@VehicleCondition", SqlDbType.VarChar, 20).Value = (object?)item.VehicleCondition ?? DBNull.Value;
+                    cmd.Parameters.Add("@RoadCondition", SqlDbType.NVarChar, 100).Value = (object?)item.RoadCondition ?? DBNull.Value;
+                    cmd.Parameters.Add("@BMSCondition", SqlDbType.VarChar, 20).Value = (object?)item.BMSCondition ?? DBNull.Value;
+
+                    var passengerParam = cmd.Parameters.Add("@PassengerLoad", SqlDbType.Int);
+                    passengerParam.Value = (object?)item.PassengerLoad ?? DBNull.Value;
+
+                    var mileageParam = cmd.Parameters.Add("@Mileage", SqlDbType.Decimal);
+                    mileageParam.Precision = 18;
+                    mileageParam.Scale = 2;
+                    mileageParam.Value = (object?)item.Mileage ?? DBNull.Value;
+
+                    await cmd.ExecuteNonQueryAsync();
+                }
+
+                await tx.CommitAsync();
+                return new JsonResult(new { success = true, message = "Li-ion battery detail saved successfully!" });
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    await tx.RollbackAsync();
+                }
+                catch
+                {
+                    // Ignore rollback errors if connection is already faulted
+                }
+
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        public async Task<IActionResult> OnGetLiIonBatteryDetailByJobNoAsync(string? jobNo)
+        {
+            var cleanJobNo = jobNo?.Trim();
+            if (string.IsNullOrWhiteSpace(cleanJobNo))
+            {
+                return new JsonResult(new { success = true, item = (object?)null });
+            }
+
+            const string sql = @"
+        SELECT TOP 1
+            [JobNo], [VehicleType], [ChargerCondition], [VehicleCondition],
+            [RoadCondition], [BMSCondition], [PassengerLoad], [Mileage]
+        FROM dbo.JobCardLiIonBatteryDetail
+        WHERE [JobNo] = @JobNo;";
+
+            try
+            {
+                await using var conn = (SqlConnection)CreateConnection();
+                if (conn.State != ConnectionState.Open)
+                {
+                    await conn.OpenAsync();
+                }
+
+                await using var cmd = new SqlCommand(sql, conn);
+                cmd.Parameters.Add("@JobNo", SqlDbType.NVarChar, 50).Value = cleanJobNo;
+
+                await using var reader = await cmd.ExecuteReaderAsync();
+                if (!await reader.ReadAsync())
+                {
+                    return new JsonResult(new { success = true, item = (object?)null });
+                }
+
+                static string? GetNullableString(SqlDataReader r, string col)
+                {
+                    int idx = r.GetOrdinal(col);
+                    return r.IsDBNull(idx) ? null : r.GetString(idx).Trim();
+                }
+
+                static int? GetNullableInt(SqlDataReader r, string col)
+                {
+                    int idx = r.GetOrdinal(col);
+                    return r.IsDBNull(idx) ? null : r.GetInt32(idx);
+                }
+
+                static decimal? GetNullableDecimal(SqlDataReader r, string col)
+                {
+                    int idx = r.GetOrdinal(col);
+                    return r.IsDBNull(idx) ? null : r.GetDecimal(idx);
+                }
+
+                var item = new JobCardLiIonBatteryDetailInputModel
+                {
+                    JobNo = GetNullableString(reader, "JobNo"),
+                    VehicleType = GetNullableString(reader, "VehicleType"),
+                    ChargerCondition = GetNullableString(reader, "ChargerCondition"),
+                    VehicleCondition = GetNullableString(reader, "VehicleCondition"),
+                    RoadCondition = GetNullableString(reader, "RoadCondition"),
+                    BMSCondition = GetNullableString(reader, "BMSCondition"),
+                    PassengerLoad = GetNullableInt(reader, "PassengerLoad"),
+                    Mileage = GetNullableDecimal(reader, "Mileage")
+                };
+
+                return new JsonResult(new { success = true, item });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { success = false, message = $"Error loading Li-ion battery detail: {ex.Message}" });
+            }
+        }
+
+
+
+
+        public class JobCardIpsOnlyUpdateInputModel
+        {
+            public string? JobNo { get; set; }
+            public string? FaultyType { get; set; }
+            public string? ReplacementBatteryBarcode { get; set; }
+            public string? TechnicianFoundProblem { get; set; }
+            public string? TechnicianSolution { get; set; }
+            public string? TechnicianRemarks { get; set; }
+        }
+
+
+
+        public async Task<IActionResult> OnPostUpdateJobCardIpsOnlyAsync([FromBody] JobCardIpsOnlyUpdateInputModel? model)
+        {
+            var cleanJobNo = model?.JobNo?.Trim();
+            if (string.IsNullOrWhiteSpace(cleanJobNo))
+            {
+                return BadRequest(new { success = false, message = "JobNo is required to update IPS Only details." });
+            }
+
+            const string updateSql = @"
+        UPDATE dbo.JobCard
+        SET [FaultyType] = @FaultyType,
+            [ReplacementBatteryBarcode] = @ReplacementBatteryBarcode,
+            [TechnicianFoundProblem] = @TechnicianFoundProblem,
+            [TechnicianSolution] = @TechnicianSolution,
+            [TechnicianRemarks] = @TechnicianRemarks
+        WHERE RTRIM(LTRIM([JobNo])) = @JobNo;";
+
+            await using var conn = (SqlConnection)CreateConnection();
+            if (conn.State != ConnectionState.Open)
+            {
+                await conn.OpenAsync();
+            }
+
+            await using var tx = (SqlTransaction)await conn.BeginTransactionAsync();
+
+            try
+            {
+                await using var cmd = new SqlCommand(updateSql, conn, tx);
+
+                cmd.Parameters.Add("@JobNo", SqlDbType.NVarChar, 50).Value = cleanJobNo;
+                cmd.Parameters.Add("@FaultyType", SqlDbType.NVarChar, 150).Value = (object?)model!.FaultyType?.Trim() ?? DBNull.Value;
+                cmd.Parameters.Add("@ReplacementBatteryBarcode", SqlDbType.NVarChar, 100).Value = (object?)model.ReplacementBatteryBarcode?.Trim() ?? DBNull.Value;
+                cmd.Parameters.Add("@TechnicianFoundProblem", SqlDbType.NVarChar, -1).Value = (object?)model.TechnicianFoundProblem ?? DBNull.Value;
+                cmd.Parameters.Add("@TechnicianSolution", SqlDbType.NVarChar, -1).Value = (object?)model.TechnicianSolution ?? DBNull.Value;
+                cmd.Parameters.Add("@TechnicianRemarks", SqlDbType.NVarChar, -1).Value = (object?)model.TechnicianRemarks ?? DBNull.Value;
+
+                int affectedRows = await cmd.ExecuteNonQueryAsync();
+                if (affectedRows == 0)
+                {
+                    await tx.RollbackAsync();
+                    return NotFound(new { success = false, updatedRows = 0, message = $"No JobCard record found for JobNo '{cleanJobNo}' to update." });
+                }
+
+                await tx.CommitAsync();
+
+                return new JsonResult(new
+                {
+                    success = true,
+                    updatedRows = affectedRows,
+                    message = "IPS Only job card details updated!"
+                });
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    await tx.RollbackAsync();
+                }
+                catch
+                {
+                    // Ignore rollback errors if connection is already faulted
+                }
+
+                return StatusCode(500, new { success = false, message = $"Error updating IPS Only details: {ex.Message}" });
+            }
+        }
+        public async Task<IActionResult> OnGetJobCardIpsOnlyByJobNoAsync(string? jobNo)
+        {
+            var cleanJobNo = jobNo?.Trim();
+            if (string.IsNullOrWhiteSpace(cleanJobNo))
+            {
+                return new JsonResult(new { success = true, item = (object?)null });
+            }
+
+            const string sql = @"
+        SELECT TOP 1
+            [JobNo],
+            [FaultyType],
+            [ReplacementBatteryBarcode],
+            [TechnicianFoundProblem],
+            [TechnicianSolution],
+            [TechnicianRemarks]
+        FROM dbo.JobCard
+        WHERE RTRIM(LTRIM([JobNo])) = @JobNo;";
+
+            try
+            {
+                await using var conn = (SqlConnection)CreateConnection();
+                if (conn.State != ConnectionState.Open)
+                {
+                    await conn.OpenAsync();
+                }
+
+                await using var cmd = new SqlCommand(sql, conn);
+                cmd.Parameters.Add("@JobNo", SqlDbType.NVarChar, 50).Value = cleanJobNo;
+
+                await using var reader = await cmd.ExecuteReaderAsync();
+                if (!await reader.ReadAsync())
+                {
+                    return new JsonResult(new { success = true, item = (object?)null });
+                }
+
+                static string? GetNullableString(SqlDataReader r, string col)
+                {
+                    int idx = r.GetOrdinal(col);
+                    return r.IsDBNull(idx) ? null : r.GetString(idx).Trim();
+                }
+
+                var item = new JobCardIpsOnlyUpdateInputModel
+                {
+                    JobNo = GetNullableString(reader, "JobNo"),
+                    FaultyType = GetNullableString(reader, "FaultyType"),
+                    ReplacementBatteryBarcode = GetNullableString(reader, "ReplacementBatteryBarcode"),
+                    TechnicianFoundProblem = GetNullableString(reader, "TechnicianFoundProblem"),
+                    TechnicianSolution = GetNullableString(reader, "TechnicianSolution"),
+                    TechnicianRemarks = GetNullableString(reader, "TechnicianRemarks")
+                };
+
+                return new JsonResult(new { success = true, item });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { success = false, message = $"Error loading IPS Only details: {ex.Message}" });
+            }
+        }
+
+
+
+
+
+
+
+
+
+
     }
+
+
 }
