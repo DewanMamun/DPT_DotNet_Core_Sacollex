@@ -57,6 +57,8 @@ namespace WebSacollex.Pages.CallCenter
             StatusReasonList = await LoadStatusReasonsAsync();
             ReceiverList = await LoadReceiverAsync();
 
+            await LoadProductInfoAsync();
+
         }
 
         // GET: /CallCenter/AgentConsole?handler=SearchCustomerMobile&mobile=09
@@ -1104,6 +1106,64 @@ namespace WebSacollex.Pages.CallCenter
 
 
 
+        public List<ProductInfoItem> ProductInfoList { get; set; } = new();
+
+     
+
+        public async Task<IActionResult> OnPostAsync()
+        {
+            // Re-populate lookup data in case ModelState is invalid and the page re-renders
+            await LoadProductInfoAsync();
+
+            if (!ModelState.IsValid)
+            {
+                return Page();
+            }
+
+            // Your existing save logic here...
+
+            return RedirectToPage();
+        }
+
+        private async Task LoadProductInfoAsync()
+        {
+            ProductInfoList.Clear();
+
+            const string sql = @"
+                SELECT DISTINCT
+                    LTRIM(RTRIM(Brand)) AS Brand,
+                    LTRIM(RTRIM(Product)) AS Product,
+                    LTRIM(RTRIM(Model)) AS Model
+                FROM JobCardProductInfo
+                WHERE Brand IS NOT NULL
+                  AND Product IS NOT NULL
+                  AND Model IS NOT NULL
+                ORDER BY Brand, Product, Model";
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(sql, conn);
+
+            await conn.OpenAsync();
+            await using var reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                ProductInfoList.Add(new ProductInfoItem
+                {
+                    Brand = reader["Brand"]?.ToString() ?? string.Empty,
+                    Product = reader["Product"]?.ToString() ?? string.Empty,
+                    Model = reader["Model"]?.ToString() ?? string.Empty
+                });
+            }
+        }
+
+        public sealed class ProductInfoItem
+        {
+            public string Brand { get; set; } = string.Empty;
+            public string Product { get; set; } = string.Empty;
+            public string Model { get; set; } = string.Empty;
+        }
+    
 
     }
 }
