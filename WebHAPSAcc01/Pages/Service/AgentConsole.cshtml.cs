@@ -567,6 +567,7 @@ namespace WebSacollex.Pages.CallCenter
             public string ServiceCenterName { get; set; } = string.Empty;
             public string ServiceLocationType { get; set; } = string.Empty;
             public string? ComplainType { get; set; }
+            public string? OthersComplain { get; set; }
             public string? CustomerType { get; set; }
 
             // Customer Info
@@ -653,7 +654,7 @@ namespace WebSacollex.Pages.CallCenter
             const string updateJobCardSql = @"
         UPDATE dbo.JobCard
         SET [ReceivedDateTime] = @ReceivedDateTime,[BrID] = @BrID, [ServiceCenterName] = @ServiceCenterName,[ServiceLocationType] = @ServiceLocationType, [ComplainType] = @ComplainType,
-            [CustomerType] = @CustomerType, [CustomerName] = @CustomerName, [Address] = @Address,
+            [OthersComplain] = @OthersComplain, [CustomerType] = @CustomerType,  [CustomerName] = @CustomerName, [Address] = @Address,
             [CustomerMobile] = @CustomerMobile, [CustomerMobileAlt] = @CustomerMobileAlt, [Brand] = @Brand,
             [Segment] = @Segment, [Model] = @Model, [Barcode] = @Barcode, [DealerCode] = @DealerCode,
             [DealerName] = @DealerName, [DealerAddress] = @DealerAddress, [DealerContactNumber] = @DealerContactNumber,
@@ -675,7 +676,7 @@ namespace WebSacollex.Pages.CallCenter
             // 3. Insert new JobCard row when JobNo does not exist
             const string insertSql = @"
         INSERT INTO dbo.JobCard
-            ([JobNo], [ReceivedDateTime], [BrID], [ServiceCenterName], [ServiceLocationType], [ComplainType], [CustomerType], [CustomerName],
+            ([JobNo], [ReceivedDateTime], [BrID], [ServiceCenterName], [ServiceLocationType], [ComplainType], [OthersComplain],[CustomerType],  [CustomerName],
              [Address], [CustomerMobile], [CustomerMobileAlt], [Brand], [Segment], [Model], [Barcode], [DealerCode],
              [DealerName], [DealerAddress], [DealerContactNumber], [WarrantyStatus], [DisplayProduct],
              [ProductionDate], [FactoryWarehouseDeliveryDate], [SalesDate], [WarrantyCardSalesDate], [CustomerProblem],
@@ -685,7 +686,7 @@ namespace WebSacollex.Pages.CallCenter
              [DeliveryDateTime], [TransportType], [CourierIdentificationRecv], [CourierIdentificationDelv], [ReceiverID],
              [ReceiverName], [ProductSource], [CreatedDateTime], [UpdatedDateTime])
         VALUES
-            (@JobNo, @ReceivedDateTime, @BrID, @ServiceCenterName, @ServiceLocationType, @ComplainType, @CustomerType, @CustomerName, @Address,
+            (@JobNo, @ReceivedDateTime, @BrID, @ServiceCenterName, @ServiceLocationType, @ComplainType, @OthersComplain, @CustomerType, @CustomerName, @Address,
              @CustomerMobile, @CustomerMobileAlt, @Brand, @Segment, @Model, @Barcode, @DealerCode, @DealerName,
              @DealerAddress, @DealerContactNumber, @WarrantyStatus, @DisplayProduct, @ProductionDate,
              @FactoryWarehouseDeliveryDate, @SalesDate, @WarrantyCardSalesDate, @CustomerProblem, @ServiceEngineerAssignDate,
@@ -706,7 +707,7 @@ namespace WebSacollex.Pages.CallCenter
                     var jobStatus = item.JobStatus?.Trim();
                     var receiverId = string.IsNullOrWhiteSpace(item.ReceiverID) ? null : item.ReceiverID;
 
-                    
+                    var othersComplain = string.IsNullOrWhiteSpace(item.OthersComplain) ? null : item.OthersComplain;
 
                     // Check whether JobNo already exists in dbo.JobCard
                     bool exists = false;
@@ -726,6 +727,7 @@ namespace WebSacollex.Pages.CallCenter
                     cmd.Parameters.Add("@ServiceCenterName", SqlDbType.NVarChar, 150).Value = (object?)item.ServiceCenterName ?? DBNull.Value;
                     cmd.Parameters.Add("@ServiceLocationType", SqlDbType.NVarChar, 100).Value = (object?)item.ServiceLocationType ?? DBNull.Value;
                     cmd.Parameters.Add("@ComplainType", SqlDbType.NVarChar, 100).Value = (object?)item.ComplainType ?? DBNull.Value;
+                    cmd.Parameters.Add("@OthersComplain", SqlDbType.NVarChar, 1000).Value = (object?)othersComplain ?? DBNull.Value;
                     cmd.Parameters.Add("@CustomerType", SqlDbType.NVarChar, 50).Value = (object?)item.CustomerType ?? DBNull.Value;
                     cmd.Parameters.Add("@CustomerName", SqlDbType.NVarChar, 150).Value = (object?)item.CustomerName ?? DBNull.Value;
                     cmd.Parameters.Add("@Address", SqlDbType.NVarChar, 300).Value = (object?)item.Address ?? DBNull.Value;
@@ -828,7 +830,7 @@ namespace WebSacollex.Pages.CallCenter
             {
                 await conn.OpenAsync();
 
-                string sql = @"SELECT JobNo, ReceivedDateTime, BrID, ServiceCenterName, ServiceLocationType, ComplainType, CustomerType,
+                string sql = @"SELECT JobNo, ReceivedDateTime, BrID, ServiceCenterName, ServiceLocationType, ComplainType, OthersComplain, CustomerType,
                               CustomerName, Address, CustomerMobile, CustomerMobileAlt, Brand, Segment, Model, Barcode,
                               DealerCode, DealerName, DealerAddress, DealerContactNumber, WarrantyStatus, DisplayProduct,
                               ProductionDate, FactoryWarehouseDeliveryDate, SalesDate, WarrantyCardSalesDate, CustomerProblem,
@@ -856,6 +858,7 @@ namespace WebSacollex.Pages.CallCenter
                                 ServiceCenterName = reader["ServiceCenterName"]?.ToString() ?? string.Empty,
                                 ServiceLocationType = reader["ServiceLocationType"]?.ToString() ?? string.Empty,
                                 ComplainType = reader["ComplainType"] == DBNull.Value ? null : reader["ComplainType"].ToString(),
+                                OthersComplain = reader["OthersComplain"] == DBNull.Value ? null : reader["OthersComplain"].ToString(),
                                 CustomerType = reader["CustomerType"] == DBNull.Value ? null : reader["CustomerType"].ToString(),
 
                                 CustomerName = reader["CustomerName"]?.ToString() ?? string.Empty,

@@ -16,6 +16,8 @@
     string getServiceCenterNameForEdit = editJob?.ServiceCenterName ?? string.Empty;
     string getServiceLocationTypeForEdit = editJob?.ServiceLocationType ?? "Indoor";
 
+ 
+    string getOthersComplainForEdit = editJob?.OthersComplain ?? string.Empty;  
 
     string getCustomerTypeForEdit = editJob?.CustomerType ?? "Retail / Individual";
     string getCustomerNameForEdit = editJob?.CustomerName ?? string.Empty;
@@ -546,6 +548,44 @@
                                         </div>
                                     </div>
                                 }
+
+                                @{
+                                    var knownNames = Model.myComplainCategories
+                                    .Select(x => (x.ComplainTypeName ?? string.Empty).Trim())
+                                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                                    var otherComplainValue = selectedComplains
+                                    .FirstOrDefault(v => !knownNames.Contains(v)) ?? string.Empty;
+
+                                    var isOtherChecked = !string.IsNullOrWhiteSpace(otherComplainValue);
+                                }
+
+                                <div class="col-xl-3 col-lg-4 col-md-4 col-sm-6">
+                                    <div class="form-check bg-white border rounded px-2 py-1 m-0 h-100 d-flex align-items-center @(isOtherChecked ? "is-checked" : "")">
+                                        <input class="form-check-input complain-chk complain-other-chk ms-1 me-2 mt-0"
+                                               type="checkbox"
+                                               value="Others"
+                                               data-id="OTHER"
+                                               id="chkComplain_OTHER"
+                                               checked="@isOtherChecked" />
+                                        <label class="form-check-label small mb-0 w-100" for="chkComplain_OTHER" style="cursor: pointer;">
+                                            Others
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="col-12 @(isOtherChecked ? "" : "d-none")" id="otherComplainInputWrapper">
+                                    <label for="txtOtherComplainType" class="form-label small fw-semibold mb-1">
+                                        Specify Other Complain Type <span class="required-star">*</span>
+                                    </label>
+                                    <input type="text"
+                                           id="txtOtherComplainType"
+                                           name="OtherComplainType"
+                                           class="form-control form-control-sm"
+                                           placeholder="Enter custom complain type..."
+                                           maxlength="50"
+                                           value="@getOthersComplainForEdit" />
+                                </div>
                             </div>
 
                             <div id="complainTypeValidationMsg" class="text-danger small fw-semibold mt-2 d-none">
@@ -1802,7 +1842,11 @@
                 const branchId = ($("#ddlBranch").val() || "").trim();
                 const agentMobile = ($("#AgentMobile").val() || "").trim();
 
+                const otherComplainType = ($("#txtOtherComplainType").val() || "").trim();
+               
                 const customerType = ($("#CustomerType").val() || "").trim();
+      
+
                 const customerName = ($("#CustomerName").val() || "").trim();
                 const address = ($("#Address").val() || "").trim();
                 const customerMobile = ($("#CustomerMobile").val() || "").trim();
@@ -1942,6 +1986,7 @@
                     BrID: branchId || null,
                     ServiceLocationType: serviceLocationType || null,
                     ComplainType: complainType,
+                    OthersComplain: otherComplainType || null,
                     CustomerType: customerType || null,
                     CustomerName: customerName,
                     Address: address || null,
@@ -2276,4 +2321,33 @@
             }
         });
     });
+</script>
+<script>
+   
+    (function () {
+        function toggleOtherComplainInput() {
+            const chk = document.getElementById("chkComplain_OTHER");
+            const wrapper = document.getElementById("otherComplainInputWrapper");
+            const input = document.getElementById("txtOtherComplainType");
+            if (!chk || !wrapper) return;
+
+            if (chk.checked) {
+                wrapper.classList.remove("d-none");
+                wrapper.style.display = "";
+                input?.focus();
+            } else {
+                wrapper.classList.add("d-none");
+                wrapper.style.display = "none";
+                if (input) input.value = "";
+            }
+        }
+
+        document.addEventListener("change", function (e) {
+            if (e.target && e.target.id === "chkComplain_OTHER") {
+                toggleOtherComplainInput();
+            }
+        });
+
+        document.addEventListener("DOMContentLoaded", toggleOtherComplainInput);
+    })();
 </script>
