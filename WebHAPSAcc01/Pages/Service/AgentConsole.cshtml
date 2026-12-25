@@ -64,7 +64,7 @@
 
     string getProductSourceForEdit = editJob?.ProductSource ?? "Pending";
 
-    string getStatusReasonForEdit = editJob?.StatusReason ?? string.Empty;
+    string getServiceTypeForEdit = editJob?.ServiceType ?? string.Empty;
 
     // To make customer Name readonly if existing customer is found
     bool hasCustomerName = !string.IsNullOrWhiteSpace(getCustomerNameForEdit);
@@ -633,7 +633,8 @@
             </div>
             <div class="card-body">
                 <div class="row g-3">
-                    <div class="col-md-6 col-lg-3">
+                    
+                    <div class="col-md-6 col-lg-4">
                         <label for="TransportType" class="form-label">Transport Type <span class="required-star">*</span></label>
                         <select id="TransportType" name="TransportType" class="form-select indoor-field">
                             <option value="">-- Select Transport --</option>
@@ -647,21 +648,17 @@
                         </select>
                     </div>
 
-                    <div class="col-md-6 col-lg-3">
+                    <div class="col-md-6 col-lg-4">
                         <label for="CourierReceiving" class="form-label">Courier Identification (Receiving)</label>
                         <input type="text" value="@getCourierRecvForEdit" id="CourierReceiving" name="CourierReceiving" class="form-control indoor-field" placeholder="Courier Name / CN No." />
                     </div>
 
-                    <div class="col-md-6 col-lg-3">
-                        <label for="CourierDelivery" class="form-label">Courier Identification (Delivery)</label>
-                        <input type="text" value="@getCourierDelvForEdit" id="CourierDelivery" name="CourierDelivery" class="form-control indoor-field" placeholder="Delivery CN / Tracking No." />
-                    </div>
-
-                    <div class="col-md-6 col-lg-3">
+                    <div class="col-md-6 col-lg-4">
                         <label for="ReceiverIdName" class="form-label">Receiver ID &amp; Name <span class="required-star">*</span></label>
                         <input type="text" value="@getReceiverCombinedForEdit" id="ReceiverIdName" name="ReceiverIdName" class="form-control indoor-field" autocomplete="off-autofill" placeholder="Type id or name..." />
                         <input type="hidden"  id="hdnReceiverIdName" name="hdnReceiverIdName" class="receiver-id" />
                     </div>
+
                 </div>
             </div>
         </div>
@@ -725,12 +722,12 @@
                     </div>
 
                     <div class="col-md-6">
-                        <label for="StatusReason" class="form-label">Status Reason <span class="required-star">*</span></label>
-                        <select id="StatusReason" name="StatusReason" class="form-select"  required>
-                            @foreach (var item in Model.StatusReasonList)
+                        <label for="ServiceType" class="form-label">Service Type <span class="required-star">*</span></label>
+                        <select id="ServiceType" name="ServiceType" class="form-select"  required>
+                            @foreach (var item in Model.ServiceTypeList)
                             {
-                                <option value="@item.StatusReasonName" selected="@(getStatusReasonForEdit == item.StatusReasonName)">
-                                    @item.StatusReasonName
+                                <option value="@item.ServiceType" selected="@(getServiceTypeForEdit == item.ServiceType)">
+                                    @item.ServiceType
                                 </option>
                             }
                         </select>
@@ -1908,7 +1905,7 @@
                 const technicianRemarks = ($("#txtTechnicianRemarks").val() || "").trim();
                 const faultyType = ($("#txtFaultyType").val() || "").trim();
                 const jobStatus = ($("#JobStatus").val() || "").trim();
-                const statusReason = ($("#StatusReason").val() || "").trim();
+                const serviceType = ($("#ServiceType").val() || "").trim();
                 const productSource = ($("#ProductSourceStatus").val() || "").trim();
 
                 const selectedComplains = [];
@@ -2021,7 +2018,7 @@
                     AgentMobile: agentMobile,
                     FaultyType: faultyType || null,
                     JobStatus: jobStatus,
-                    StatusReason: statusReason,
+                    ServiceType: serviceType,
                     JobCompletedDate: null,
                     DeliveryDateTime: null,
                     TransportType: transportType || null,

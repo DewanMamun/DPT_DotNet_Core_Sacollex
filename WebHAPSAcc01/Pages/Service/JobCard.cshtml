@@ -63,7 +63,7 @@
 
     string getProductSourceForEdit = editJob?.ProductSource ?? "Pending";
 
-    string getStatusReasonForEdit = editJob?.StatusReason ?? string.Empty;
+    string getJobStatusReasonForEdit = editJob?.JobStatusReason ?? "Open";
 
     // To make customer Name readonly if existing customer is found
     bool hasCustomerName = !string.IsNullOrWhiteSpace(getCustomerNameForEdit);
@@ -610,10 +610,10 @@
                         </div>
                     </div>
 
-                    <div class="col-12">
+                   @*  <div class="col-12">
                         <label for="CustomerProblem" class="form-label">Customer Problem / Reported Issue <span class="required-star">*</span></label>
                         <textarea id="CustomerProblem" name="CustomerProblem" class="form-control" rows="2" placeholder="Describe the issue reported by the customer..." required>@getCustomerProblemForEdit</textarea>
-                    </div>
+                    </div> *@
 
                     <div class="col-md-4">
                         <label for="TechnicianIdName" class="form-label">Technician ID &amp; Name</label>
@@ -1031,22 +1031,18 @@
                 <!-- 3D: IPS Only Panel -->
                 <div id="panel-IPSONLY" class="profile-panel d-none">
                     <div class="row g-3">
-                        <!-- Row 1: Fault Type, Product Name, Replacement Barcode + Search, Status -->
-                        <div class="col-md-3">
-                            <label asp-for="Input.FaultyType" class="form-label fw-medium">Faulty Type</label>
-                            <input id="Input_FaultyType" asp-for="Input.FaultyType" class="form-control" placeholder="e.g., Inverter / PCB" />
-                        </div>
-
-                        <div class="col-md-2">
+                        <!-- Row 1: Product Name, Replacement Barcode + Search, Status -->
+            
+                        <div class="col-md-4">
                             <label for="txtReplacementProductName" class="form-label fw-medium">Product</label>
-                            <input type="text"
+                            <input readonly type="text"
                                    id="txtReplacementProductName"
                                    class="form-control"
                                    value="IPS"
                                    placeholder="e.g., IPS" />
                         </div>
 
-                        <div class="col-md-5">
+                        <div class="col-md-4">
                             <label asp-for="Input.ReplacementBatteryBarcode" class="form-label fw-medium">Replacement Product Barcode</label>
                             <div class="input-group">
                                 <input asp-for="Input.ReplacementBatteryBarcode"
@@ -1072,7 +1068,7 @@
                             <input type="hidden" id="hdnRate" name="Rate" />
                         </div>
 
-                        <div class="col-md-2">
+                        <div class="col-md-4">
                             <label for="txtBarcodeStatus" class="form-label fw-medium">Barcode Status</label>
                             <input type="text"
                                    id="txtBarcodeStatus"
@@ -1084,11 +1080,13 @@
                         <!-- Row 2: Diagnosis, Solution & Remarks -->
                         <div class="col-md-4">
                             <label asp-for="Input.TechnicianFoundProblem" class="form-label fw-medium">Technician Found Problem</label>
-                            <textarea id="Input_TechnicianFoundProblem" asp-for="Input.TechnicianFoundProblem" rows="2" class="form-control" placeholder="Describe the issue found..."></textarea>
+                           @*  <textarea id="Input_TechnicianFoundProblem" asp-for="Input.TechnicianFoundProblem" rows="2" class="form-control" placeholder="Describe the issue found..."></textarea> *@
+                            <input type="text" id="Input_TechnicianFoundProblem" asp-for="Input.TechnicianFoundProblem" class="form-control" placeholder="Type technician problem.." />
                         </div>
                         <div class="col-md-4">
                             <label asp-for="Input.TechnicianSolution" class="form-label fw-medium">Technician Solution</label>
-                            <textarea id="Input_TechnicianSolution" asp-for="Input.TechnicianSolution" rows="2" class="form-control" placeholder="Describe the repair or action taken..."></textarea>
+                            @* <textarea id="Input_TechnicianSolution" asp-for="Input.TechnicianSolution" rows="2" class="form-control" placeholder="Describe the repair or action taken..."></textarea> *@
+                            <input type="text" id="Input_TechnicianSolution" asp-for="Input.TechnicianSolution" class="form-control" placeholder="Type technician solution.." />
                         </div>
                         <div class="col-md-4">
                             <label asp-for="Input.TechnicianRemarks" class="form-label fw-medium">Technician Remarks</label>
@@ -1138,12 +1136,12 @@
                     <table class="table table-bordered table-sm align-middle mb-0" id="partsTable">
                         <thead class="table-light">
                             <tr>
-                                <th style="width: 24%;">Spare Parts</th>
+                                <th style="width: 33%;">Spare Parts</th>
                                 <th style="width: 10%;" class="text-end">Qty</th>
                                 <th style="width: 12%;" class="text-end">Rate</th>
                                 <th style="width: 12%;" class="text-end">Discount</th>
                                 <th style="width: 13%;" class="text-end">Line Total</th>
-                                <th style="width: 19%;">Remarks</th>
+                                <th style="width: 10%;">Status</th>
                                 <th style="width: 10%;" class="text-center">Action</th>
                             </tr>
                         </thead>
@@ -1193,9 +1191,9 @@
                                            class="form-control form-control-sm text-end bg-light fw-semibold line-total-display" />
                                 </td>
                                 <td>
-                                    <input name="SpareParts[0].Remarks"
+                                    <input name="SpareParts[0].Status"
                                            class="form-control form-control-sm"
-                                           placeholder="note.." />
+                                           placeholder="status.." />
                                 </td>
                                 <td class="text-center">
                                     <div class="d-inline-flex align-items-center gap-1" role="group" aria-label="Row actions">
@@ -1313,7 +1311,18 @@
             </div>
             <div class="card-body">
                 <div class="row g-3">
-                    <div class="col-md-6">
+
+                    <div class="col-md-3">
+                        <label asp-for="Input.FaultyType" class="form-label fw-medium">Faulty Type</label>
+                        <input id="Input_FaultyType" asp-for="Input.FaultyType" class="form-control" placeholder="e.g., Inverter / PCB" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="CourierDelivery" class="form-label">Courier Identification (Delivery)</label>
+                        <input type="text" value="@getCourierDelvForEdit" id="CourierDelivery" name="CourierDelivery" class="form-control indoor-field" placeholder="Delivery CN / Tracking No." />
+                    </div>
+
+                    <div class="col-md-3">
                         <label for="JobStatus" class="form-label">Job Status <span class="required-star">*</span></label>
                         <select id="JobStatus" name="JobStatus" class="form-select" required>
                             <option value="Open" >Open</option>
@@ -1321,17 +1330,19 @@
                         </select>
                     </div>
 
-                    <div class="col-md-6">
-                        <label for="StatusReason" class="form-label">Status Reason <span class="required-star">*</span></label>
-                        <select id="StatusReason" name="StatusReason" class="form-select" required>
-                            @foreach (var item in Model.StatusReasonList)
+                    <div class="col-md-3">
+                        <label for="JobStatusReason" class="form-label">Job Status Reason <span class="required-star">*</span></label>
+                        <select id="JobStatusReason" name="JobStatusReason" class="form-select" required>
+                           @foreach (var item in Model.JobStatusReasonList)
                             {
-                                <option value="@item.StatusReasonName" selected="@(getStatusReasonForEdit == item.StatusReasonName)">
-                                    @item.StatusReasonName
+                                <option value="@item.JobStatusName" selected="@(getJobStatusReasonForEdit == item.JobStatusName)">
+                                    @item.JobStatusName
                                 </option>
-                            }
+                            } 
                         </select>
                     </div>
+                   
+
                 </div>
             </div>
         </div>
@@ -2411,7 +2422,7 @@
                     const qty = toNumber(pickValue(item, "quantity", "Quantity")) || 1;
                     const unitPrice = toNumber(pickValue(item, "unitPrice", "UnitPrice"));
                     const discount = toNumber(pickValue(item, "discount", "Discount"));
-                    const remarks = String(pickValue(item, "remarks", "Remarks") || "");
+                    const status = String(pickValue(item, "status", "Status") || "");
 
                     const match = api.resolveSparePartMatch(usedText) || api.resolveSparePartMatch(partsCode);
                     row.querySelector(".spare-part-input").value = match ? match.label : usedText;
@@ -2419,8 +2430,8 @@
                     row.querySelector(".qty-input").value = qty;
                     row.querySelector(".rate-input").value = formatMoney(unitPrice);
                     row.querySelector(".discount-input").value = formatMoney(discount);
-                    const remarksInput = row.querySelector('input[name$=".Remarks"]');
-                    if (remarksInput) remarksInput.value = remarks;
+                    const statusInput = row.querySelector('input[name$=".Status"]');
+                    if (statusInput) statusInput.value = status;
                 });
 
                 api.reindexRows();
@@ -2504,6 +2515,7 @@
             }
 
             window.StoreJobCard2DB = function () {
+               
                 const jobNo = ($("#JobNo").val() || "").trim();
                 const branchId = ($("#ddlBranch").val() || "").trim();
 
@@ -2566,7 +2578,8 @@
                     PartsCharge: toNumber($("#PartsCharge").val()),
                     TakenAmount: toNumber($("#TakenAmount").val()),
                     JobStatus: ($("#JobStatus").val() || "Open").trim(),
-                    StatusReason: ($("#StatusReason").val() || "").trim(),
+                    CourierIdentificationDelv:($("#CourierDelivery").val() || "").trim(),
+                    JobStatusReason: ($("#JobStatusReason").val() || "").trim(),
                     ProductSource: ($("#ProductSourceStatus").val() || "").trim() || null,
                     CreatedDateTime: new Date().toISOString(),
                     UpdatedDateTime: null
@@ -2611,7 +2624,7 @@
                         UnitPrice: Math.max(0, toNumber($row.find(".rate-input").val())),
                         Discount: Math.max(0, toNumber($row.find(".discount-input").val())),
                         VAT: 0,
-                        Remarks: (($row.find('input[name$=".Remarks"]').val() || "").trim() || null)
+                        Status: (($row.find('input[name$=".Status"]').val() || "").trim() || null)
                     });
                 });
 
@@ -3458,4 +3471,104 @@
 
         document.addEventListener("DOMContentLoaded", toggleOtherComplainInput);
     })();
+</script>
+
+<script>
+   
+    $(function () {
+        var availableTags = [];
+
+        @if (Model.TechnicianProblemList != null)
+        {
+                foreach (var item in Model.TechnicianProblemList)
+                {
+                        var problemName = item.TechnicianProblemName ?? "";
+                        <text>
+                        availableTags.push({
+                            label: @Html.Raw(Json.Serialize(problemName)),
+                            value: @Html.Raw(Json.Serialize(problemName))
+                        });
+                        </text>
+                }
+        }
+
+        var $input = $("#Input_TechnicianFoundProblem");
+
+        $input.autocomplete({
+            source: availableTags,
+            minLength: 1,
+            select: function (event, ui) {
+                $input.val(ui.item.value);
+                return false;
+            }
+        });
+    });
+
+
+</script>
+<script>
+
+    $(function () {
+        var availableTags = [];
+
+        @if (Model.TechnicianSolutionList != null)
+        {
+                    foreach (var item in Model.TechnicianSolutionList)
+                    {
+                                var solutionName = item.TechnicianSolutionName ?? "";
+                                <text>
+                                availableTags.push({
+                                    label: @Html.Raw(Json.Serialize(solutionName)),
+                                    value: @Html.Raw(Json.Serialize(solutionName))
+                                });
+                                </text>
+                    }
+        }
+
+        var $input = $("#Input_TechnicianSolution");
+
+        $input.autocomplete({
+            source: availableTags,
+            minLength: 1,
+            select: function (event, ui) {
+                $input.val(ui.item.value);
+                return false;
+            }
+        });
+    });
+
+
+</script>
+<script>
+
+    $(function () {
+        var availableTags = [];
+
+        @if (Model.FaultyTypeList != null)
+        {
+                        foreach (var item in Model.FaultyTypeList)
+                        {
+                                        var faultyTypeName = item.FaultyTypeName ?? "";
+                                        <text>
+                                        availableTags.push({
+                                            label: @Html.Raw(Json.Serialize(faultyTypeName)),
+                                            value: @Html.Raw(Json.Serialize(faultyTypeName))
+                                        });
+                                        </text>
+                        }
+        }
+
+        var $input = $("#Input_FaultyType");
+
+        $input.autocomplete({
+            source: availableTags,
+            minLength: 1,
+            select: function (event, ui) {
+                $input.val(ui.item.value);
+                return false;
+            }
+        });
+    });
+
+
 </script>

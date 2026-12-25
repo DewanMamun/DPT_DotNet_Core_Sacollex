@@ -1,0 +1,265 @@
+﻿@page
+@model WebSacollex.Pages.Settings.TechnicianProblemModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Job Card Technician Problem";
+}
+<div class="container py-5">
+    <!-- Top Navigation & Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 pb-3 border-bottom gap-3">
+        <div class="d-flex align-items-center">
+            <div class="bg-danger bg-opacity-10 text-danger rounded-3 d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px; font-size: 1.5rem;">
+                <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            <div>
+                <h2 class="fw-bold text-dark mb-0">Technician Problem</h2>
+                <p class="text-muted small mb-0">Manage common technical issues and reported problem categories.</p>
+            </div>
+        </div>
+        <a href="/Settings/SettingsMaster" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back to Settings Master
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <!-- Input Form Card -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="card-title fw-semibold mb-0" id="formHeaderTitle">
+                        <i class="bi bi-plus-circle text-primary me-2"></i>Add New Technician Problem
+                    </h5>
+                    <span class="badge bg-warning text-dark d-none" id="editBadge">Editing</span>
+                </div>
+                <div class="card-body p-4">
+                    <form id="technicianProblemForm" onsubmit="return false;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" id="OriginalTechnicianProblemID" />
+
+                        <div class="mb-3">
+                            <label for="TechnicianProblemID" class="form-label fw-medium">Technician Problem ID <span class="text-danger">*</span></label>
+                            <input type="text" id="TechnicianProblemID" maxlength="50" class="form-control" placeholder="e.g., TP-01" />
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="TechnicianProblemName" class="form-label fw-medium">Technician Problem Name <span class="text-danger">*</span></label>
+                            <input type="text" id="TechnicianProblemName" maxlength="50" class="form-control" placeholder="e.g., No Power" />
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <button type="button" class="btn btn-light border" onclick="resetForm()">Clear</button>
+                            <button type="button" id="btnSave" class="btn btn-primary px-4" onclick="StoreData2DB()">
+                                <i class="bi bi-save me-1"></i> Save Technician Problem
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Existing Records List -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="card-title fw-semibold mb-0">Existing Technician Problems</h5>
+                    <span class="badge bg-primary bg-opacity-10 text-primary" id="totalCountBadge">0 Total</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-4">Problem ID</th>
+                                    <th>Problem Name</th>
+                                    <th class="text-end pe-4">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="technicianProblemTableBody">
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted py-4">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function () {
+        loadTableData();
+    });
+
+    function getAntiForgeryHeaders() {
+        const token = $('input[name="__RequestVerificationToken"]').val();
+        return token ? { "RequestVerificationToken": token } : {};
+    }
+
+    // CREATE & UPDATE via AJAX
+    function StoreData2DB() {
+        const originalId = ($("#OriginalTechnicianProblemID").val() || "").trim();
+        const problemId = ($("#TechnicianProblemID").val() || "").trim();
+        const problemName = ($("#TechnicianProblemName").val() || "").trim();
+
+        if (!problemId) {
+            alert("Please enter Technician Problem ID.");
+            $("#TechnicianProblemID").focus();
+            return false;
+        }
+
+        if (!problemName) {
+            alert("Please enter Technician Problem Name.");
+            $("#TechnicianProblemName").focus();
+            return false;
+        }
+
+        const paraMeter = [{
+            OriginalTechnicianProblemID: originalId || null,
+            TechnicianProblemID: problemId,
+            TechnicianProblemName: problemName
+        }];
+
+        $.ajax({
+            url: window.location.pathname + '?handler=SaveData',
+            type: 'POST',
+            contentType: 'application/json; charset=utf-8',
+            headers: getAntiForgeryHeaders(),
+            data: JSON.stringify(paraMeter),
+            success: function (data) {
+                alert(data.message || "Data saved successfully!");
+                resetForm();
+                loadTableData();
+            },
+            error: function (xhr, status, error) {
+                console.error("Save error:", status, error, xhr.responseText);
+                alert("An error occurred: " + (xhr.responseText || error));
+            }
+        });
+    }
+
+    // READ via AJAX
+    function loadTableData() {
+        $.ajax({
+            url: window.location.pathname + '?handler=LoadData',
+            type: 'GET',
+            success: function (response) {
+                const rows = Array.isArray(response) ? response : (response.data || []);
+                renderTableRows(rows);
+            },
+            error: function (xhr, status, error) {
+                console.error("Failed to load data:", status, error, xhr.responseText);
+                $("#technicianProblemTableBody").html(
+                    '<tr><td colspan="3" class="text-center text-danger py-4">Failed to load data.</td></tr>'
+                );
+            }
+        });
+    }
+
+    function renderTableRows(rows) {
+        const tbody = $("#technicianProblemTableBody");
+        tbody.empty();
+        $("#totalCountBadge").text((rows ? rows.length : 0) + " Total");
+
+        if (!rows || rows.length === 0) {
+            tbody.append(
+                '<tr><td colspan="3" class="text-center text-muted py-4">No technician problems added yet. Use the form to create one.</td></tr>'
+            );
+            return;
+        }
+
+        rows.forEach(function (item) {
+            const problemId = item.TechnicianProblemID ?? item.technicianProblemID ?? "";
+            const problemName = item.TechnicianProblemName ?? item.technicianProblemName ?? "";
+
+            const tr = $("<tr></tr>");
+            tr.append($("<td></td>").addClass("ps-4 fw-medium text-muted").text(problemId));
+            tr.append($("<td></td>").addClass("fw-semibold text-dark").text(problemName));
+
+            const actionTd = $("<td></td>").addClass("text-end pe-4 text-nowrap");
+
+            const editBtn = $("<button></button>")
+                .addClass("btn btn-sm btn-outline-primary me-1 btn-edit")
+                .attr("type", "button")
+                .attr("title", "Edit")
+                .html('<i class="bi bi-pencil"></i>')
+                .data("id", problemId)
+                .data("name", problemName);
+
+            const deleteBtn = $("<button></button>")
+                .addClass("btn btn-sm btn-outline-danger btn-delete")
+                .attr("type", "button")
+                .attr("title", "Delete")
+                .html('<i class="bi bi-trash"></i>')
+                .data("id", problemId)
+                .data("name", problemName);
+
+            actionTd.append(editBtn, deleteBtn);
+            tr.append(actionTd);
+            tbody.append(tr);
+        });
+    }
+
+    // EDIT button click
+    $("#technicianProblemTableBody").on("click", ".btn-edit", function () {
+        const problemId = $(this).data("id");
+        const problemName = $(this).data("name");
+
+        $("#OriginalTechnicianProblemID").val(problemId);
+        $("#TechnicianProblemID").val(problemId).prop("readonly", true).addClass("bg-light");
+        $("#TechnicianProblemName").val(problemName).focus();
+
+        $("#formHeaderTitle").html('<i class="bi bi-pencil-square text-warning me-2"></i>Edit Technician Problem');
+        $("#editBadge").removeClass("d-none");
+        $("#btnSave")
+            .removeClass("btn-primary")
+            .addClass("btn-warning")
+            .html('<i class="bi bi-check-lg me-1"></i> Update Technician Problem');
+    });
+
+    // DELETE button click
+    $("#technicianProblemTableBody").on("click", ".btn-delete", function () {
+        const problemId = $(this).data("id");
+        const problemName = $(this).data("name");
+
+        if (!confirm(`Delete "${problemName}" (${problemId})?`)) {
+            return;
+        }
+
+        $.ajax({
+            url: window.location.pathname + '?handler=DeleteData',
+            type: 'POST',
+            contentType: 'application/json; charset=utf-8',
+            headers: getAntiForgeryHeaders(),
+            data: JSON.stringify({
+                TechnicianProblemID: problemId,
+                TechnicianProblemName: problemName
+            }),
+            success: function (data) {
+                alert(data.message || "Deleted successfully!");
+                if ($("#OriginalTechnicianProblemID").val() === problemId) {
+                    resetForm();
+                }
+                loadTableData();
+            },
+            error: function (xhr, status, error) {
+                console.error("Delete error:", status, error, xhr.responseText);
+                alert("Delete failed (" + xhr.status + "): " + (xhr.responseText || error));
+            }
+        });
+    });
+
+    function resetForm() {
+        $("#OriginalTechnicianProblemID").val("");
+        $("#TechnicianProblemID").val("").prop("readonly", false).removeClass("bg-light");
+        $("#TechnicianProblemName").val("");
+
+        $("#formHeaderTitle").html('<i class="bi bi-plus-circle text-primary me-2"></i>Add New Technician Problem');
+        $("#editBadge").addClass("d-none");
+        $("#btnSave")
+            .removeClass("btn-warning")
+            .addClass("btn-primary")
+            .html('<i class="bi bi-save me-1"></i> Save Technician Problem');
+    }
+</script>

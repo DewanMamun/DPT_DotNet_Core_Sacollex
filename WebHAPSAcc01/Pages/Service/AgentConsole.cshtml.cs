@@ -54,7 +54,7 @@ namespace WebSacollex.Pages.CallCenter
             TechnicianList = await LoadTechniciansAsync();
             UserMobileList = await LoadUserMobilesAsync();
             TransportList = await LoadTransportsAsync();
-            StatusReasonList = await LoadStatusReasonsAsync();
+            ServiceTypeList = await LoadServiceTypesAsync();
             ReceiverList = await LoadReceiverAsync();
 
             await LoadProductInfoAsync();
@@ -610,7 +610,7 @@ namespace WebSacollex.Pages.CallCenter
             public string? AgentMobile { get; set; }
             public string? FaultyType { get; set; }
             public string? JobStatus { get; set; } 
-            public string? StatusReason { get; set; }
+            public string? ServiceType { get; set; }
             public DateTime? JobCompletedDate { get; set; }
             public DateTime? DeliveryDateTime { get; set; }
             public string? TransportType { get; set; }
@@ -667,7 +667,7 @@ namespace WebSacollex.Pages.CallCenter
             [ReplacementBatteryBarcode] = @ReplacementBatteryBarcode, [TechnicianRemarks] = @TechnicianRemarks,
             [ServiceCharge] = @ServiceCharge, [PartsCharge] = @PartsCharge, [TakenAmount] = @TakenAmount,
             [AgentMobile] = @AgentMobile, [FaultyType] = @FaultyType, [JobStatus] = @JobStatus,
-            [StatusReason] = @StatusReason,[JobCompletedDate] = @JobCompletedDate, [DeliveryDateTime] = @DeliveryDateTime,
+            [ServiceType] = @ServiceType,[JobCompletedDate] = @JobCompletedDate, [DeliveryDateTime] = @DeliveryDateTime,
             [TransportType] = @TransportType, [CourierIdentificationRecv] = @CourierIdentificationRecv,
             [CourierIdentificationDelv] = @CourierIdentificationDelv, [ReceiverID] = @ReceiverID,
             [ReceiverName] = @ReceiverName,[ProductSource] = @ProductSource, [UpdatedDateTime] = @UpdatedDateTime
@@ -682,7 +682,7 @@ namespace WebSacollex.Pages.CallCenter
              [ProductionDate], [FactoryWarehouseDeliveryDate], [SalesDate], [WarrantyCardSalesDate], [CustomerProblem],
              [ServiceEngineerAssignDate], [TechnicianID], [TechnicianName], [ProblematicPCBBarcode], [TechnicianFoundProblem],
              [TechnicianSolution], [ReplacementBatteryBarcode], [TechnicianRemarks], [ServiceCharge], [PartsCharge],
-             [TakenAmount], [AgentMobile], [FaultyType], [JobStatus], [StatusReason], [JobCompletedDate],
+             [TakenAmount], [AgentMobile], [FaultyType], [JobStatus], [ServiceType], [JobCompletedDate],
              [DeliveryDateTime], [TransportType], [CourierIdentificationRecv], [CourierIdentificationDelv], [ReceiverID],
              [ReceiverName], [ProductSource], [CreatedDateTime], [UpdatedDateTime])
         VALUES
@@ -692,7 +692,7 @@ namespace WebSacollex.Pages.CallCenter
              @FactoryWarehouseDeliveryDate, @SalesDate, @WarrantyCardSalesDate, @CustomerProblem, @ServiceEngineerAssignDate,
              @TechnicianID, @TechnicianName, @ProblematicPCBBarcode, @TechnicianFoundProblem, @TechnicianSolution,
              @ReplacementBatteryBarcode, @TechnicianRemarks, @ServiceCharge, @PartsCharge, @TakenAmount, @AgentMobile,
-             @FaultyType, @JobStatus, @StatusReason, @JobCompletedDate, @DeliveryDateTime, @TransportType,
+             @FaultyType, @JobStatus, @ServiceType, @JobCompletedDate, @DeliveryDateTime, @TransportType,
              @CourierIdentificationRecv, @CourierIdentificationDelv, @ReceiverID, @ReceiverName, @ProductSource,
              @CreatedDateTime, @UpdatedDateTime)";
 
@@ -775,7 +775,7 @@ namespace WebSacollex.Pages.CallCenter
                     cmd.Parameters.Add("@AgentMobile", SqlDbType.VarChar, 15).Value = (object?)item.AgentMobile ?? DBNull.Value;
                     cmd.Parameters.Add("@FaultyType", SqlDbType.NVarChar, 100).Value = (object?)item.FaultyType ?? DBNull.Value;
                     cmd.Parameters.Add("@JobStatus", SqlDbType.VarChar, 50).Value = jobStatus;
-                    cmd.Parameters.Add("@StatusReason", SqlDbType.VarChar, 50).Value = (object?)item.StatusReason ?? DBNull.Value;
+                    cmd.Parameters.Add("@ServiceType", SqlDbType.VarChar, 50).Value = (object?)item.ServiceType ?? DBNull.Value;
                     cmd.Parameters.Add("@JobCompletedDate", SqlDbType.DateTime).Value = (object?)item.JobCompletedDate ?? DBNull.Value;
                     cmd.Parameters.Add("@DeliveryDateTime", SqlDbType.DateTime).Value = (object?)item.DeliveryDateTime ?? DBNull.Value;
                     cmd.Parameters.Add("@TransportType", SqlDbType.VarChar, 50).Value = (object?)item.TransportType ?? DBNull.Value;
@@ -836,7 +836,7 @@ namespace WebSacollex.Pages.CallCenter
                               ProductionDate, FactoryWarehouseDeliveryDate, SalesDate, WarrantyCardSalesDate, CustomerProblem,
                               ServiceEngineerAssignDate, TechnicianID, TechnicianName, ProblematicPCBBarcode, TechnicianFoundProblem,
                               TechnicianSolution, ReplacementBatteryBarcode, TechnicianRemarks, ServiceCharge, PartsCharge,
-                              TakenAmount, AgentMobile, FaultyType, JobStatus, StatusReason, JobCompletedDate, DeliveryDateTime,
+                              TakenAmount, AgentMobile, FaultyType, JobStatus, ServiceType, JobCompletedDate, DeliveryDateTime,
                               TransportType, CourierIdentificationRecv, CourierIdentificationDelv, ReceiverID, ReceiverName,
                               ProductSource, CreatedDateTime, UpdatedDateTime
                        FROM dbo.JobCard
@@ -900,7 +900,7 @@ namespace WebSacollex.Pages.CallCenter
                                 AgentMobile = reader["AgentMobile"] == DBNull.Value ? null : reader["AgentMobile"].ToString(),
                                 FaultyType = reader["FaultyType"] == DBNull.Value ? null : reader["FaultyType"].ToString(),
                                 JobStatus = reader["JobStatus"] == DBNull.Value ? null : reader["JobStatus"].ToString(),
-                                StatusReason = reader["StatusReason"] == DBNull.Value ? null : reader["StatusReason"].ToString(),
+                                ServiceType = reader["ServiceType"] == DBNull.Value ? null : reader["ServiceType"].ToString(),
                                 JobCompletedDate = GetNullableDateTime(reader["JobCompletedDate"]),
 
                                 DeliveryDateTime = GetNullableDateTime(reader["DeliveryDateTime"]),
@@ -1033,19 +1033,19 @@ namespace WebSacollex.Pages.CallCenter
         }
 
 
-        public List<StatusReasonModel> StatusReasonList { get; set; } = new();
+        public List<ServiceTypeModel> ServiceTypeList { get; set; } = new();
 
-        public class StatusReasonModel
+        public class ServiceTypeModel
         {
-            public string StatusReasonName { get; set; } = string.Empty;
+            public string ServiceType { get; set; } = string.Empty;
         }
 
-        private async Task<List<StatusReasonModel>> LoadStatusReasonsAsync()
+        private async Task<List<ServiceTypeModel>> LoadServiceTypesAsync()
         {
-            var statusReasons = new List<StatusReasonModel>();
+            var serviceTypes = new List<ServiceTypeModel>();
             string query;
-            query = @"SELECT     StatusReasonName
-                FROM         dbo.JobCardStatusReason";
+            query = @"SELECT     ServiceTypeName
+                FROM         dbo.JobCardServiceType";
 
 
             await using var conn = (SqlConnection)CreateConnection();
@@ -1056,13 +1056,13 @@ namespace WebSacollex.Pages.CallCenter
 
             while (await reader.ReadAsync())
             {
-                statusReasons.Add(new StatusReasonModel
+                serviceTypes.Add(new ServiceTypeModel
                 {
-                    StatusReasonName = reader.IsDBNull(0) ? string.Empty : reader.GetString(0)
+                    ServiceType = reader.IsDBNull(0) ? string.Empty : reader.GetString(0)
                 });
             }
 
-            return statusReasons;
+            return serviceTypes;
         }
 
 
@@ -1166,7 +1166,15 @@ namespace WebSacollex.Pages.CallCenter
             public string Product { get; set; } = string.Empty;
             public string Model { get; set; } = string.Empty;
         }
-    
+
+
+       
+
+
+
+
+
+
 
     }
 }
