@@ -82,6 +82,9 @@
     bool hasDealerContact = !string.IsNullOrWhiteSpace(getDealerContactForEdit);
     bool hasDealerAddress = !string.IsNullOrWhiteSpace(getDealerAddressForEdit);
 
+    bool hasServiceCenterName = !string.IsNullOrWhiteSpace(getServiceCenterNameForEdit);
+
+
 }
 @Html.AntiForgeryToken()
 
@@ -326,8 +329,8 @@
 
                     <div class="col-md-12 col-lg-4">
                         <label for="ddlBranch" class="form-label">Service Center Name <span class="required-star">*</span></label>
-                        <select id="ddlBranch" class="form-control" required asp-for="mySOVoucherDetails[0].BrID">
-                            <option value="">-- Select Branch --</option>
+                        <select id="ddlBranch" disabled="@hasServiceCenterName" class="form-control" required asp-for="mySOVoucherDetails[0].BrID">
+                            @* <option value="">-- Select Branch --</option> *@
                             @foreach (var item in Model.branchList)
                             {
                                 var isSelected = !string.IsNullOrWhiteSpace(getServiceCenterNameForEdit) &&

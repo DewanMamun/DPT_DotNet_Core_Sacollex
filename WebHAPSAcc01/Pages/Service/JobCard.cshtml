@@ -81,6 +81,10 @@
     bool hasDealerContact = !string.IsNullOrWhiteSpace(getDealerContactForEdit);
     bool hasDealerAddress = !string.IsNullOrWhiteSpace(getDealerAddressForEdit);
 
+    bool hasServiceCenterName = !string.IsNullOrWhiteSpace(getServiceCenterNameForEdit);
+
+
+
 }
 @Html.AntiForgeryToken()
 
@@ -341,8 +345,8 @@
 
                     <div class="col-md-12 col-lg-4">
                         <label for="ddlBranch" class="form-label">Service Center Name <span class="required-star">*</span></label>
-                        <select id="ddlBranch" class="form-control" required asp-for="mySOVoucherDetails[0].BrID">
-                            <option value="">-- Select Branch --</option>
+                        <select id="ddlBranch" disabled="@hasServiceCenterName" class="form-control" required asp-for="mySOVoucherDetails[0].BrID">
+                            @* <option value="">-- Select Branch --</option> *@
                             @foreach (var item in Model.branchList)
                             {
                                 var isSelected = !string.IsNullOrWhiteSpace(getServiceCenterNameForEdit) &&
@@ -1191,7 +1195,7 @@
                                            class="form-control form-control-sm text-end bg-light fw-semibold line-total-display" />
                                 </td>
                                 <td>
-                                    <input name="SpareParts[0].Status"
+                                    <input readonly name="SpareParts[0].Status"
                                            class="form-control form-control-sm"
                                            placeholder="status.." />
                                 </td>
@@ -1956,7 +1960,10 @@
 
                 const prefixCode = trimmed.split(" - ")[0].trim().toLowerCase();
                 if (prefixCode && labelByCode.has(prefixCode)) {
-                    return { label: labelByCode.get(prefixCode), code: partCodeByLabel.get(labelByCode.get(prefixCode).toLowerCase()) || prefixCode };
+                    return {
+                        label: labelByCode.get(prefixCode),
+                        code: partCodeByLabel.get(labelByCode.get(prefixCode).toLowerCase()) || prefixCode
+                    };
                 }
 
                 return null;
@@ -2051,6 +2058,73 @@
                     }
                 });
 
+                function getStatusInput(row) {
+                    return row?.querySelector('input[name$=".Status"]') || null;
+                }
+
+                function syncRowStockStatus(row) {
+                    if (!row) return;
+                    const statusInput = getStatusInput(row);
+                    if (!statusInput) return;
+
+                    const code = (
+                        row.querySelector(".spare-part-code")?.value ||
+                        resolveSparePartMatch(row.querySelector(".spare-part-input")?.value)?.code ||
+                        ""
+                    ).trim();
+
+                    const rawStock = row.dataset.stockBalance;
+                    if (!code || rawStock === undefined || rawStock === "") {
+                        statusInput.value = "";
+                        statusInput.classList.remove("text-success", "text-danger", "fw-semibold");
+                        return;
+                    }
+
+                    const stock = Number(rawStock);
+                    const qty = Math.max(0, toNumber(row.querySelector(".qty-input")?.value));
+
+                    if (!Number.isFinite(stock)) {
+                        statusInput.value = "Unavailable";
+                        statusInput.classList.remove("text-success", "fw-semibold");
+                        statusInput.classList.add("text-danger");
+                        return;
+                    }
+
+                    const isAvailable = stock > qty;
+                    statusInput.value = isAvailable ? "Available" : "Unavailable";
+                    statusInput.classList.toggle("text-success", isAvailable);
+                    statusInput.classList.toggle("text-danger", !isAvailable);
+                    statusInput.classList.add("fw-semibold");
+                }
+                async function ensureRowStockBalance(row) {
+                    if (!row) return null;
+
+                    const code = (
+                        row.querySelector(".spare-part-code")?.value ||
+                        resolveSparePartMatch(row.querySelector(".spare-part-input")?.value)?.code ||
+                        ""
+                    ).trim();
+
+                    if (!code) {
+                        delete row.dataset.stockBalance;
+                        syncRowStockStatus(row);
+                        return null;
+                    }
+
+                    if (row.dataset.stockBalance !== undefined && row.dataset.stockBalance !== "") {
+                        syncRowStockStatus(row);
+                        return Number(row.dataset.stockBalance);
+                    }
+
+                    const productType =
+                        row.dataset.productType ??
+                        document.querySelector("#ProductType, .product-type-select")?.value ??
+                        "";
+
+                    const res = await updateInventoryBalanceBadge(productType, code, row);
+                    return res ? res.balance : null;
+                }
+
                 function isDuplicatePart(currentRow, itemCode) {
                     if (!itemCode) return false;
                     const target = itemCode.toLowerCase();
@@ -2068,6 +2142,9 @@
 
                 function resetRowInputs(row) {
                     delete row.dataset.reqToken;
+                    delete row.dataset.stockToken;
+                    delete row.dataset.stockBalance;
+
                     row.querySelectorAll("input, select, textarea").forEach(el => {
                         if (el.classList.contains("qty-input")) el.value = "1";
                         else if (
@@ -2078,7 +2155,7 @@
                         else if (el.type === "checkbox" || el.type === "radio") el.checked = false;
                         else el.value = "";
                         if (typeof el.setCustomValidity === "function") el.setCustomValidity("");
-                        el.classList.remove("is-invalid");
+                        el.classList.remove("is-invalid", "text-success", "text-danger", "fw-semibold");
                     });
                 }
 
@@ -2130,11 +2207,17 @@
                     badge.className = `badge bg-${variant}-subtle text-${variant} border border-${variant}-subtle`;
                 }
 
-                async function updateInventoryBalanceBadge(productType, itemCode) {
-                    const token = ++latestInventoryReqToken;
+                async function updateInventoryBalanceBadge(productType, itemCode, row = null) {
+                    const badgeToken = ++latestInventoryReqToken;
+                    const rowToken = String(Date.now() + Math.random());
+                    if (row) row.dataset.stockToken = rowToken;
 
                     if (!itemCode) {
                         setInventoryBalanceMessage("");
+                        if (row) {
+                            delete row.dataset.stockBalance;
+                            syncRowStockStatus(row);
+                        }
                         return null;
                     }
 
@@ -2146,21 +2229,34 @@
                             itemCode
                         });
                         const data = await fetchJson(url);
-                        if (token !== latestInventoryReqToken) return null;
 
                         const balanceText = pickValue(data, "balanceText", "BalanceText") ?? "";
-                        const balance = Number(pickValue(data, "balance", "Balance") ?? 0);
+                        const rawBalance = pickValue(data, "balance", "Balance");
+                        const balance = rawBalance === null || rawBalance === undefined || rawBalance === ""
+                            ? NaN
+                            : Number(rawBalance);
+
+                        if (row && row.dataset.stockToken === rowToken) {
+                            row.dataset.stockBalance = Number.isFinite(balance) ? String(balance) : "0";
+                            syncRowStockStatus(row);
+                        }
+
+                        if (badgeToken !== latestInventoryReqToken) return null;
 
                         if (!balanceText) {
                             setInventoryBalanceMessage("Stock: N/A", "secondary");
-                            return { balance: 0, balanceText: "" };
+                            return { balance: Number.isFinite(balance) ? balance : 0, balanceText: "" };
                         }
 
-                        const variant = balance <= 0 ? "danger" : "success";
+                        const variant = !Number.isFinite(balance) || balance <= 0 ? "danger" : "success";
                         setInventoryBalanceMessage(`Stock: ${balanceText}`, variant);
-                        return { balance, balanceText };
+                        return { balance: Number.isFinite(balance) ? balance : 0, balanceText };
                     } catch (err) {
-                        if (token !== latestInventoryReqToken) return null;
+                        if (row && row.dataset.stockToken === rowToken) {
+                            row.dataset.stockBalance = "0";
+                            syncRowStockStatus(row);
+                        }
+                        if (badgeToken !== latestInventoryReqToken) return null;
                         console.error("[FindInventoryBalance] Failed:", err);
                         setInventoryBalanceMessage("Stock: unavailable", "warning");
                         return null;
@@ -2181,6 +2277,8 @@
                         if (codeInput) codeInput.value = "";
                         if (rateInput) rateInput.value = "0.00";
                         if (discountInput) discountInput.value = "0.00";
+                        delete row.dataset.stockBalance;
+                        syncRowStockStatus(row);
                         partInput?.classList.remove("is-invalid");
                         setInventoryBalanceMessage("");
                         recalculateSparesTotals();
@@ -2189,6 +2287,8 @@
 
                     if (!match) {
                         if (codeInput) codeInput.value = "";
+                        delete row.dataset.stockBalance;
+                        syncRowStockStatus(row);
                         partInput?.classList.add("is-invalid");
                         setInventoryBalanceMessage("");
                         return;
@@ -2213,19 +2313,10 @@
                         return;
                     }
 
-                    // Check stock before accepting the item or loading pricing
-                    const stock = await updateInventoryBalanceBadge(productType, itemCode);
-                    if (stock && stock.balance <= 0) {
-                        alert(`Spare part "${itemCode}" is out of stock (${stock.balanceText || stock.balance}).`);
-                        resetRowInputs(row);
-                        window.attachSparePartAutocomplete($(partInput));
-                        setInventoryBalanceMessage("");
-                        recalculateSparesTotals();
-                        partInput?.focus();
-                        return;
-                    }
-
                     if (codeInput) codeInput.value = itemCode;
+
+                    // Check stock and update Status ("Available" if stock > qty, else "Unavailable")
+                    await updateInventoryBalanceBadge(productType, itemCode, row);
 
                     if (!scheme) {
                         recalculateSparesTotals();
@@ -2282,10 +2373,13 @@
                 });
 
                 tbody.addEventListener("change", e => {
-                    if (e.target.matches(".spare-part-input")) {
-                        const row = e.target.closest("tr");
-                        if (row) loadPartPricingForRow(row);
-                    }
+                      if (e.target.matches(".spare-part-input")) {
+                            const row = e.target.closest("tr");
+                            if (row) loadPartPricingForRow(row);
+                        } else if (e.target.matches(".qty-input")) {
+                            const row = e.target.closest("tr");
+                            if (row) ensureRowStockBalance(row);
+                        }
                 });
 
                 tbody.addEventListener("input", e => {
@@ -2300,19 +2394,26 @@
                                 const discEl = row.querySelector(".discount-input");
                                 if (rateEl) rateEl.value = "0.00";
                                 if (discEl) discEl.value = "0.00";
+                                delete row.dataset.stockBalance;
+                                syncRowStockStatus(row);
                             }
                             e.target.classList.remove("is-invalid");
                             recalculateSparesTotals();
                         } else {
-                            // Clear stale code while typing partial text so focusout/submit won't mis-match
                             const codeInput = row?.querySelector(".spare-part-code");
                             if (codeInput && !resolveSparePartMatch(val)) {
                                 codeInput.value = "";
                             }
                         }
+                    } else if (e.target.matches(".qty-input")) {
+                        const row = e.target.closest("tr");
+                        if (row) syncRowStockStatus(row);
+                        recalculateSparesTotals();
                     } else if (e.target.matches(".calc-spares")) {
                         recalculateSparesTotals();
-                    }
+                        if (row) ensureRowStockBalance(row);
+                             recalculateSparesTotals();
+                        }
                 });
 
                 tbody.addEventListener("focusout", e => {
@@ -2355,7 +2456,10 @@
                     resetRowInputs,
                     reindexRows,
                     recalculateSparesTotals,
-                    resolveSparePartMatch
+                    resolveSparePartMatch,
+                    syncRowStockStatus,
+                    ensureRowStockBalance,
+                    refreshAllRowsStockStatus
                 };
 
                 reindexRows();
@@ -2363,7 +2467,107 @@
                 $(tbody).find(".spare-part-input").each(function () {
                     window.attachSparePartAutocomplete($(this));
                 });
-            }
+
+
+            async function updateInventoryBalanceBadge(productType, itemCode, row = null, options = {}) {
+                    const { showBadge = true } = options;
+                    const badgeToken = ++latestInventoryReqToken;
+                    const rowToken = String(Date.now() + Math.random());
+                    if (row) row.dataset.stockToken = rowToken;
+
+                    if (!itemCode) {
+                        if (showBadge) setInventoryBalanceMessage("");
+                        if (row) {
+                            delete row.dataset.stockBalance;
+                            syncRowStockStatus(row);
+                        }
+                        return null;
+                    }
+
+                    if (showBadge) setInventoryBalanceMessage("Checking stock...", "secondary");
+
+                    try {
+                        const url = buildPageHandlerUrl("FindInventoryBalance", {
+                            productType: productType || "Common",
+                            itemCode
+                        });
+                        const data = await fetchJson(url);
+
+                        const balanceText = pickValue(data, "balanceText", "BalanceText") ?? "";
+                        const rawBalance = pickValue(data, "balance", "Balance");
+                        const balance = rawBalance === null || rawBalance === undefined || rawBalance === ""
+                            ? NaN
+                            : Number(rawBalance);
+
+                        if (row && row.dataset.stockToken === rowToken) {
+                            row.dataset.stockBalance = Number.isFinite(balance) ? String(balance) : "0";
+                            syncRowStockStatus(row);
+                        }
+
+                        if (!showBadge || badgeToken !== latestInventoryReqToken) {
+                            return { balance: Number.isFinite(balance) ? balance : 0, balanceText };
+                        }
+
+                        if (!balanceText) {
+                            setInventoryBalanceMessage("Stock: N/A", "secondary");
+                            return { balance: Number.isFinite(balance) ? balance : 0, balanceText: "" };
+                        }
+
+                        const variant = !Number.isFinite(balance) || balance <= 0 ? "danger" : "success";
+                        setInventoryBalanceMessage(`Stock: ${balanceText}`, variant);
+                        return { balance: Number.isFinite(balance) ? balance : 0, balanceText };
+                    } catch (err) {
+                        if (row && row.dataset.stockToken === rowToken) {
+                            row.dataset.stockBalance = "0";
+                            syncRowStockStatus(row);
+                        }
+                        if (!showBadge || badgeToken !== latestInventoryReqToken) return null;
+                        console.error("[FindInventoryBalance] Failed:", err);
+                        setInventoryBalanceMessage("Stock: unavailable", "warning");
+                        return null;
+                    }
+                }
+
+                async function ensureRowStockBalance(row, options = {}) {
+                    const { forceRefresh = false, showBadge = true } = options;
+                    if (!row) return null;
+
+                    const code = (
+                        row.querySelector(".spare-part-code")?.value ||
+                        resolveSparePartMatch(row.querySelector(".spare-part-input")?.value)?.code ||
+                        ""
+                    ).trim();
+
+                    if (!code) {
+                        delete row.dataset.stockBalance;
+                        syncRowStockStatus(row);
+                        return null;
+                    }
+
+                    if (forceRefresh) {
+                        delete row.dataset.stockBalance;
+                    } else if (row.dataset.stockBalance !== undefined && row.dataset.stockBalance !== "") {
+                        syncRowStockStatus(row);
+                        return Number(row.dataset.stockBalance);
+                    }
+
+                    const productType =
+                        row.dataset.productType ??
+                        document.querySelector("#ProductType, .product-type-select")?.value ??
+                        "";
+
+                    const res = await updateInventoryBalanceBadge(productType, code, row, { showBadge });
+                    return res ? res.balance : null;
+                }
+
+                async function refreshAllRowsStockStatus() {
+                    const rows = Array.from(tbody.querySelectorAll("tr"));
+                    await Promise.allSettled(
+                        rows.map(row => ensureRowStockBalance(row, { forceRefresh: true, showBadge: false }))
+                    );
+                    recalculateSparesTotals();
+                }
+             }
 
             window.LoadSparePartsByJobNo = async function (jobNo) {
                 const cleanJobNo = (jobNo || document.getElementById("JobNo")?.value || "").trim();
@@ -2437,6 +2641,8 @@
                 api.reindexRows();
                 api.recalculateSparesTotals();
                 rows.forEach(row => window.attachSparePartAutocomplete($(row).find(".spare-part-input")));
+
+                await api.refreshAllRowsStockStatus();
 
                 return items;
             };

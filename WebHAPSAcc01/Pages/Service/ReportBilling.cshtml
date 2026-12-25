@@ -3,6 +3,10 @@
 @{
     Layout = null;
     ViewData["Title"] = $"Invoice - {Model.JobNo}";
+    var company = Model.CompanyInfo;
+    var companyAddress = string.Join(", ",
+        new[] { company?.Address1, company?.Address2 }
+            .Where(s => !string.IsNullOrWhiteSpace(s)));
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -61,7 +65,21 @@
             </div>
         </div>
 
-        <h4 class="fw-bold mb-2">Customer Billing Invoice</h4>
+        @if (company != null && (!string.IsNullOrWhiteSpace(company.ComName) || !string.IsNullOrWhiteSpace(companyAddress)))
+        {
+            <div class="border-bottom pb-3 mb-3">
+                @if (!string.IsNullOrWhiteSpace(company.ComName))
+                {
+                    <h4 class="fw-bold mb-1">@company.ComName</h4>
+                }
+                @if (!string.IsNullOrWhiteSpace(companyAddress))
+                {
+                    <div class="small text-secondary">@companyAddress</div>
+                }
+            </div>
+        }
+
+        <h5 class="fw-bold mb-2">Customer Billing Invoice</h5>
         <div class="d-flex flex-wrap justify-content-between gap-2 small mb-4">
             <div><strong>Bill Ref:</strong> @Model.JobNo</div>
             @if (!string.IsNullOrWhiteSpace(Model.CustomerName))
@@ -83,14 +101,13 @@
                     <th class="text-end" style="width: 95px;">Rate</th>
                     <th class="text-end" style="width: 95px;">Discount</th>
                     <th class="text-end" style="width: 105px;">Line Total</th>
-                    <th style="width: 100px;">Remarks</th>
                 </tr>
             </thead>
             <tbody>
                 @if (Model.SpareParts.Count == 0)
                 {
                     <tr>
-                        <td colspan="6" class="text-center text-muted">No spare parts used.</td>
+                        <td colspan="5" class="text-center text-muted">No spare parts used.</td>
                     </tr>
                 }
                 else
@@ -106,7 +123,6 @@
                             <td class="text-end">@p.UnitPrice.ToString("0.00")</td>
                             <td class="text-end">@p.Discount.ToString("0.00")</td>
                             <td class="text-end fw-bold">@p.LineTotal.ToString("0.00")</td>
-                            <td></td>
                         </tr>
                     }
                 }
@@ -115,7 +131,6 @@
                 <tr>
                     <td colspan="4" class="text-end fw-bold">Total Spares Amount:</td>
                     <td class="text-end fw-bold">@Model.TotalSparesAmount.ToString("0.00")</td>
-                    <td></td>
                 </tr>
             </tfoot>
         </table>

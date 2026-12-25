@@ -494,5 +494,62 @@ namespace WebSacollex.Pages.Service
 
 
 
+        public List<SparePartsBalanceStatus> SparePartsBalanceStatusList { get; set; } = new();
+
+        public class SparePartsBalanceStatus
+        {
+            public string Status { get; set; } = string.Empty;
+
+        }
+
+        public async Task<List<SparePartsBalanceStatus>> LoadSparePartsBalanceStatusAsync(string jobNo)
+        {
+            var sparePartsBalStatus = new List<SparePartsBalanceStatus>();
+
+            // Selecting only Status (or use index 1 if selecting both JobNo, Status)
+            const string query = @"SELECT Status
+                           FROM dbo.JobCardSparePart
+                           WHERE (Status = N'Unavailable') AND (JobNo = @JobNo)";
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+            cmd.Parameters.Add("@JobNo", SqlDbType.VarChar, 50).Value = jobNo.Trim();
+            await conn.OpenAsync();
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                sparePartsBalStatus.Add(new SparePartsBalanceStatus
+                {
+                    Status = reader.IsDBNull(0) ? string.Empty : reader.GetString(0)
+                });
+            }
+
+            return sparePartsBalStatus;
+        }
+
+        // Add this Razor Page handler for JavaScript to call
+        public async Task<IActionResult> OnGetCheckSparePartsStatusAsync(string jobNo)
+        {
+            if (string.IsNullOrWhiteSpace(jobNo))
+            {
+                return new JsonResult(new { hasUnavailable = false });
+            }
+
+            var statuses = await LoadSparePartsBalanceStatusAsync(jobNo);
+            bool hasUnavailable = statuses.Any(s =>
+                string.Equals(s.Status, "Unavailable", StringComparison.OrdinalIgnoreCase));
+
+            return new JsonResult(new { hasUnavailable });
+        }
+
+
+
+
+
+
+
+
+
     }
 }

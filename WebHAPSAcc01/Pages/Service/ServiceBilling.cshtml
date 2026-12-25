@@ -266,12 +266,12 @@
                 <table class="table table-bordered align-middle mb-0" id="sparesTable">
                     <thead class="table-light">
                         <tr>
-                            <th style="width: 32%;">Spare Parts</th>
+                            <th style="width: 50%;">Spare Parts</th>
                             <th style="width: 10%;" class="text-end">Qty</th>
                             <th style="width: 13%;" class="text-end">Rate</th>
                             <th style="width: 12%;" class="text-end">Discount</th>
                             <th style="width: 15%;" class="text-end">Line Total</th>
-                            <th style="width: 18%;">Remarks</th>
+                            @* <th style="width: 18%;">Remarks</th> *@
                         </tr>
                     </thead>
                     <tbody>
@@ -300,17 +300,17 @@
                                         <input type="text" class="form-control form-control-sm text-end fw-bold bg-light part-total"
                                                value="@part.LineTotal.ToString("0.00")" readonly />
                                     </td>
-                                    <td>
+                                    @* <td>
                                         <input type="text" class="form-control form-control-sm bg-light part-remarks"
                                                value="@part.Remarks" readonly />
-                                    </td>
+                                    </td> *@
                                 </tr>
                             }
                         }
                         else
                         {
                             <tr class="no-spares-row">
-                                <td colspan="6" class="text-center text-muted py-3">
+                                <td colspan="3" class="text-center text-muted py-3">
                                     No spare parts found for this job reference.
                                 </td>
                             </tr>
@@ -320,7 +320,7 @@
                         <tr>
                             <td colspan="4" class="text-end fw-bold">Total Spares Amount:</td>
                             <td class="text-end fw-bold" id="tableSparesTotal">@Model.TotalSparesAmount.ToString("0.00")</td>
-                            <td></td>
+                            
                         </tr>
                     </tfoot>
                 </table>
@@ -616,55 +616,8 @@
     }
 
     // 5. Save Bill -> Lock entire body & show Saved badge
-    btnSaveBill.addEventListener("click", function () {
-        calculateTotals();
-
-        invoiceBody.classList.add("locked-body");
-        document.querySelectorAll("#invoiceBody .bill-editable").forEach(el => {
-            if (el.tagName === "SELECT" || el.type === "checkbox") {
-                el.disabled = true;
-            } else {
-                el.readOnly = true;
-                el.classList.add("bg-light");
-            }
-        });
-
-        btnSaveBill.disabled = true;
-        savedStatusBadge.classList.remove("d-none");
-    });
-
-    // 6. Direct Preview -> Open ReportBilling in a new tab
-    btnPreviewInvoice?.addEventListener("click", function () {
-        const jobNo = (billRefInput?.value || "").trim();
-        if (!jobNo) {
-            alert("Bill Ref / Job No is missing.");
-            return;
-        }
-
-        const params = new URLSearchParams({
-            jobNo: jobNo,
-            customerName: (customerNameInput?.value || "").trim(),
-            mobile: (customerMobileInput?.value || "").trim()
-        });
-
-        window.open(`/Service/ReportBilling?${params.toString()}`, "_blank", "noopener");
-    });
-
-    // Run initial calculation on load
-    document.addEventListener("DOMContentLoaded", calculateTotals);
-</script>
-
-<script>
-    
-    function getAntiForgeryToken() {
-        return document.querySelector('input[name="__RequestVerificationToken"]')?.value || "";
-    }
-
-    function getCheckedChargeValue(checkboxEl) {
-        return checkboxEl && checkboxEl.checked ? (parseFloat(checkboxEl.value) || 0) : 0;
-    }
-
     btnSaveBill.addEventListener("click", async function () {
+        
         calculateTotals();
 
         const jobNo = (billRefInput?.value || "").trim();
@@ -673,23 +626,42 @@
             return;
         }
 
-        const payload = {
-            jobNo: jobNo,
-            partsCharge: parseFloat(summaryPartsCharge.value) || 0,
-            installationCharge: getCheckedChargeValue(chkInstallation),
-            openingCharge: getCheckedChargeValue(chkOpening),
-            fittingCharge: getCheckedChargeValue(chkFitting),
-            serviceCharge: parseFloat(summaryServiceCharge.value) || 0,
-            takenAmount: parseFloat(summaryTakenAmount.value) || 0,
-            billBrand: (brandSelect.value || "").trim(),
-            capacityRange: (capacitySelect.value || "").trim()
-        };
-
         const originalHtml = btnSaveBill.innerHTML;
         btnSaveBill.disabled = true;
-        btnSaveBill.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
+        btnSaveBill.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Checking...';
 
         try {
+            // 1. Check spare parts availability first
+            const statusResponse = await fetch(
+                `?handler=CheckSparePartsStatus&jobNo=${encodeURIComponent(jobNo)}`
+            );
+            if (!statusResponse.ok) {
+                throw new Error("Failed to verify spare parts status.");
+            }
+
+            const statusData = await statusResponse.json();
+            if (statusData.hasUnavailable) {
+                alert("Cannot save bill: one or more spare parts are Unavailable.");
+                btnSaveBill.disabled = false;
+                btnSaveBill.innerHTML = originalHtml;
+                return; // Stops here — UpdateBill is NOT called
+            }
+
+            // 2. Save bill only when all spare parts are available
+            btnSaveBill.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
+
+            const payload = {
+                jobNo: jobNo,
+                partsCharge: parseFloat(summaryPartsCharge.value) || 0,
+                installationCharge: getCheckedChargeValue(chkInstallation),
+                openingCharge: getCheckedChargeValue(chkOpening),
+                fittingCharge: getCheckedChargeValue(chkFitting),
+                serviceCharge: parseFloat(summaryServiceCharge.value) || 0,
+                takenAmount: parseFloat(summaryTakenAmount.value) || 0,
+                billBrand: (brandSelect.value || "").trim(),
+                capacityRange: (capacitySelect.value || "").trim()
+            };
+
             const response = await fetch("?handler=UpdateBill", {
                 method: "POST",
                 headers: {
@@ -724,6 +696,39 @@
             alert(err.message || "Error saving bill.");
         }
     });
+
+    // 6. Direct Preview -> Open ReportBilling in a new tab
+    btnPreviewInvoice?.addEventListener("click", function () {
+        const jobNo = (billRefInput?.value || "").trim();
+        if (!jobNo) {
+            alert("Bill Ref / Job No is missing.");
+            return;
+        }
+
+        const params = new URLSearchParams({
+            jobNo: jobNo,
+            customerName: (customerNameInput?.value || "").trim(),
+            mobile: (customerMobileInput?.value || "").trim()
+        });
+
+        window.open(`/Service/ReportBilling?${params.toString()}`, "_blank", "noopener");
+    });
+
+    // Run initial calculation on load
+    document.addEventListener("DOMContentLoaded", calculateTotals);
+</script>
+
+<script>
+    
+    function getAntiForgeryToken() {
+        return document.querySelector('input[name="__RequestVerificationToken"]')?.value || "";
+    }
+
+    function getCheckedChargeValue(checkboxEl) {
+        return checkboxEl && checkboxEl.checked ? (parseFloat(checkboxEl.value) || 0) : 0;
+    }
+
+  
 </script>
 <script>
     const savedJobCard = {

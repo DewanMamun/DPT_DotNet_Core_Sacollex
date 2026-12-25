@@ -116,7 +116,7 @@ namespace WebSacollex.Pages.Service
                             LineTotal = rdr["LineTotal"] != DBNull.Value ? Convert.ToDecimal(rdr["LineTotal"]) : 0m,
                             VAT = rdr["VAT"] != DBNull.Value ? Convert.ToDecimal(rdr["VAT"]) : 0m,
                             InvoiceTotal = rdr["InvoiceTotal"] != DBNull.Value ? Convert.ToDecimal(rdr["InvoiceTotal"]) : 0m,
-                            Remarks = rdr["Status"]?.ToString() ?? ""
+                            Status = rdr["Status"]?.ToString() ?? ""
                         };
 
                         SparePartsList.Add(item);
@@ -1281,9 +1281,9 @@ namespace WebSacollex.Pages.Service
 
                 const string insertSql = @"
             INSERT INTO dbo.JobCardSparePart
-                (JobNo, PartsCode, UsedSpareParts, Quantity, UnitPrice, Discount, VAT, Remarks)
+                (JobNo, PartsCode, UsedSpareParts, Quantity, UnitPrice, Discount, VAT, Status)
             VALUES
-                (@JobNo, @PartsCode, @UsedSpareParts, @Quantity, @UnitPrice, @Discount, @VAT, @Remarks)";
+                (@JobNo, @PartsCode, @UsedSpareParts, @Quantity, @UnitPrice, @Discount, @VAT, @Status)";
 
                 foreach (var item in validItems)
                 {
@@ -1296,8 +1296,8 @@ namespace WebSacollex.Pages.Service
                     insCmd.Parameters.Add("@UnitPrice", SqlDbType.Decimal).Value = Math.Max(0m, item.UnitPrice);
                     insCmd.Parameters.Add("@Discount", SqlDbType.Decimal).Value = Math.Max(0m, item.Discount);
                     insCmd.Parameters.Add("@VAT", SqlDbType.Decimal).Value = Math.Max(0m, item.VAT);
-                    insCmd.Parameters.Add("@Remarks", SqlDbType.NVarChar, 50).Value =
-                        string.IsNullOrWhiteSpace(item.Remarks) ? DBNull.Value : item.Remarks.Trim();
+                    insCmd.Parameters.Add("@Status", SqlDbType.NVarChar, 50).Value =
+                        string.IsNullOrWhiteSpace(item.Status) ? DBNull.Value : item.Status.Trim();
 
                     // Explicit precision/scale to avoid SQL Server truncation warnings
                     insCmd.Parameters["@Quantity"].Precision = 18;

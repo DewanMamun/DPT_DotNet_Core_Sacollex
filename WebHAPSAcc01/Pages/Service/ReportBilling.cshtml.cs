@@ -1,7 +1,8 @@
-using System.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Data.SqlClient; // or System.Data.SqlClient
+using System.ComponentModel.DataAnnotations;
+using System.Data;
 
 namespace WebSacollex.Pages.Service
 {
@@ -26,6 +27,8 @@ namespace WebSacollex.Pages.Service
         public decimal ServiceCharge { get; set; }
         public decimal TakenAmount { get; set; }
 
+        public Company? CompanyInfo { get; set; }
+
         public List<SparePartLine> SpareParts { get; set; } = new();
 
         public decimal TotalSparesAmount => SpareParts.Sum(x => x.LineTotal);
@@ -35,6 +38,9 @@ namespace WebSacollex.Pages.Service
 
         public async Task<IActionResult> OnGetAsync(string? jobNo, string? customerName = null, string? mobile = null)
         {
+
+            CompanyInfo = GetCompanyInfo().FirstOrDefault();
+
             if (string.IsNullOrWhiteSpace(jobNo))
                 return BadRequest("JobNo is required.");
 
@@ -102,5 +108,79 @@ namespace WebSacollex.Pages.Service
             public decimal Discount { get; set; }
             public decimal LineTotal { get; set; }
         }
+
+
+        public class Company
+        {
+            public string ComName { get; set; } = string.Empty;
+
+            [Required]
+            public string Address1 { get; set; } = string.Empty;
+
+            public string Address2 { get; set; } = string.Empty;
+
+            public DateTime? OpDate { get; set; }
+
+            public DateTime? ClDate { get; set; }
+        }
+
+        public List<Company> GetCompanyInfo()
+        {
+            var companies = new List<Company>();
+
+            const string sql = """
+                SELECT ComName, Address1, Address2, OpDate, ClDate
+                FROM dbo.TBLCOM110070000
+                """;
+
+
+            using var con = new SqlConnection(_connectionString);
+            using var cmd = new SqlCommand(sql, con)
+            {
+                CommandType = CommandType.Text
+            };
+
+            con.Open();
+            using var rdr = cmd.ExecuteReader();
+
+            int ordComName = rdr.GetOrdinal("ComName");
+            int ordAddress1 = rdr.GetOrdinal("Address1");
+            int ordAddress2 = rdr.GetOrdinal("Address2");
+            int ordOpDate = rdr.GetOrdinal("OpDate");
+            int ordClDate = rdr.GetOrdinal("ClDate");
+
+            while (rdr.Read())
+            {
+                companies.Add(new Company
+                {
+                    ComName = rdr.IsDBNull(ordComName) ? string.Empty : rdr.GetString(ordComName),
+                    Address1 = rdr.IsDBNull(ordAddress1) ? string.Empty : rdr.GetString(ordAddress1),
+                    Address2 = rdr.IsDBNull(ordAddress2) ? string.Empty : rdr.GetString(ordAddress2),
+                    OpDate = rdr.IsDBNull(ordOpDate) ? null : rdr.GetDateTime(ordOpDate),
+                    ClDate = rdr.IsDBNull(ordClDate) ? null : rdr.GetDateTime(ordClDate)
+                });
+            }
+
+            return companies;
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     }
 }
