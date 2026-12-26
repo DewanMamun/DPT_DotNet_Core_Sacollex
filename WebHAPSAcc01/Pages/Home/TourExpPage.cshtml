@@ -1,0 +1,10 @@
+﻿@page
+@model WebSacollex.Pages.Home.TourExpPageModel
+@using WebSacollex.Components
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Tour Expenses";
+}
+
+@(await Html.RenderComponentAsync<WebSacollex.Components.TourExpensesForm>(RenderMode.ServerPrerendered))
+

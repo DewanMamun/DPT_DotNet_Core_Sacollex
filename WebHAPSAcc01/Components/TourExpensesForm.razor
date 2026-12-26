@@ -1,0 +1,695 @@
+﻿@using System.Net.Http
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.JSInterop
+
+<div class="container-fluid py-3" style="background-color: #f5f7fa; min-height: 100vh;">
+    <!-- Page Header -->
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body py-3">
+            <div class="row align-items-center g-3">
+                <div class="col-md-5">
+                    <h4 class="mb-0 fw-bold text-primary">Tour Expenses</h4>
+                    <small class="text-muted">Select expense categories below to add entries</small>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small text-muted mb-1 fw-semibold">Reference No.</label>
+                    <input type="text" class="form-control form-control-sm" @bind="Model.RefNo" placeholder="e.g. Arif-2026-12-001" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1 fw-semibold">Date</label>
+                    <input type="date" class="form-control form-control-sm" @bind="Model.EntryDate" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Category Selector Bar (Color-Coded Checkboxes) -->
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body py-2 px-3">
+            <div class="small fw-semibold text-muted mb-2 text-uppercase" style="letter-spacing: .04em;">
+                Select Expense Categories
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                @RenderCategoryToggle("Dealer Visit", ShowDealerVisit, v => ShowDealerVisit = v, "#0d6efd")
+                @RenderCategoryToggle("Office Operation", ShowOfficeOperation, v => ShowOfficeOperation = v, "#198754")
+                @RenderCategoryToggle("Travelling Sales & Service Team", ShowSalesService, v => ShowSalesService = v, "#0dcaf0")
+                @RenderCategoryToggle("Fooding & Allowance", ShowFoodingAllowance, v => ShowFoodingAllowance = v, "#fd7e14")
+                @RenderCategoryToggle("Back Office & Management Travel", ShowBackOfficeTravel, v => ShowBackOfficeTravel = v, "#6f42c1")
+                @RenderCategoryToggle("Accommodation", ShowAccommodation, v => ShowAccommodation = v, "#20c997")
+                @RenderCategoryToggle("Entertainment & Others", ShowEntertainment, v => ShowEntertainment = v, "#d63384")
+                @RenderCategoryToggle("International Travel", ShowInternationalTravel, v => ShowInternationalTravel = v, "#dc3545")
+                @RenderCategoryToggle("Conveyance - Back Office", ShowConveyanceBackOffice, v => ShowConveyanceBackOffice = v, "#6c757d")
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Alert -->
+    @if (!string.IsNullOrEmpty(StatusMessage))
+    {
+        <div class="alert @(IsError ? "alert-danger" : "alert-success") alert-dismissible fade show shadow-sm py-2" role="alert">
+            @StatusMessage
+            <button type="button" class="btn-close" @onclick="() => StatusMessage = string.Empty"></button>
+        </div>
+    }
+
+    <!-- 1. Dealer Visit Card -->
+    @if (ShowDealerVisit)
+    {
+        <div class="card border-0 shadow-sm mb-3" style="border-top: 3px solid #0d6efd !important;">
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-2">
+                <span class="fw-bold" style="color: #0d6efd;">Dealer Visit</span>
+                <span class="badge fs-6" style="background-color: #0d6efd1A; color: #0d6efd;">
+                    @((Model.ExistingDealerVisits.Sum(x => x.Taka) + Model.ProspectiveDealerVisits.Sum(x => x.Taka)).ToString("N2")) BDT
+                </span>
+            </div>
+            <div class="card-body p-3">
+                <div class="small fw-semibold text-muted mb-2">Existing Dealer</div>
+                <div class="table-responsive mb-3">
+                    <table class="table table-hover table-bordered table-sm align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th style="width:16%">Business</th>
+                                <th style="width:18%">Existing Dealer</th>
+                                <th style="width:12%">Date</th>
+                                <th style="width:13%">Vehicle / Ride</th>
+                                <th style="width:10%" class="text-end">Taka</th>
+                                <th style="width:14%">Remarks</th>
+                                <th style="width:9%" class="text-center">Image</th>
+                                <th style="width:8%" class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in Model.ExistingDealerVisits)
+                            {
+                                <tr>
+                                    <td>
+                                        <select class="form-select form-select-sm" @bind="row.Business">
+                                            @foreach (var b in Businesses)
+                                            {
+                                                <option value="@b">@b</option>
+                                            }
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <select class="form-select form-select-sm" @bind="row.DealerName">
+                                            <option value="">-- Select --</option>
+                                            @foreach (var d in ExistingDealers)
+                                            {
+                                                <option value="@d">@d</option>
+                                            }
+                                        </select>
+                                    </td>
+                                    <td><input type="date" class="form-control form-control-sm" @bind="row.Date" /></td>
+                                    <td>
+                                        <select class="form-select form-select-sm" @bind="row.VehicleRide">
+                                            @foreach (var v in VehicleOptions)
+                                            {
+                                                <option value="@v">@v</option>
+                                            }
+                                        </select>
+                                    </td>
+                                    <td><input type="number" step="0.01" class="form-control form-control-sm text-end" @bind="row.Taka" @bind:event="oninput" /></td>
+                                    <td><input type="text" class="form-control form-control-sm" @bind="row.Remarks" /></td>
+                                    <td class="text-center">@RenderUploadButton(row)</td>
+                                    <td class="text-center text-nowrap">@RenderRowActions(Model.ExistingDealerVisits, row)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="small fw-semibold text-muted mb-2">Prospective Dealer</div>
+                <div class="table-responsive">
+                    <table class="table table-hover table-bordered table-sm align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th style="width:16%">Business</th>
+                                <th style="width:18%">Prospective Dealer</th>
+                                <th style="width:12%">Date</th>
+                                <th style="width:13%">Vehicle / Ride</th>
+                                <th style="width:10%" class="text-end">Taka</th>
+                                <th style="width:14%">Remarks</th>
+                                <th style="width:9%" class="text-center">Image</th>
+                                <th style="width:8%" class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in Model.ProspectiveDealerVisits)
+                            {
+                                <tr>
+                                    <td>
+                                        <select class="form-select form-select-sm" @bind="row.Business">
+                                            @foreach (var b in Businesses)
+                                            {
+                                                <option value="@b">@b</option>
+                                            }
+                                        </select>
+                                    </td>
+                                    <td><input type="text" class="form-control form-control-sm" @bind="row.DealerName" placeholder="Dealer name" /></td>
+                                    <td><input type="date" class="form-control form-control-sm" @bind="row.Date" /></td>
+                                    <td>
+                                        <select class="form-select form-select-sm" @bind="row.VehicleRide">
+                                            @foreach (var v in VehicleOptions)
+                                            {
+                                                <option value="@v">@v</option>
+                                            }
+                                        </select>
+                                    </td>
+                                    <td><input type="number" step="0.01" class="form-control form-control-sm text-end" @bind="row.Taka" @bind:event="oninput" /></td>
+                                    <td><input type="text" class="form-control form-control-sm" @bind="row.Remarks" /></td>
+                                    <td class="text-center">@RenderUploadButton(row)</td>
+                                    <td class="text-center text-nowrap">@RenderRowActions(Model.ProspectiveDealerVisits, row)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- 2. Office Operation Card -->
+    @if (ShowOfficeOperation)
+    {
+        @RenderTravelCard("Office Operation", Model.OfficeOperations, "#198754")
+    }
+
+    <!-- 3. Travelling Sales & Service Team Card -->
+    @if (ShowSalesService)
+    {
+        @RenderTravelCard("Travelling Sales & Service Team", Model.SalesServiceTravel, "#0dcaf0")
+    }
+
+    <!-- 4. Fooding & Allowance Card -->
+    @if (ShowFoodingAllowance)
+    {
+        <div class="card border-0 shadow-sm mb-3" style="border-top: 3px solid #fd7e14 !important;">
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-2">
+                <span class="fw-bold" style="color: #fd7e14;">Fooding &amp; Allowance</span>
+                <span class="badge fs-6" style="background-color: #fd7e141A; color: #fd7e14;">
+                    @((Model.Foodings.Sum(x => x.Taka) + Model.Allowances.Sum(x => x.Taka)).ToString("N2")) BDT
+                </span>
+            </div>
+            <div class="card-body p-3">
+                <div class="small fw-semibold text-muted mb-2">Fooding</div>
+                <div class="table-responsive mb-3">
+                    <table class="table table-hover table-bordered table-sm align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th style="width:16%">Fooding</th>
+                                <th style="width:13%">Date</th>
+                                <th style="width:28%">Meal Description</th>
+                                <th style="width:10%" class="text-end">Taka</th>
+                                <th style="width:16%">Remarks</th>
+                                <th style="width:9%" class="text-center">Image</th>
+                                <th style="width:8%" class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in Model.Foodings)
+                            {
+                                <tr>
+                                    <td>
+                                        <select class="form-select form-select-sm" @bind="row.FoodingType">
+                                            @foreach (var f in FoodingTypes)
+                                            {
+                                                <option value="@f">@f</option>
+                                            }
+                                        </select>
+                                    </td>
+                                    <td><input type="date" class="form-control form-control-sm" @bind="row.Date" /></td>
+                                    <td><input type="text" class="form-control form-control-sm" @bind="row.MealDescription" placeholder="e.g. Porata, Egg" /></td>
+                                    <td><input type="number" step="0.01" class="form-control form-control-sm text-end" @bind="row.Taka" @bind:event="oninput" /></td>
+                                    <td><input type="text" class="form-control form-control-sm" @bind="row.Remarks" /></td>
+                                    <td class="text-center">@RenderUploadButton(row)</td>
+                                    <td class="text-center text-nowrap">@RenderRowActions(Model.Foodings, row)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="small fw-semibold text-muted mb-2">Allowance</div>
+                <div class="table-responsive">
+                    <table class="table table-hover table-bordered table-sm align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th style="width:18%">Allowance</th>
+                                <th style="width:20%">From Date</th>
+                                <th style="width:20%">To Date</th>
+                                <th style="width:14%" class="text-end">Taka</th>
+                                <th style="width:28%">Remarks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in Model.Allowances)
+                            {
+                                <tr>
+                                    <td>
+                                        <select class="form-select form-select-sm" @bind="row.AllowanceType">
+                                            @foreach (var a in AllowanceTypes)
+                                            {
+                                                <option value="@a">@a</option>
+                                            }
+                                        </select>
+                                    </td>
+                                    <td><input type="date" class="form-control form-control-sm" @bind="row.FromDate" /></td>
+                                    <td><input type="date" class="form-control form-control-sm" @bind="row.ToDate" /></td>
+                                    <td><input type="number" step="0.01" class="form-control form-control-sm text-end" @bind="row.Taka" @bind:event="oninput" /></td>
+                                    <td><input type="text" class="form-control form-control-sm" @bind="row.Remarks" /></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- 5. Back Office & Management Team Travel Card -->
+    @if (ShowBackOfficeTravel)
+    {
+        @RenderTravelCard("Back Office & Management Team Travel", Model.BackOfficeTravel, "#6f42c1")
+    }
+
+    <!-- 6. Accommodation Card -->
+    @if (ShowAccommodation)
+    {
+        <div class="card border-0 shadow-sm mb-3" style="border-top: 3px solid #20c997 !important;">
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-2">
+                <span class="fw-bold" style="color: #20c997;">Accommodation</span>
+                <span class="badge fs-6" style="background-color: #20c9971A; color: #20c997;">
+                    @Model.Accommodations.Sum(x => x.Taka).ToString("N2") BDT
+                </span>
+            </div>
+            <div class="card-body p-3">
+                <div class="table-responsive">
+                    <table class="table table-hover table-bordered table-sm align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th style="width:28%">Hotel Name</th>
+                                <th style="width:14%">Check-in Date</th>
+                                <th style="width:14%">Check-out Date</th>
+                                <th style="width:10%" class="text-end">Taka</th>
+                                <th style="width:17%">Remarks</th>
+                                <th style="width:9%" class="text-center">Image</th>
+                                <th style="width:8%" class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in Model.Accommodations)
+                            {
+                                <tr>
+                                    <td><input type="text" class="form-control form-control-sm" @bind="row.HotelName" placeholder="Hotel name" /></td>
+                                    <td><input type="date" class="form-control form-control-sm" @bind="row.CheckInDate" /></td>
+                                    <td><input type="date" class="form-control form-control-sm" @bind="row.CheckOutDate" /></td>
+                                    <td><input type="number" step="0.01" class="form-control form-control-sm text-end" @bind="row.Taka" @bind:event="oninput" /></td>
+                                    <td><input type="text" class="form-control form-control-sm" @bind="row.Remarks" /></td>
+                                    <td class="text-center">@RenderUploadButton(row)</td>
+                                    <td class="text-center text-nowrap">@RenderRowActions(Model.Accommodations, row)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- 7. Entertainment & Others Card -->
+    @if (ShowEntertainment)
+    {
+        <div class="card border-0 shadow-sm mb-3" style="border-top: 3px solid #d63384 !important;">
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-2">
+                <span class="fw-bold" style="color: #d63384;">Entertainment &amp; Others Expenses</span>
+                <span class="badge fs-6" style="background-color: #d633841A; color: #d63384;">
+                    @Model.Entertainments.Sum(x => x.Taka).ToString("N2") BDT
+                </span>
+            </div>
+            <div class="card-body p-3">
+                <div class="table-responsive">
+                    <table class="table table-hover table-bordered table-sm align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th style="width:42%">Entertainment Type</th>
+                                <th style="width:14%">Date</th>
+                                <th style="width:10%" class="text-end">Taka</th>
+                                <th style="width:17%">Remarks</th>
+                                <th style="width:9%" class="text-center">Image</th>
+                                <th style="width:8%" class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in Model.Entertainments)
+                            {
+                                <tr>
+                                    <td><input type="text" class="form-control form-control-sm" @bind="row.EntertainmentType" placeholder="e.g. Visitor Guest" /></td>
+                                    <td><input type="date" class="form-control form-control-sm" @bind="row.Date" /></td>
+                                    <td><input type="number" step="0.01" class="form-control form-control-sm text-end" @bind="row.Taka" @bind:event="oninput" /></td>
+                                    <td><input type="text" class="form-control form-control-sm" @bind="row.Remarks" /></td>
+                                    <td class="text-center">@RenderUploadButton(row)</td>
+                                    <td class="text-center text-nowrap">@RenderRowActions(Model.Entertainments, row)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- 8. International Travel Card -->
+    @if (ShowInternationalTravel)
+    {
+        @RenderTravelCard("International Travel", Model.InternationalTravel, "#dc3545")
+    }
+
+    <!-- 9. Conveyance - Back Office Card -->
+    @if (ShowConveyanceBackOffice)
+    {
+        @RenderTravelCard("Conveyance - Back Office", Model.ConveyanceBackOffice, "#6c757d")
+    }
+
+    <!-- Summary & Cost Center Allocation Card -->
+    <div class="card border-0 shadow-sm mt-3">
+        <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-2">
+            <span class="fw-bold text-dark">Cost Center Allocation &amp; Summary</span>
+            <span class="fw-bold fs-5 text-primary">Total Expenses: @TotalExpenses.ToString("N2") BDT</span>
+        </div>
+        <div class="card-body p-3">
+            <div class="row g-3 align-items-start">
+                <div class="col-lg-7">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-sm align-middle mb-0">
+                            <thead class="table-light small">
+                                <tr>
+                                    <th style="width:55%">Cost Center</th>
+                                    <th style="width:27%" class="text-end">Taka</th>
+                                    <th style="width:18%" class="text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var cc in Model.CostCenters)
+                                {
+                                    <tr>
+                                        <td><input type="text" class="form-control form-control-sm" @bind="cc.Name" placeholder="Person / Department" /></td>
+                                        <td><input type="number" step="0.01" class="form-control form-control-sm text-end" @bind="cc.Taka" @bind:event="oninput" /></td>
+                                        <td class="text-center text-nowrap">@RenderRowActions(Model.CostCenters, cc)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="col-lg-5">
+                    <div class="p-3 rounded bg-light border">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted small">Total Expenses:</span>
+                            <span class="fw-semibold">@TotalExpenses.ToString("N2")</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted small">Total Allocated:</span>
+                            <span class="fw-semibold @(IsBalanced ? "text-success" : "text-danger")">@TotalAllocatedExpenses.ToString("N2")</span>
+                        </div>
+                        <hr class="my-2" />
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="small fw-semibold">Difference:</span>
+                            <span class="badge @(IsBalanced ? "bg-success" : "bg-danger")">
+                                @((TotalExpenses - TotalAllocatedExpenses).ToString("N2")) BDT
+                            </span>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-primary w-100 mt-3 fw-semibold" @onclick="HandleSubmit">
+                        Submit Tour Expenses
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    // Toggle states for category cards (all hidden by default; check to open)
+    private bool ShowDealerVisit;
+    private bool ShowOfficeOperation;
+    private bool ShowSalesService;
+    private bool ShowFoodingAllowance;
+    private bool ShowBackOfficeTravel;
+    private bool ShowAccommodation;
+    private bool ShowEntertainment;
+    private bool ShowInternationalTravel;
+    private bool ShowConveyanceBackOffice;
+
+    // Master Dropdown Lists (replace with Dapper/SQL queries in OnInitializedAsync)
+    private List<string> Businesses = new() { "Automotive", "Battery Accessories", "Electronics" };
+    private List<string> ExistingDealers = new() { "Arif Traders", "Allar Dan" };
+    private List<string> VehicleOptions = new() { "Bus", "EV", "Rickshaw", "Air", "Train", "CNG" };
+    private List<string> FoodingTypes = new() { "Breakfast", "Lunch", "Dinner", "Snacks" };
+    private List<string> AllowanceTypes = new() { "DA", "TA", "Mobile" };
+
+    private TourExpenseModel Model = new();
+    private string StatusMessage = string.Empty;
+    private bool IsError;
+
+    // Only sum currently checked/open categories
+    private decimal TotalExpenses =>
+        (ShowDealerVisit ? Model.ExistingDealerVisits.Sum(x => x.Taka) + Model.ProspectiveDealerVisits.Sum(x => x.Taka) : 0) +
+        (ShowOfficeOperation ? Model.OfficeOperations.Sum(x => x.Taka) : 0) +
+        (ShowSalesService ? Model.SalesServiceTravel.Sum(x => x.Taka) : 0) +
+        (ShowFoodingAllowance ? Model.Foodings.Sum(x => x.Taka) + Model.Allowances.Sum(x => x.Taka) : 0) +
+        (ShowBackOfficeTravel ? Model.BackOfficeTravel.Sum(x => x.Taka) : 0) +
+        (ShowAccommodation ? Model.Accommodations.Sum(x => x.Taka) : 0) +
+        (ShowEntertainment ? Model.Entertainments.Sum(x => x.Taka) : 0) +
+        (ShowInternationalTravel ? Model.InternationalTravel.Sum(x => x.Taka) : 0) +
+        (ShowConveyanceBackOffice ? Model.ConveyanceBackOffice.Sum(x => x.Taka) : 0);
+
+    private decimal TotalAllocatedExpenses => Model.CostCenters.Sum(x => x.Taka);
+    private bool IsBalanced => TotalExpenses == TotalAllocatedExpenses;
+
+    protected override void OnInitialized()
+    {
+        Model.RefNo = $"EXP-{DateTime.Today:yyyy-MM}-001";
+        Model.EntryDate = DateTime.Today;
+
+        // Initialize one blank row (Taka = 0) for every category
+        Model.ExistingDealerVisits.Add(new DealerVisitRow());
+        Model.ProspectiveDealerVisits.Add(new DealerVisitRow());
+        Model.OfficeOperations.Add(new TravelRow());
+        Model.SalesServiceTravel.Add(new TravelRow());
+        Model.Foodings.Add(new FoodingRow());
+        Model.Allowances.Add(new AllowanceRow());
+        Model.BackOfficeTravel.Add(new TravelRow());
+        Model.Accommodations.Add(new AccommodationRow());
+        Model.Entertainments.Add(new EntertainmentRow());
+        Model.InternationalTravel.Add(new TravelRow());
+        Model.ConveyanceBackOffice.Add(new TravelRow());
+        Model.CostCenters.Add(new CostCenterRow());
+    }
+
+    private RenderFragment RenderCategoryToggle(string label, bool isChecked, Action<bool> onChanged, string color) => __builder =>
+    {
+        var id = "chk_" + label.Replace(" ", "_").Replace("&", "and").Replace("-", "_");
+        var style = isChecked
+            ? $"background-color: {color}; border-color: {color}; color: #fff;"
+            : $"border-color: {color}; color: {color}; background-color: #fff;";
+        <div>
+            <input type="checkbox" class="btn-check" id="@id" checked="@isChecked"
+                   @onchange="e => onChanged((bool)(e.Value ?? false))" />
+            <label class="btn btn-sm fw-semibold" style="@style" for="@id">
+                @label
+            </label>
+        </div>
+    };
+
+    private RenderFragment RenderTravelCard(string title, List<TravelRow> rows, string color) => __builder =>
+    {
+        <div class="card border-0 shadow-sm mb-3" style="border-top: 3px solid @color !important;">
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-2">
+                <span class="fw-bold" style="color: @color;">@title</span>
+                <span class="badge fs-6" style="background-color: @(color)1A; color: @color;">
+                    @rows.Sum(x => x.Taka).ToString("N2") BDT
+                </span>
+            </div>
+            <div class="card-body p-3">
+                <div class="table-responsive">
+                    <table class="table table-hover table-bordered table-sm align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th style="width:17%">From</th>
+                                <th style="width:17%">To</th>
+                                <th style="width:12%">Date</th>
+                                <th style="width:13%">Vehicle / Ride</th>
+                                <th style="width:10%" class="text-end">Taka</th>
+                                <th style="width:14%">Remarks</th>
+                                <th style="width:9%" class="text-center">Image</th>
+                                <th style="width:8%" class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in rows)
+                            {
+                                <tr>
+                                    <td><input type="text" class="form-control form-control-sm" @bind="row.From" placeholder="From" /></td>
+                                    <td><input type="text" class="form-control form-control-sm" @bind="row.To" placeholder="To" /></td>
+                                    <td><input type="date" class="form-control form-control-sm" @bind="row.Date" /></td>
+                                    <td>
+                                        <select class="form-select form-select-sm" @bind="row.VehicleRide">
+                                            @foreach (var v in VehicleOptions)
+                                            {
+                                                <option value="@v">@v</option>
+                                            }
+                                        </select>
+                                    </td>
+                                    <td><input type="number" step="0.01" class="form-control form-control-sm text-end" @bind="row.Taka" @bind:event="oninput" /></td>
+                                    <td><input type="text" class="form-control form-control-sm" @bind="row.Remarks" /></td>
+                                    <td class="text-center">@RenderUploadButton(row)</td>
+                                    <td class="text-center text-nowrap">@RenderRowActions(rows, row)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    };
+
+    private RenderFragment RenderUploadButton(BaseExpenseRow row) => __builder =>
+    {
+        <label class="btn btn-sm @(string.IsNullOrEmpty(row.AttachmentName) ? "btn-outline-primary" : "btn-success") py-0 px-2 mb-0"
+               title="@(string.IsNullOrEmpty(row.AttachmentName) ? "Upload image" : row.AttachmentName)">
+            Upload
+            <InputFile class="d-none" accept="image/*" OnChange="e => HandleFileUpload(e, row)" />
+        </label>
+    };
+
+    private RenderFragment RenderRowActions<T>(List<T> list, T item) where T : new() => __builder =>
+    {
+        <button type="button" class="btn btn-sm btn-outline-success py-0 px-2 me-1" @onclick="() => list.Add(new T())">+</button>
+        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" @onclick="() => RemoveRow(list, item)">-</button>
+    };
+
+    private void RemoveRow<T>(List<T> list, T item)
+    {
+        if (list.Count > 1) list.Remove(item);
+    }
+
+    private async Task HandleFileUpload(InputFileChangeEventArgs e, BaseExpenseRow row)
+    {
+        var file = e.File;
+        if (file == null) return;
+
+        var uploadDir = @"E:\Uploads\TourExpenses";
+        Directory.CreateDirectory(uploadDir);
+
+        var safeFileName = $"{Guid.NewGuid():N}_{Path.GetFileName(file.Name)}";
+        var fullPath = Path.Combine(uploadDir, safeFileName);
+
+        await using var fs = new FileStream(fullPath, FileMode.Create);
+        await file.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024).CopyToAsync(fs);
+
+        row.AttachmentName = file.Name;
+        row.AttachmentPath = fullPath;
+    }
+
+    private void HandleSubmit()
+    {
+        if (TotalExpenses <= 0)
+        {
+            IsError = true;
+            StatusMessage = "Please select at least one category and enter an expense amount greater than 0.";
+            return;
+        }
+
+        if (!IsBalanced)
+        {
+            IsError = true;
+            StatusMessage = $"Total Allocated ({TotalAllocatedExpenses:N2}) must match Total Expenses ({TotalExpenses:N2}).";
+            return;
+        }
+
+        // TODO: Save checked sections + CostCenters via Dapper/ADO.NET inside a SQL Transaction
+        IsError = false;
+        StatusMessage = $"Tour Expense {Model.RefNo} validated and ready to save! Total: {TotalExpenses:N2} BDT.";
+    }
+
+    // ---- Models ----
+    public abstract class BaseExpenseRow
+    {
+        public decimal Taka { get; set; } = 0;
+        public string Remarks { get; set; } = string.Empty;
+        public string AttachmentName { get; set; } = string.Empty;
+        public string AttachmentPath { get; set; } = string.Empty;
+    }
+
+    public class DealerVisitRow : BaseExpenseRow
+    {
+        public string Business { get; set; } = "Automotive";
+        public string DealerName { get; set; } = string.Empty;
+        public DateTime Date { get; set; } = DateTime.Today;
+        public string VehicleRide { get; set; } = "Bus";
+    }
+
+    public class TravelRow : BaseExpenseRow
+    {
+        public string From { get; set; } = string.Empty;
+        public string To { get; set; } = string.Empty;
+        public DateTime Date { get; set; } = DateTime.Today;
+        public string VehicleRide { get; set; } = "Bus";
+    }
+
+    public class FoodingRow : BaseExpenseRow
+    {
+        public string FoodingType { get; set; } = "Breakfast";
+        public DateTime Date { get; set; } = DateTime.Today;
+        public string MealDescription { get; set; } = string.Empty;
+    }
+
+    public class AllowanceRow
+    {
+        public string AllowanceType { get; set; } = "DA";
+        public DateTime FromDate { get; set; } = DateTime.Today;
+        public DateTime ToDate { get; set; } = DateTime.Today;
+        public decimal Taka { get; set; } = 0;
+        public string Remarks { get; set; } = string.Empty;
+    }
+
+    public class AccommodationRow : BaseExpenseRow
+    {
+        public string HotelName { get; set; } = string.Empty;
+        public DateTime CheckInDate { get; set; } = DateTime.Today;
+        public DateTime CheckOutDate { get; set; } = DateTime.Today;
+    }
+
+    public class EntertainmentRow : BaseExpenseRow
+    {
+        public string EntertainmentType { get; set; } = string.Empty;
+        public DateTime Date { get; set; } = DateTime.Today;
+    }
+
+    public class CostCenterRow
+    {
+        public string Name { get; set; } = string.Empty;
+        public decimal Taka { get; set; } = 0;
+    }
+
+    public class TourExpenseModel
+    {
+        public string RefNo { get; set; } = string.Empty;
+        public DateTime EntryDate { get; set; } = DateTime.Today;
+        public List<DealerVisitRow> ExistingDealerVisits { get; set; } = new();
+        public List<DealerVisitRow> ProspectiveDealerVisits { get; set; } = new();
+        public List<TravelRow> OfficeOperations { get; set; } = new();
+        public List<TravelRow> SalesServiceTravel { get; set; } = new();
+        public List<FoodingRow> Foodings { get; set; } = new();
+        public List<AllowanceRow> Allowances { get; set; } = new();
+        public List<TravelRow> BackOfficeTravel { get; set; } = new();
+        public List<AccommodationRow> Accommodations { get; set; } = new();
+        public List<EntertainmentRow> Entertainments { get; set; } = new();
+        public List<TravelRow> InternationalTravel { get; set; } = new();
+        public List<TravelRow> ConveyanceBackOffice { get; set; } = new();
+        public List<CostCenterRow> CostCenters { get; set; } = new();
+    }
+}

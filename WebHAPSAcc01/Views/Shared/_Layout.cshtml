@@ -46,15 +46,19 @@
 <html lang="en">
 <head>
     <meta charset="utf-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="~/" />
+    <title>@ViewData["Title"]</title>
+
+   @*  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
     <meta name="description" content="" />
     <meta name="author" content="" />
-    <title>HAPS - Accounts</title>
+    <title>HAPS - Accounts</title> *@
 
     <link rel="shortcut icon" href="~/img/icons/icon-48x48.png" />
 
-
+    <link rel="stylesheet" href="~/css/site.min.css" asp-append-version="true" />
 
 
     <link href="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/style.min.css" rel="stylesheet" />
@@ -224,7 +228,7 @@
     <script src="~/js/common.js"></script>
 
     <script src="https://unpkg.com"></script>
-
+    <script src="_framework/blazor.server.js"></script>
    
 </body>
 </html>
