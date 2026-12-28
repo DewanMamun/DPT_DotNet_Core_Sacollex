@@ -18,7 +18,7 @@
                 </div>
                 <div class="col-md-4">
                     <label class="form-label small text-muted mb-1 fw-semibold">Reference No.</label>
-                    <input type="text" class="form-control form-control-sm" @bind="Model.RefNo" placeholder="e.g. Arif-2026-12-001" />
+                    <input disabled type="text" class="form-control form-control-sm" @bind="Model.RefNo" placeholder="e.g. Arif-2026-12-001" />
                 </div>
                 <div class="col-md-3">
                     <label class="form-label small text-muted mb-1 fw-semibold">Date</label>
@@ -213,6 +213,12 @@
                                     <label class="col-5 col-form-label col-form-label-sm fw-semibold">Prospective Dealer</label>
                                     <div class="col-7">
                                         <input type="text" class="form-control form-control-sm" @bind="row.DealerName" placeholder="Dealer name" />
+                                    </div>
+                                </div>
+                                <div class="row mb-2 align-items-center">
+                                    <label class="col-5 col-form-label col-form-label-sm fw-semibold">Dealer Address</label>
+                                    <div class="col-7">
+                                        <input type="text" class="form-control form-control-sm" @bind="row.DealerAddress" placeholder="Dealer address" />
                                     </div>
                                 </div>
                                 <div class="row mb-2 align-items-center">
@@ -637,10 +643,12 @@
     private decimal TotalAllocatedExpenses => Model.CostCenters.Sum(x => x.Taka);
     private bool IsBalanced => TotalExpenses == TotalAllocatedExpenses;
 
+    [Parameter]
+    public string? Username { get; set; }
+
     protected override void OnInitialized()
     {
-        Model.RefNo = $"EXP-{DateTime.Today:yyyy-MM}-001";
-        Model.EntryDate = DateTime.Today;
+       
 
         // Initialize one blank row (Taka = 0) for every category
         Model.ExistingDealerVisits.Add(new DealerVisitRow());
@@ -655,6 +663,14 @@
         Model.InternationalTravel.Add(new TravelRow());
         Model.ConveyanceBackOffice.Add(new TravelRow());
         Model.CostCenters.Add(new CostCenterRow());
+
+
+        var entryDate = DateTime.Today;
+        Model.EntryDate = entryDate;
+
+        // Use the Username passed from TourExpPage.cshtml
+        Model.RefNo =  CreateTourExpensesRef(entryDate, Username ?? "Unknown");
+
     }
 
     private RenderFragment RenderCategoryToggle(string label, bool isChecked, Action<bool> onChanged, string color) => __builder =>
@@ -753,19 +769,37 @@
         </div>
     };
 
-    private RenderFragment RenderUploadButton(BaseExpenseRow row) => __builder =>
-    {
-        <div class="d-flex align-items-center gap-2">
-            <label class="btn btn-sm @(string.IsNullOrEmpty(row.AttachmentName) ? "btn-outline-primary" : "btn-success") py-1 px-3 mb-0">
-                Upload
-                <InputFile class="d-none" accept="image/*" OnChange="e => HandleFileUpload(e, row)" />
-            </label>
-            @if (!string.IsNullOrEmpty(row.AttachmentName))
-            {
-                <small class="text-muted text-truncate" style="max-width: 140px;" title="@row.AttachmentName">@row.AttachmentName</small>
-            }
-        </div>
-    };
+     private RenderFragment RenderUploadButton(BaseExpenseRow row) => __builder =>
+     {
+         <div class="d-flex flex-column align-items-start gap-2">
+             <div class="d-flex align-items-center gap-2">
+                 <label class="btn btn-sm @(string.IsNullOrEmpty(row.AttachmentName) ? "btn-outline-primary" : "btn-success") py-1 px-3 mb-0">
+                     Upload
+                     <InputFile @key="row.InputKey" class="d-none" accept="image/*" OnChange="e => HandleFileUpload(e, row)" />
+                 </label>
+                 @if (!string.IsNullOrEmpty(row.AttachmentName))
+                 {
+                     <small class="text-muted text-truncate" style="max-width: 140px;" title="@row.AttachmentName">
+                         @row.AttachmentName
+                     </small>
+                 }
+             </div>
+
+             @if (!string.IsNullOrEmpty(row.PreviewDataUrl))
+             {
+                 <img src="@row.PreviewDataUrl"
+                      alt="@row.AttachmentName"
+                      class="img-thumbnail"
+                      style="max-width: 240px; max-height: 150px; object-fit: contain;" />
+
+                 <button type="button"
+                         class="btn btn-link btn-sm p-0 text-decoration-underline text-primary"
+                         @onclick="() => ClearImage(row)">
+                     Clear Image
+                 </button>
+             }
+         </div>
+     };
 
     private RenderFragment RenderRowActions<T>(List<T> list, T item) where T : new() => __builder =>
     {
@@ -783,25 +817,45 @@
         var file = e.File;
         if (file == null) return;
 
-        var uploadDir = @"E:\Uploads\TourExpenses";
+        var uploadDir = @"E:\HAPSUploads";
         Directory.CreateDirectory(uploadDir);
 
         var safeFileName = $"{Guid.NewGuid():N}_{Path.GetFileName(file.Name)}";
         var fullPath = Path.Combine(uploadDir, safeFileName);
 
-        await using var fs = new FileStream(fullPath, FileMode.Create);
-        await file.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024).CopyToAsync(fs);
+        // Save to disk AND read bytes for instant preview
+        await using var ms = new MemoryStream();
+        await file.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024).CopyToAsync(ms);
+        var bytes = ms.ToArray();
+
+        await File.WriteAllBytesAsync(fullPath, bytes);
 
         row.AttachmentName = file.Name;
         row.AttachmentPath = fullPath;
+        row.PreviewDataUrl = $"data:{file.ContentType};base64,{Convert.ToBase64String(bytes)}";
     }
 
-    private void HandleSubmit()
+    private void ClearImage(BaseExpenseRow row)
+    {
+        // Delete the temporary uploaded file from disk if it exists
+        if (!string.IsNullOrEmpty(row.AttachmentPath) && File.Exists(row.AttachmentPath))
+        {
+            File.Delete(row.AttachmentPath);
+        }
+
+        row.AttachmentName = string.Empty;
+        row.AttachmentPath = string.Empty;
+        row.PreviewDataUrl = string.Empty;
+        row.InputKey = Guid.NewGuid(); // Resets the <InputFile> element
+    }
+
+    private async Task HandleSubmit()
     {
         if (TotalExpenses <= 0)
         {
             IsError = true;
             StatusMessage = "Please select at least one category and enter an expense amount greater than 0.";
+            await FocusStatusMessage();
             return;
         }
 
@@ -809,13 +863,211 @@
         {
             IsError = true;
             StatusMessage = $"Total Allocated ({TotalAllocatedExpenses:N2}) must match Total Expenses ({TotalExpenses:N2}).";
+            await FocusStatusMessage();
             return;
         }
 
-        // TODO: Save checked sections + CostCenters via Dapper/ADO.NET inside a SQL Transaction
-        IsError = false;
-        StatusMessage = $"Tour Expense {Model.RefNo} validated and ready to save! Total: {TotalExpenses:N2} BDT.";
+        // 1. Validate mandatory Image for all Dealer Visit rows with Taka > 0
+        if (ShowDealerVisit)
+        {
+            var missingExistingImg = Model.ExistingDealerVisits
+                .Any(x => x.Taka > 0 && string.IsNullOrWhiteSpace(x.AttachmentPath));
+            var missingProspectiveImg = Model.ProspectiveDealerVisits
+                .Any(x => x.Taka > 0 && string.IsNullOrWhiteSpace(x.AttachmentPath));
+
+            if (missingExistingImg || missingProspectiveImg)
+            {
+                IsError = true;
+                StatusMessage = "Please upload an image for every Dealer Visit entry before submitting.";
+                await FocusStatusMessage();
+                return;
+            }
+        }
+
+        var connStr = _configuration.GetConnectionString("MyConnectionSting");
+        if (string.IsNullOrWhiteSpace(connStr))
+        {
+            IsError = true;
+            StatusMessage = "Connection string 'MyConnectionSting' not found.";
+            return;
+        }
+
+        try
+        {
+            await using var conn = new SqlConnection(connStr);
+            await conn.OpenAsync();
+            await using var tx = (SqlTransaction)await conn.BeginTransactionAsync();
+
+            int vrSl = 1;
+
+            if (ShowDealerVisit)
+            {
+                vrSl = await SaveDealerVisitDetailsAsync(conn, tx, vrSl);
+            }
+
+            // Later you can call other category save functions here using the same tx & vrSl:
+            // if (ShowOfficeOperation) vrSl = await SaveOfficeOperationDetailsAsync(conn, tx, vrSl);
+
+            await tx.CommitAsync();
+
+            var savedRef = Model.RefNo;
+            var savedCount = vrSl - 1;
+
+            // 2. Hide cards & reset form after successful save
+            ResetFormAfterSave();
+
+            IsError = false;
+            StatusMessage = $"Tour Expense {savedRef} saved successfully! ({savedCount} rows saved)";
+            await FocusStatusMessage();
+        }
+        catch (Exception ex)
+        {
+            IsError = true;
+            StatusMessage = $"Error saving Tour Expenses: {ex.Message}";
+        }
     }
+
+    private void ResetFormAfterSave()
+    {
+        // Collapse / disappear all open category cards
+        ShowDealerVisit = false;
+        ShowOfficeOperation = false;
+        ShowSalesService = false;
+        ShowFoodingAllowance = false;
+        ShowBackOfficeTravel = false;
+        ShowAccommodation = false;
+        ShowEntertainment = false;
+        ShowInternationalTravel = false;
+        ShowConveyanceBackOffice = false;
+
+        // Reset model to fresh blank rows (Taka = 0)
+        Model = new TourExpenseModel
+        {
+            EntryDate = DateTime.Today
+        };
+
+        Model.ExistingDealerVisits.Add(new DealerVisitRow());
+        Model.ProspectiveDealerVisits.Add(new DealerVisitRow());
+        Model.OfficeOperations.Add(new TravelRow());
+        Model.SalesServiceTravel.Add(new TravelRow());
+        Model.Foodings.Add(new FoodingRow());
+        Model.Allowances.Add(new AllowanceRow());
+        Model.BackOfficeTravel.Add(new TravelRow());
+        Model.Accommodations.Add(new AccommodationRow());
+        Model.Entertainments.Add(new EntertainmentRow());
+        Model.InternationalTravel.Add(new TravelRow());
+        Model.ConveyanceBackOffice.Add(new TravelRow());
+        Model.CostCenters.Add(new CostCenterRow());
+
+        // Generate next RefNo
+        CreateTourExpensesRef(Model.EntryDate, Username ?? "Unknown");
+    }
+
+
+    private async Task<int> SaveDealerVisitDetailsAsync(SqlConnection conn, SqlTransaction tx, int vrSl)
+    {
+        const string insertSql = @"
+        INSERT INTO comTourExpensesDetails
+        (
+            ExpType, VrSL, Ref, TDate, ModeType, Description,
+            FrmDate, ToDate, Amount, Narrations, Status, VchMode,
+            ImgName, AccStatus, VchRef, NewDLR, NewDLRAddress
+        )
+        VALUES
+        (
+            @ExpType, @VrSL, @Ref, @TDate, @ModeType, @Description,
+            @FrmDate, @ToDate, @Amount, @Narrations, @Status, @VchMode,
+            @ImgName, @AccStatus, @VchRef, @NewDLR, @NewDLRAddress
+        );";
+
+        // 1. Existing Dealer Visits
+        foreach (var row in Model.ExistingDealerVisits.Where(x => x.Taka > 0))
+        {
+            await InsertDetailAsync(conn, tx, insertSql, new
+            {
+                ExpType = "Dealer Visit",
+                VrSL = vrSl++,
+                Ref = Model.RefNo,
+                TDate = row.Date.Date,
+                ModeType = row.VehicleRide,
+                Description = string.IsNullOrWhiteSpace(row.DealerName) ? row.Business : row.DealerName,
+                FrmDate = row.Date.Date,
+                ToDate = row.Date.Date,
+                Amount = row.Taka,
+                Narrations = row.Remarks ?? string.Empty,
+                Status = "Pending",
+                VchMode = "Open",
+                ImgName = string.IsNullOrEmpty(row.AttachmentPath)
+                    ? (object)DBNull.Value
+                    : Path.GetFileName(row.AttachmentPath),
+                AccStatus = (object)DBNull.Value,
+                VchRef = (object)DBNull.Value,
+                NewDLR = (object)DBNull.Value,
+                NewDLRAddress = (object)DBNull.Value
+            });
+        }
+
+        // 2. Prospective Dealer Visits
+        foreach (var row in Model.ProspectiveDealerVisits.Where(x => x.Taka > 0))
+        {
+            await InsertDetailAsync(conn, tx, insertSql, new
+            {
+                ExpType = "Dealer Visit",
+                VrSL = vrSl++,
+                Ref = Model.RefNo,
+                TDate = row.Date.Date,
+                ModeType = row.VehicleRide,
+                Description = string.IsNullOrWhiteSpace(row.DealerName) ? row.Business : row.DealerName,
+                FrmDate = row.Date.Date,
+                ToDate = row.Date.Date,
+                Amount = row.Taka,
+                Narrations = row.Remarks ?? string.Empty,
+                Status = "Pending",
+                VchMode = "Open",
+                ImgName = string.IsNullOrEmpty(row.AttachmentPath)
+                    ? (object)DBNull.Value
+                    : Path.GetFileName(row.AttachmentPath),
+                AccStatus = (object)DBNull.Value,
+                VchRef = (object)DBNull.Value,
+                NewDLR = string.IsNullOrWhiteSpace(row.DealerName) ? (object)DBNull.Value : row.DealerName,
+                NewDLRAddress = string.IsNullOrWhiteSpace(row.DealerAddress) ? (object)DBNull.Value : row.DealerAddress
+            });
+        }
+
+        return vrSl;
+    }
+
+    private static async Task InsertDetailAsync(SqlConnection conn, SqlTransaction tx, string sql, object p)
+    {
+        await using var cmd = new SqlCommand(sql, conn, tx);
+        var props = p.GetType().GetProperties();
+        foreach (var prop in props)
+        {
+            cmd.Parameters.AddWithValue("@" + prop.Name, prop.GetValue(p) ?? DBNull.Value);
+        }
+        await cmd.ExecuteNonQueryAsync();
+    }
+
+
+
+    private ElementReference statusMessageElement;
+
+    private async Task FocusStatusMessage()
+    {
+        await Task.Delay(100);
+
+        await JS.InvokeVoidAsync("eval", @"
+            const element = document.querySelector('[role=""alert""]');
+            if (element) {
+                element.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'center'
+                });
+                element.focus();
+            }
+        ");
+    }
+
 
     // ---- Models ----
     public abstract class BaseExpenseRow
@@ -824,12 +1076,15 @@
         public string Remarks { get; set; } = string.Empty;
         public string AttachmentName { get; set; } = string.Empty;
         public string AttachmentPath { get; set; } = string.Empty;
+        public string PreviewDataUrl { get; set; } = string.Empty;
+        public Guid InputKey { get; set; } = Guid.NewGuid();
     }
 
     public class DealerVisitRow : BaseExpenseRow
     {
         public string Business { get; set; } = string.Empty;
         public string DealerName { get; set; } = string.Empty;
+        public string DealerAddress { get; set; } = string.Empty;
         public DateTime Date { get; set; } = DateTime.Today;
         public string VehicleRide { get; set; } = "Bus";
     }
@@ -981,5 +1236,81 @@
 
         row.DealerName = string.Join(", ", remaining);
     }
+
+
+    static string Incr(string text, int increment)
+    {
+        // Extract the numeric part at the end
+        string numberPart = new string(text.Reverse().TakeWhile(char.IsDigit).Reverse().ToArray());
+
+        // If no number found, just return text
+        if (string.IsNullOrEmpty(numberPart))
+            return text;
+
+        // Extract prefix (non-numeric part)
+        string prefix = text.Substring(0, text.Length - numberPart.Length);
+
+        // Parse number and increment
+        int number = int.Parse(numberPart);
+        int newNumber = number + increment;
+
+        // Keep same padding length
+        string newNumberPart = newNumber.ToString(new string('0', numberPart.Length));
+
+        // Return combined string
+        return prefix + newNumberPart;
+    }
+
+    private string CreateTourExpensesRef(DateTime trnDate, string UserName)
+    {
+        var myYear = trnDate.ToString("yyyy");
+        var myMonth = trnDate.ToString("MM");
+        var myRef = UserName + "-" + myYear + "-" + myMonth + "-";
+        var myDBRef = "";
+
+        using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+        {
+            con.Open();
+            using (SqlCommand command = new SqlCommand(@"SELECT     MAX(Ref) AS Ref
+                                                            FROM         dbo.comTourExpensesDetails
+                                                            WHERE     (Ref LIKE '%' + @Ref + '%') AND (Status = N'Review' OR Status = N'Rejected')", con))
+            {
+                command.Parameters.AddWithValue("@Ref", myRef);
+
+                using (SqlDataReader reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        if (!reader.IsDBNull(0))
+                        {
+                            myDBRef = reader.GetString(0);
+                        }
+                    }
+                }
+            }
+        }
+
+        string myRef_Tour = string.IsNullOrEmpty(myDBRef) ? myRef + "000" : myDBRef;
+
+        // Make sure you have implemented the 'Incr' helper method somewhere in your project
+        return Incr(myRef_Tour, 1);
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 }

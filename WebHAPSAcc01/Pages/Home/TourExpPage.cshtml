@@ -4,7 +4,14 @@
 @{
     Layout = "_Layout";
     ViewData["Title"] = "Tour Expenses";
+    var username = HttpContext.Session.GetString("Username") ?? "";
+
+    ViewData["User"] = username;
+
 }
 
-@(await Html.RenderComponentAsync<WebSacollex.Components.TourExpensesForm>(RenderMode.ServerPrerendered))
+@(await Html.RenderComponentAsync<WebSacollex.Components.TourExpensesForm>(
+    RenderMode.ServerPrerendered,
+    new { Username = username }
+))
 
