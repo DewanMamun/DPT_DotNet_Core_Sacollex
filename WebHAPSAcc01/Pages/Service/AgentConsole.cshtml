@@ -431,6 +431,7 @@
                     <div class="col-lg-3 col-sm-6">
                         <label for="Product" class="form-label">Product <span class="required-star">*</span></label>
                         <input type="text" value="@getSegmentForEdit" disabled="@hasSegment" id="Product" name="Product" class="form-control" placeholder="Type or select product..." autocomplete="off" required />
+                    
                     </div>
 
                     <div class="col-lg-3 col-sm-6">
@@ -2191,6 +2192,7 @@
 <script>
         $(function () {
         var productCatalog = @Html.Raw(Json.Serialize(Model.ProductInfoList ?? new()));
+
         function normalize(str) {
             return (str || "").toString().trim().toLowerCase();
         }
@@ -2234,9 +2236,25 @@
             return Object.values(map).sort();
         }
 
+        function findCanonicalMatch(val, allowedList) {
+            var target = normalize(val);
+            if (!target) return "";
+            for (var i = 0; i < allowedList.length; i++) {
+                if (normalize(allowedList[i]) === target) {
+                    return allowedList[i];
+                }
+            }
+            return null;
+        }
+
         var $brand = $("#Brand");
         var $product = $("#Product");
         var $model = $("#Model");
+
+        // Seed initial last-valid values (useful when editing an existing record)
+        $brand.data("lastValid", $brand.val() || "");
+        $product.data("lastValid", $product.val() || "");
+        $model.data("lastValid", $model.val() || "");
 
         // Brand autocomplete
         $brand.autocomplete({
@@ -2247,13 +2265,16 @@
                 response($.ui.autocomplete.filter(brands, term));
             },
             select: function (event, ui) {
-                $brand.val(ui.item.value);
-                // Reset downstream fields when Brand changes
-                if (!$product.prop("disabled")) {
-                    $product.val("");
-                }
-                if (!$model.prop("disabled")) {
-                    $model.val("");
+                var prev = $brand.data("lastValid") || "";
+                $brand.val(ui.item.value).data("lastValid", ui.item.value);
+
+                if (normalize(prev) !== normalize(ui.item.value)) {
+                    if (!$product.prop("disabled")) {
+                        $product.val("").data("lastValid", "");
+                    }
+                    if (!$model.prop("disabled")) {
+                        $model.val("").data("lastValid", "");
+                    }
                 }
                 $product.autocomplete("search", "");
                 return false;
@@ -2264,7 +2285,7 @@
             }
         });
 
-        // Product autocomplete (filtered by Brand)
+        // Product autocomplete (strictly restricted to allowed products for Brand)
         $product.autocomplete({
             minLength: 0,
             source: function (request, response) {
@@ -2272,16 +2293,53 @@
                 response($.ui.autocomplete.filter(products, normalize(request.term)));
             },
             select: function (event, ui) {
-                $product.val(ui.item.value);
-                if (!$model.prop("disabled")) {
-                    $model.val("");
+                var prev = $product.data("lastValid") || "";
+                $product.val(ui.item.value).data("lastValid", ui.item.value);
+
+                if (normalize(prev) !== normalize(ui.item.value) && !$model.prop("disabled")) {
+                    $model.val("").data("lastValid", "");
                 }
                 $model.autocomplete("search", "");
                 return false;
+            },
+            change: function (event, ui) {
+                if ($product.prop("disabled")) return;
+
+                var allowed = getProductsForBrand($brand.val());
+                var matched = ui.item ? ui.item.value : findCanonicalMatch($product.val(), allowed);
+
+                if (matched !== null) {
+                    var prev = $product.data("lastValid") || "";
+                    $product.val(matched).data("lastValid", matched);
+                    if (normalize(prev) !== normalize(matched) && !$model.prop("disabled")) {
+                        $model.val("").data("lastValid", "");
+                    }
+                } else {
+                    // Revert any text outside the allowed list
+                    var fallback = $product.data("lastValid") || "";
+                    if (findCanonicalMatch(fallback, allowed) === null) {
+                        fallback = "";
+                    }
+                    $product.val(fallback).data("lastValid", fallback);
+                }
             }
         }).on("focus click", function () {
             if (!$(this).prop("disabled")) {
                 $(this).autocomplete("search", $(this).val());
+            }
+        }).on("blur", function () {
+            // Extra guard for programmatic/paste edits that didn't trigger autocompletechange
+            if ($product.prop("disabled")) return;
+            var allowed = getProductsForBrand($brand.val());
+            var matched = findCanonicalMatch($product.val(), allowed);
+            if (matched === null) {
+                var fallback = $product.data("lastValid") || "";
+                if (findCanonicalMatch(fallback, allowed) === null) {
+                    fallback = "";
+                }
+                $product.val(fallback);
+            } else {
+                $product.val(matched).data("lastValid", matched);
             }
         });
 
@@ -2293,7 +2351,7 @@
                 response($.ui.autocomplete.filter(models, normalize(request.term)));
             },
             select: function (event, ui) {
-                $model.val(ui.item.value);
+                $model.val(ui.item.value).data("lastValid", ui.item.value);
                 return false;
             }
         }).on("focus click", function () {
@@ -2302,14 +2360,19 @@
             }
         });
 
-        // If user types manually and clears/changes Brand, clear dependent fields
+        // When Brand changes manually, clear invalid Product & Model
         $brand.on("change", function () {
-            var currentBrand = normalize($brand.val());
-            var validProducts = getProductsForBrand(currentBrand).map(normalize);
+            var allowedBrands = getUniqueBrands();
+            var matchedBrand = findCanonicalMatch($brand.val(), allowedBrands);
+            if (matchedBrand !== null) {
+                $brand.val(matchedBrand).data("lastValid", matchedBrand);
+            }
+
+            var validProducts = getProductsForBrand($brand.val()).map(normalize);
             if (!$product.prop("disabled") && $product.val() && !validProducts.includes(normalize($product.val()))) {
-                $product.val("");
+                $product.val("").data("lastValid", "");
                 if (!$model.prop("disabled")) {
-                    $model.val("");
+                    $model.val("").data("lastValid", "");
                 }
             }
         });
@@ -2317,7 +2380,7 @@
         $product.on("change", function () {
             var validModels = getModelsForBrandAndProduct($brand.val(), $product.val()).map(normalize);
             if (!$model.prop("disabled") && $model.val() && !validModels.includes(normalize($model.val()))) {
-                $model.val("");
+                $model.val("").data("lastValid", "");
             }
         });
     });
@@ -2350,4 +2413,54 @@
 
         document.addEventListener("DOMContentLoaded", toggleOtherComplainInput);
     })();
+
+
+</script>
+<script>
+
+    $(function () {
+      
+        function loadComplains(product) {
+            var $grid = $("#complainTypeGrid");
+            var $othersCol = $("#chkComplain_OTHER").closest(".col-xl-3");
+
+            // Clear previous items immediately (both Razor-rendered and JS-loaded)
+            $grid.children().not($othersCol).not("#otherComplainInputWrapper").remove();
+            $grid.find(".complain-chk").prop("checked", false);
+
+            $.getJSON(window.location.pathname, {
+                handler: "ComplainCategories",
+                product: product || ""
+            }, function (rows) {
+                (rows || []).forEach(function (r) {
+                    var code = r.complainTypeCode ?? r.ComplainTypeCode ?? "";
+                    var name = r.complainTypeName ?? r.ComplainTypeName ?? "";
+                    if (!name) return;
+
+                    var html = `
+                        <div class="col-xl-3 col-lg-4 col-md-4 col-sm-6 js-complain-item">
+                            <div class="form-check bg-white border rounded px-2 py-1 m-0 h-100 d-flex align-items-center">
+                                <input class="form-check-input complain-chk ms-1 me-2 mt-0"
+                                       type="checkbox"
+                                       value="${name}"
+                                       data-id="${code}"
+                                       id="chk_${code}">
+                                <label class="form-check-label small mb-0 w-100" for="chk_${code}">${name}</label>
+                            </div>
+                        </div>`;
+                    $othersCol.before(html);
+                });
+            });
+        }
+
+        // Hook into Product autocomplete selection
+        $("#Product").on("autocompleteselect", function (e, ui) {
+            loadComplains(ui.item.value);
+        });
+
+        // Hook into manual typing / blur
+        $("#Product").on("change", function () {
+            loadComplains($(this).val());
+        });
+    });
 </script>

@@ -44,7 +44,15 @@
 
                         <div class="mb-3">
                             <label for="ComplainTypeName" class="form-label fw-medium">Complain Type Name <span class="text-danger">*</span></label>
-                            <input type="text" id="ComplainTypeName" class="form-control" placeholder="e.g., Network Outage, Billing Issue" />
+                            <input type="text" id="ComplainTypeName" class="form-control" placeholder="e.g., Backup Low, Inverter Fault" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="ComplainTypeGroup" class="form-label fw-medium">Complain Group <span class="text-danger">*</span></label>
+                            <select id="ComplainTypeGroup" class="form-select">
+                                <option value="Battery" selected>Battery</option>
+                                <option value="IPS">IPS</option>
+                            </select>
                         </div>
 
                         <div class="mb-3">
@@ -92,6 +100,7 @@
                                 <tr>
                                     <th class="ps-4">Code</th>
                                     <th>Name</th>
+                                    <th>Group</th>
                                     <th>Priority</th>
                                     <th>Status</th>
                                     <th class="text-end pe-4">Actions</th>
@@ -99,7 +108,7 @@
                             </thead>
                             <tbody id="complainTypeTableBody">
                                 <tr>
-                                    <td colspan="5" class="text-center text-muted py-4">Loading...</td>
+                                    <td colspan="6" class="text-center text-muted py-4">Loading...</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -109,18 +118,18 @@
         </div>
     </div>
 </div>
-<script>
 
+<script>
     $(document).ready(function () {
         loadTableData();
     });
 
     // CREATE & UPDATE via AJAX
     function StoreData2DB() {
-
         const originalCode = ($("#OriginalCode").val() || "").trim();
         const code = ($("#ComplainTypeCode").val() || "").trim();
         const name = ($("#ComplainTypeName").val() || "").trim();
+        const group = $("#ComplainTypeGroup").val() || "Battery";
         const priority = $("#Priority").val() || "Medium";
         const description = ($("#ComplainTypeDescription").val() || "").trim();
         const isActive = $("#IsActive").is(":checked");
@@ -137,16 +146,21 @@
             return false;
         }
 
+        if (group !== "Battery" && group !== "IPS") {
+            alert("Please select a valid Complain Group (Battery or IPS).");
+            $("#ComplainTypeGroup").focus();
+            return false;
+        }
+
         const paraMeter = [{
             OriginalCode: originalCode || null,
             ComplainTypeCode: code,
             ComplainTypeName: name,
+            ComplainTypeGroup: group,
             Priority: priority,
             ComplainTypeDescription: description || null,
             IsActive: isActive
         }];
-
-        console.log("Draft Data to Save:", paraMeter);
 
         const antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
 
@@ -162,7 +176,6 @@
                 alert(data.message || "Data saved successfully!");
                 resetForm();
                 loadTableData();
-                $("#ComplainTypeCode").prop("readonly", false).removeClass("bg-light"); // Make code field editable during edit
             },
             error: function (xhr, status, error) {
                 console.error("Error " + error);
@@ -178,13 +191,12 @@
             type: 'GET',
             success: function (response) {
                 const rows = Array.isArray(response) ? response : (response.data || []);
-                console.log("Loaded data:", rows);
                 renderTableRows(rows);
             },
             error: function (xhr, status, error) {
                 console.error("Failed to load data:", status, error, xhr.responseText);
                 $("#complainTypeTableBody").html(
-                    '<tr><td colspan="5" class="text-center text-danger py-4">Failed to load data.</td></tr>'
+                    '<tr><td colspan="6" class="text-center text-danger py-4">Failed to load data.</td></tr>'
                 );
             }
         });
@@ -197,7 +209,7 @@
 
         if (!rows || rows.length === 0) {
             tbody.append(
-                '<tr><td colspan="5" class="text-center text-muted py-4">No complain types added yet. Use the form to create one.</td></tr>'
+                '<tr><td colspan="6" class="text-center text-muted py-4">No complain types added yet. Use the form to create one.</td></tr>'
             );
             return;
         }
@@ -205,6 +217,7 @@
         rows.forEach(function (item) {
             const code = item.ComplainTypeCode ?? item.complainTypeCode ?? "";
             const name = item.ComplainTypeName ?? item.complainTypeName ?? "";
+            const group = item.ComplainTypeGroup ?? item.complainTypeGroup ?? "Battery";
             const description = item.ComplainTypeDescription ?? item.complainTypeDescription ?? "";
             const priority = item.Priority ?? item.priority ?? "Medium";
             const isActive = item.IsActive ?? item.isActive ?? false;
@@ -222,10 +235,19 @@
             }
             tr.append(nameTd);
 
+            // Group Badge
+            const groupBadgeClass = group === "IPS"
+                ? "bg-warning bg-opacity-15 text-dark"
+                : "bg-primary bg-opacity-10 text-primary";
+            tr.append($("<td></td>").append(
+                $("<span></span>").addClass("badge " + groupBadgeClass).text(group)
+            ));
+
             // Priority Badge
             const badgeClass = (priority === "High" || priority === "Critical") ? "bg-danger" : "bg-info text-dark";
-            const prioritySpan = $("<span></span>").addClass("badge " + badgeClass).text(priority);
-            tr.append($("<td></td>").append(prioritySpan));
+            tr.append($("<td></td>").append(
+                $("<span></span>").addClass("badge " + badgeClass).text(priority)
+            ));
 
             // Status Badge
             const statusSpan = isActive
@@ -243,6 +265,7 @@
                 .html('<i class="bi bi-pencil"></i>')
                 .data("code", code)
                 .data("name", name)
+                .data("group", group)
                 .data("description", description)
                 .data("priority", priority)
                 .data("isactive", isActive);
@@ -262,24 +285,25 @@
         });
     }
 
-    // EDIT button click: populates form inputs so StoreData2DB() updates the record
+    // EDIT button click
     $("#complainTypeTableBody").on("click", ".btn-edit", function () {
         const code = $(this).data("code");
         const name = $(this).data("name");
+        const group = $(this).data("group") || "Battery";
         const description = $(this).data("description");
         const priority = $(this).data("priority");
         const isActive = $(this).data("isactive");
 
-        $("#ComplainTypeCode").prop("readonly", true).addClass("bg-light"); // Make code field readonly during edit
+        $("#ComplainTypeCode").prop("readonly", true).addClass("bg-light");
 
         $("#OriginalCode").val(code);
         $("#ComplainTypeCode").val(code);
         $("#ComplainTypeName").val(name).focus();
+        $("#ComplainTypeGroup").val(group);
         $("#ComplainTypeDescription").val(description);
         $("#Priority").val(priority);
         $("#IsActive").prop("checked", Boolean(isActive));
 
-        // Switch UI to Edit mode
         $("#formHeaderTitle").html('<i class="bi bi-pencil-square text-warning me-2"></i>Edit Complain Type');
         $("#editBadge").removeClass("d-none");
         $("#btnSave")
@@ -288,7 +312,7 @@
             .html('<i class="bi bi-check-lg me-1"></i> Update Complain Type');
     });
 
-    // DELETE button click: sends delete request via AJAX
+    // DELETE button click
     $("#complainTypeTableBody").on("click", ".btn-delete", function () {
         const code = $(this).data("code");
         const name = $(this).data("name");
@@ -325,13 +349,13 @@
 
     function resetForm() {
         $("#OriginalCode").val("");
-        $("#ComplainTypeCode").val("");
+        $("#ComplainTypeCode").val("").prop("readonly", false).removeClass("bg-light");
         $("#ComplainTypeName").val("");
+        $("#ComplainTypeGroup").val("Battery");
         $("#Priority").val("Medium");
         $("#ComplainTypeDescription").val("");
         $("#IsActive").prop("checked", true);
 
-        // Reset UI back to Create mode
         $("#formHeaderTitle").html('<i class="bi bi-plus-circle text-primary me-2"></i>Add New Complain Type');
         $("#editBadge").addClass("d-none");
         $("#btnSave")

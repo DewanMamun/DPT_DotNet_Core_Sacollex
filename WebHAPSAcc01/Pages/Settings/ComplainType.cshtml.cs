@@ -7,6 +7,12 @@ namespace WebSacollex.Pages.Settings
 {
     public class ComplainTypeModel : PageModel
     {
+        private static readonly HashSet<string> AllowedGroups = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "Battery",
+            "IPS"
+        };
+
         private readonly IConfiguration _config;
 
         public ComplainTypeModel(IConfiguration config)
@@ -29,9 +35,15 @@ namespace WebSacollex.Pages.Settings
             var complaintypes = new List<ComplainTypeItem>();
 
             const string query = @"
-                SELECT TOP (100) PERCENT ComplainTypeCode, ComplainTypeName, ComplainTypeDescription, Priority, IsActive
+                SELECT TOP (100) PERCENT
+                    ComplainTypeCode,
+                    ComplainTypeName,
+                    ComplainTypeGroup,
+                    ComplainTypeDescription,
+                    Priority,
+                    IsActive
                 FROM dbo.JobCardComplainType
-                ORDER BY ComplainTypeCode";
+                ORDER BY ComplainTypeGroup, ComplainTypeCode";
 
             await using var conn = (SqlConnection)CreateConnection();
             await using var cmd = new SqlCommand(query, conn);
@@ -45,9 +57,10 @@ namespace WebSacollex.Pages.Settings
                 {
                     ComplainTypeCode = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
                     ComplainTypeName = reader.IsDBNull(1) ? string.Empty : reader.GetString(1),
-                    ComplainTypeDescription = reader.IsDBNull(2) ? string.Empty : reader.GetString(2),
-                    Priority = reader.IsDBNull(3) ? "Medium" : reader.GetString(3),
-                    IsActive = !reader.IsDBNull(4) && reader.GetBoolean(4)
+                    ComplainTypeGroup = reader.IsDBNull(2) ? "Battery" : reader.GetString(2),
+                    ComplainTypeDescription = reader.IsDBNull(3) ? string.Empty : reader.GetString(3),
+                    Priority = reader.IsDBNull(4) ? "Medium" : reader.GetString(4),
+                    IsActive = !reader.IsDBNull(5) && reader.GetBoolean(5)
                 });
             }
 
@@ -69,16 +82,23 @@ namespace WebSacollex.Pages.Settings
                 return BadRequest("Complain Code and Complain Type Name are required.");
             }
 
+            var group = NormalizeGroup(item.ComplainTypeGroup);
+            if (group is null)
+            {
+                return BadRequest("Complain Type Group must be either 'Battery' or 'IPS'.");
+            }
+
             await using var conn = (SqlConnection)CreateConnection();
             await conn.OpenAsync();
 
-            // If OriginalCode has a value, perform UPDATE; otherwise, perform INSERT
+            // UPDATE when OriginalCode is provided; otherwise INSERT
             if (!string.IsNullOrWhiteSpace(item.OriginalCode))
             {
                 const string updateQuery = @"
                     UPDATE dbo.JobCardComplainType
                     SET ComplainTypeCode = @Code,
                         ComplainTypeName = @Name,
+                        ComplainTypeGroup = @Group,
                         ComplainTypeDescription = @Description,
                         Priority = @Priority,
                         IsActive = @IsActive
@@ -87,6 +107,7 @@ namespace WebSacollex.Pages.Settings
                 await using var cmd = new SqlCommand(updateQuery, conn);
                 cmd.Parameters.AddWithValue("@Code", item.ComplainTypeCode.Trim());
                 cmd.Parameters.AddWithValue("@Name", item.ComplainTypeName.Trim());
+                cmd.Parameters.AddWithValue("@Group", group);
                 cmd.Parameters.AddWithValue("@Description", (object?)item.ComplainTypeDescription?.Trim() ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@Priority", item.Priority ?? "Medium");
                 cmd.Parameters.AddWithValue("@IsActive", item.IsActive);
@@ -97,7 +118,6 @@ namespace WebSacollex.Pages.Settings
             }
             else
             {
-                // Check duplicate code before insert
                 const string checkQuery = "SELECT COUNT(1) FROM dbo.JobCardComplainType WHERE ComplainTypeCode = @Code";
                 await using (var checkCmd = new SqlCommand(checkQuery, conn))
                 {
@@ -111,13 +131,14 @@ namespace WebSacollex.Pages.Settings
 
                 const string insertQuery = @"
                     INSERT INTO dbo.JobCardComplainType
-                        (ComplainTypeCode, ComplainTypeName, ComplainTypeDescription, Priority, IsActive)
+                        (ComplainTypeCode, ComplainTypeName, ComplainTypeGroup, ComplainTypeDescription, Priority, IsActive)
                     VALUES
-                        (@Code, @Name, @Description, @Priority, @IsActive)";
+                        (@Code, @Name, @Group, @Description, @Priority, @IsActive)";
 
                 await using var cmd = new SqlCommand(insertQuery, conn);
                 cmd.Parameters.AddWithValue("@Code", item.ComplainTypeCode.Trim());
                 cmd.Parameters.AddWithValue("@Name", item.ComplainTypeName.Trim());
+                cmd.Parameters.AddWithValue("@Group", group);
                 cmd.Parameters.AddWithValue("@Description", (object?)item.ComplainTypeDescription?.Trim() ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@Priority", item.Priority ?? "Medium");
                 cmd.Parameters.AddWithValue("@IsActive", item.IsActive);
@@ -149,22 +170,27 @@ namespace WebSacollex.Pages.Settings
             return new JsonResult(new { success = true, message = "Deleted successfully!" });
         }
 
+        private static string? NormalizeGroup(string? group)
+        {
+            if (string.IsNullOrWhiteSpace(group))
+                return null;
+
+            var trimmed = group.Trim();
+            if (!AllowedGroups.Contains(trimmed))
+                return null;
+
+            return string.Equals(trimmed, "IPS", StringComparison.OrdinalIgnoreCase) ? "IPS" : "Battery";
+        }
+
         public class ComplainTypeItem
         {
             public string? OriginalCode { get; set; }
             public string ComplainTypeCode { get; set; } = string.Empty;
             public string ComplainTypeName { get; set; } = string.Empty;
+            public string ComplainTypeGroup { get; set; } = "Battery";
             public string Priority { get; set; } = "Medium";
             public string? ComplainTypeDescription { get; set; }
             public bool IsActive { get; set; } = true;
         }
-
-
-
-
-
-
-
-
     }
 }

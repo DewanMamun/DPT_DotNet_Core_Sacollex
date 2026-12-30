@@ -4,6 +4,8 @@
 @using Microsoft.AspNetCore.Components.Web
 @using Microsoft.JSInterop
 @using Microsoft.Data.SqlClient
+@inject NavigationManager Navigation
+@using Microsoft.AspNetCore.WebUtilities
 @inject IJSRuntime JS
 @inject IConfiguration _configuration
 
@@ -16,11 +18,16 @@
                     <h4 class="mb-0 fw-bold text-primary">Tour Expenses</h4>
                     <small class="text-muted">Select expense categories below to add entries</small>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
+                    <button type="button" class="btn btn-link" onclick="window.location='/Home/TourExpensesList';">
+                        List of Expenses
+                    </button>
+                </div>
+                <div class="col-md-2">
                     <label class="form-label small text-muted mb-1 fw-semibold">Reference No.</label>
                     <input disabled type="text" class="form-control form-control-sm" @bind="Model.RefNo" placeholder="e.g. Arif-2026-12-001" />
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <label class="form-label small text-muted mb-1 fw-semibold">Date</label>
                     <input type="date" class="form-control form-control-sm" @bind="Model.EntryDate" />
                 </div>
@@ -92,9 +99,9 @@
                                     <div class="col-7">
                                         <select class="form-select form-select-sm" value="@row.Business" @onchange="e => BusinessChanged(e, row)">
                                             <option value="">-- Select --</option>
-                                            @foreach (var b in Businesses)
+                                            @foreach (var b in Business)
                                             {
-                                                <option value="@b">@b</option>
+                                                <option value="@b.Id">@b.BusinessName</option>
                                             }
                                         </select>
                                     </div>
@@ -202,9 +209,9 @@
                                     <div class="col-7">
                                         <select class="form-select form-select-sm" @bind="row.Business">
                                             <option value="">-- Select --</option>
-                                            @foreach (var b in Businesses)
+                                            @foreach (var b in Business)
                                             {
-                                                <option value="@b">@b</option>
+                                                <option value="@b.Id">@b.BusinessName</option>
                                             }
                                         </select>
                                     </div>
@@ -606,6 +613,8 @@
 </div>
 
 @code {
+
+
     // Toggle states for category cards
     private bool ShowDealerVisit;
     private bool ShowOfficeOperation;
@@ -618,15 +627,18 @@
     private bool ShowConveyanceBackOffice;
 
     // Master Dropdown Lists
-    private List<string> Businesses = new() { "Automotive", "Tarpaulin", "Battery Accessories" };
+
     private List<string> ExistingDealers = new() { "Arif Traders", "Allar Dan" };
     private List<string> VehicleOptions = new() { "Bus", "EV", "Rickshaw", "Air", "Train", "CNG" };
     private List<string> FoodingTypes = new() { "Breakfast", "Lunch", "Dinner", "Snacks" };
     private List<string> AllowanceTypes = new() { "DA", "TA", "Mobile" };
+    public List<BusinessModel> Business { get; set; } = new();
 
     private TourExpenseModel Model = new();
     private string StatusMessage = string.Empty;
     private bool IsError;
+
+
 
     // Only sum currently checked/open categories
     private decimal TotalExpenses =>
@@ -648,7 +660,7 @@
 
     protected override void OnInitialized()
     {
-       
+
 
         // Initialize one blank row (Taka = 0) for every category
         Model.ExistingDealerVisits.Add(new DealerVisitRow());
@@ -669,7 +681,21 @@
         Model.EntryDate = entryDate;
 
         // Use the Username passed from TourExpPage.cshtml
-        Model.RefNo =  CreateTourExpensesRef(entryDate, Username ?? "Unknown");
+        Model.RefNo = CreateTourExpensesRef(entryDate, Username ?? "Unknown");
+
+        Business = LoadBusiness();
+
+
+        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
+        var query = QueryHelpers.ParseQuery(uri.Query);
+
+        if (query.TryGetValue("savedRef", out var savedRef) &&
+            query.TryGetValue("savedCount", out var savedCount))
+        {
+            IsError = false;
+            StatusMessage = $"Tour Expense {savedRef} saved successfully! ({savedCount} rows saved)";
+        }
+
 
     }
 
@@ -769,37 +795,37 @@
         </div>
     };
 
-     private RenderFragment RenderUploadButton(BaseExpenseRow row) => __builder =>
-     {
-         <div class="d-flex flex-column align-items-start gap-2">
-             <div class="d-flex align-items-center gap-2">
-                 <label class="btn btn-sm @(string.IsNullOrEmpty(row.AttachmentName) ? "btn-outline-primary" : "btn-success") py-1 px-3 mb-0">
-                     Upload
-                     <InputFile @key="row.InputKey" class="d-none" accept="image/*" OnChange="e => HandleFileUpload(e, row)" />
-                 </label>
-                 @if (!string.IsNullOrEmpty(row.AttachmentName))
-                 {
-                     <small class="text-muted text-truncate" style="max-width: 140px;" title="@row.AttachmentName">
-                         @row.AttachmentName
-                     </small>
-                 }
-             </div>
+    private RenderFragment RenderUploadButton(BaseExpenseRow row) => __builder =>
+    {
+        <div class="d-flex flex-column align-items-start gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <label class="btn btn-sm @(string.IsNullOrEmpty(row.AttachmentName) ? "btn-outline-primary" : "btn-success") py-1 px-3 mb-0">
+                    Upload
+                    <InputFile @key="row.InputKey" class="d-none" accept="image/*" OnChange="e => HandleFileUpload(e, row)" />
+                </label>
+                @if (!string.IsNullOrEmpty(row.AttachmentName))
+                {
+                    <small class="text-muted text-truncate" style="max-width: 140px;" title="@row.AttachmentName">
+                        @row.AttachmentName
+                    </small>
+                }
+            </div>
 
-             @if (!string.IsNullOrEmpty(row.PreviewDataUrl))
-             {
-                 <img src="@row.PreviewDataUrl"
-                      alt="@row.AttachmentName"
-                      class="img-thumbnail"
-                      style="max-width: 240px; max-height: 150px; object-fit: contain;" />
+            @if (!string.IsNullOrEmpty(row.PreviewDataUrl))
+            {
+                <img src="@row.PreviewDataUrl"
+                     alt="@row.AttachmentName"
+                     class="img-thumbnail"
+                     style="max-width: 240px; max-height: 150px; object-fit: contain;" />
 
-                 <button type="button"
-                         class="btn btn-link btn-sm p-0 text-decoration-underline text-primary"
-                         @onclick="() => ClearImage(row)">
-                     Clear Image
-                 </button>
-             }
-         </div>
-     };
+                <button type="button"
+                        class="btn btn-link btn-sm p-0 text-decoration-underline text-primary"
+                        @onclick="() => ClearImage(row)">
+                    Clear Image
+                </button>
+            }
+        </div>
+    };
 
     private RenderFragment RenderRowActions<T>(List<T> list, T item) where T : new() => __builder =>
     {
@@ -883,6 +909,20 @@
                 return;
             }
         }
+       
+        if (ShowOfficeOperation)
+        {
+            var missingImg = Model.OfficeOperations
+                .Any(x => x.Taka > 0 && string.IsNullOrWhiteSpace(x.AttachmentPath));
+     
+            if (missingImg)
+            {
+                IsError = true;
+                StatusMessage = "Please upload an image for every Dealer Visit entry before submitting.";
+                await FocusStatusMessage();
+                return;
+            }
+        }
 
         var connStr = _configuration.GetConnectionString("MyConnectionSting");
         if (string.IsNullOrWhiteSpace(connStr))
@@ -900,25 +940,30 @@
 
             int vrSl = 1;
 
-            if (ShowDealerVisit)
-            {
-                vrSl = await SaveDealerVisitDetailsAsync(conn, tx, vrSl);
-            }
-
-            // Later you can call other category save functions here using the same tx & vrSl:
-            // if (ShowOfficeOperation) vrSl = await SaveOfficeOperationDetailsAsync(conn, tx, vrSl);
+            // Calling Save Function
+            if (ShowDealerVisit) vrSl = await SaveDealerVisitDetailsAsync(conn, tx, vrSl);
+            if (ShowOfficeOperation) vrSl = await SaveOfficeOperationDetailsAsync(conn, tx, vrSl);
 
             await tx.CommitAsync();
 
-            var savedRef = Model.RefNo;
+            //var savedRef = Model.RefNo;
+            //var savedCount = vrSl - 1;
+
+            // Relaod the page after save
+            var savedRef = Uri.EscapeDataString(Model.RefNo ?? string.Empty);
             var savedCount = vrSl - 1;
 
-            // 2. Hide cards & reset form after successful save
-            ResetFormAfterSave();
+            var baseUrl = Navigation.Uri.Split('?')[0];
+            var reloadUrl = $"{baseUrl}?savedRef={savedRef}&savedCount={savedCount}";
 
+            Navigation.NavigateTo(reloadUrl, forceLoad: true);
+
+            // Show Save Msg
             IsError = false;
             StatusMessage = $"Tour Expense {savedRef} saved successfully! ({savedCount} rows saved)";
             await FocusStatusMessage();
+
+
         }
         catch (Exception ex)
         {
@@ -927,57 +972,27 @@
         }
     }
 
-    private void ResetFormAfterSave()
-    {
-        // Collapse / disappear all open category cards
-        ShowDealerVisit = false;
-        ShowOfficeOperation = false;
-        ShowSalesService = false;
-        ShowFoodingAllowance = false;
-        ShowBackOfficeTravel = false;
-        ShowAccommodation = false;
-        ShowEntertainment = false;
-        ShowInternationalTravel = false;
-        ShowConveyanceBackOffice = false;
+  
+   
 
-        // Reset model to fresh blank rows (Taka = 0)
-        Model = new TourExpenseModel
-        {
-            EntryDate = DateTime.Today
-        };
-
-        Model.ExistingDealerVisits.Add(new DealerVisitRow());
-        Model.ProspectiveDealerVisits.Add(new DealerVisitRow());
-        Model.OfficeOperations.Add(new TravelRow());
-        Model.SalesServiceTravel.Add(new TravelRow());
-        Model.Foodings.Add(new FoodingRow());
-        Model.Allowances.Add(new AllowanceRow());
-        Model.BackOfficeTravel.Add(new TravelRow());
-        Model.Accommodations.Add(new AccommodationRow());
-        Model.Entertainments.Add(new EntertainmentRow());
-        Model.InternationalTravel.Add(new TravelRow());
-        Model.ConveyanceBackOffice.Add(new TravelRow());
-        Model.CostCenters.Add(new CostCenterRow());
-
-        // Generate next RefNo
-        CreateTourExpensesRef(Model.EntryDate, Username ?? "Unknown");
-    }
-
-
+   
     private async Task<int> SaveDealerVisitDetailsAsync(SqlConnection conn, SqlTransaction tx, int vrSl)
     {
+        var userID = FindUserID(Username ?? "1");
+        var expID = FindTourExpRelatedWithID("Dealer Visit");
+
         const string insertSql = @"
         INSERT INTO comTourExpensesDetails
         (
-            ExpType, VrSL, Ref, TDate, ModeType, Description,
+            UserID, ExpType, VrSL, Ref, TDate, ModeType, Description,
             FrmDate, ToDate, Amount, Narrations, Status, VchMode,
-            ImgName, AccStatus, VchRef, NewDLR, NewDLRAddress
+            ImgName, AccStatus, VchRef,ExpID, ControlAccID, BusID, NewDLR, NewDLRAddress
         )
         VALUES
         (
-            @ExpType, @VrSL, @Ref, @TDate, @ModeType, @Description,
+            @UserID, @ExpType, @VrSL, @Ref, @TDate, @ModeType, @Description,
             @FrmDate, @ToDate, @Amount, @Narrations, @Status, @VchMode,
-            @ImgName, @AccStatus, @VchRef, @NewDLR, @NewDLRAddress
+            @ImgName, @AccStatus, @VchRef,@ExpID, @ControlAccID, @BusID, @NewDLR, @NewDLRAddress
         );";
 
         // 1. Existing Dealer Visits
@@ -985,10 +1000,11 @@
         {
             await InsertDetailAsync(conn, tx, insertSql, new
             {
+                UserID = userID,
                 ExpType = "Dealer Visit",
                 VrSL = vrSl++,
                 Ref = Model.RefNo,
-                TDate = row.Date.Date,
+                TDate = Model.EntryDate,
                 ModeType = row.VehicleRide,
                 Description = string.IsNullOrWhiteSpace(row.DealerName) ? row.Business : row.DealerName,
                 FrmDate = row.Date.Date,
@@ -1002,6 +1018,9 @@
                     : Path.GetFileName(row.AttachmentPath),
                 AccStatus = (object)DBNull.Value,
                 VchRef = (object)DBNull.Value,
+                ExpID = expID,
+                ControlAccID = 0,
+                BusID = row.BusID,
                 NewDLR = (object)DBNull.Value,
                 NewDLRAddress = (object)DBNull.Value
             });
@@ -1012,10 +1031,11 @@
         {
             await InsertDetailAsync(conn, tx, insertSql, new
             {
+                UserID = userID,
                 ExpType = "Dealer Visit",
                 VrSL = vrSl++,
                 Ref = Model.RefNo,
-                TDate = row.Date.Date,
+                TDate = Model.EntryDate,
                 ModeType = row.VehicleRide,
                 Description = string.IsNullOrWhiteSpace(row.DealerName) ? row.Business : row.DealerName,
                 FrmDate = row.Date.Date,
@@ -1029,6 +1049,9 @@
                     : Path.GetFileName(row.AttachmentPath),
                 AccStatus = (object)DBNull.Value,
                 VchRef = (object)DBNull.Value,
+                ExpID = expID,
+                ControlAccID = 0,
+                BusID = row.BusID,
                 NewDLR = string.IsNullOrWhiteSpace(row.DealerName) ? (object)DBNull.Value : row.DealerName,
                 NewDLRAddress = string.IsNullOrWhiteSpace(row.DealerAddress) ? (object)DBNull.Value : row.DealerAddress
             });
@@ -1036,6 +1059,60 @@
 
         return vrSl;
     }
+
+    private async Task<int> SaveOfficeOperationDetailsAsync(SqlConnection conn, SqlTransaction tx, int vrSl)
+    {
+        var userID = FindUserID(Username ?? "1");
+        var expID = FindTourExpRelatedWithID("Office Operation");
+
+        const string insertSql = @"
+        INSERT INTO comTourExpensesDetails
+        (
+            UserID, ExpType, VrSL, Ref, TDate, ModeType, Description,
+            FrmDate, ToDate, Amount, Narrations, Status, VchMode,
+            ImgName, AccStatus, VchRef,ExpID, ControlAccID, BusID
+        )
+        VALUES
+        (
+            @UserID, @ExpType, @VrSL, @Ref, @TDate, @ModeType, @Description,
+            @FrmDate, @ToDate, @Amount, @Narrations, @Status, @VchMode,
+            @ImgName, @AccStatus, @VchRef,@ExpID, @ControlAccID, @BusID
+        );";
+
+      
+        foreach (var row in Model.OfficeOperations.Where(x => x.Taka > 0))
+        {
+            await InsertDetailAsync(conn, tx, insertSql, new
+            {
+                UserID = userID,
+                ExpType = "Office Operation",
+                VrSL = vrSl++,
+                Ref = Model.RefNo,
+                TDate = Model.EntryDate,
+                ModeType = row.VehicleRide,
+                Description = row.From +":"+ row.To,
+                FrmDate = row.Date.Date,
+                ToDate = row.Date.Date,
+                Amount = row.Taka,
+                Narrations = row.Remarks ?? string.Empty,
+                Status = "Pending",
+                VchMode = "Open",
+                ImgName = string.IsNullOrEmpty(row.AttachmentPath)
+                    ? (object)DBNull.Value
+                    : Path.GetFileName(row.AttachmentPath),
+                AccStatus = (object)DBNull.Value,
+                VchRef = (object)DBNull.Value,
+                ExpID = expID,
+                ControlAccID = 0,
+                BusID = row.BusID
+              
+            });
+        }
+
+    
+        return vrSl;
+    }
+
 
     private static async Task InsertDetailAsync(SqlConnection conn, SqlTransaction tx, string sql, object p)
     {
@@ -1072,6 +1149,7 @@
     // ---- Models ----
     public abstract class BaseExpenseRow
     {
+        public string BusID { get; set; } = string.Empty;
         public decimal Taka { get; set; } = 0;
         public string Remarks { get; set; } = string.Empty;
         public string AttachmentName { get; set; } = string.Empty;
@@ -1082,6 +1160,7 @@
 
     public class DealerVisitRow : BaseExpenseRow
     {
+        
         public string Business { get; set; } = string.Empty;
         public string DealerName { get; set; } = string.Empty;
         public string DealerAddress { get; set; } = string.Empty;
@@ -1148,6 +1227,7 @@
         public List<TravelRow> InternationalTravel { get; set; } = new();
         public List<TravelRow> ConveyanceBackOffice { get; set; } = new();
         public List<CostCenterRow> CostCenters { get; set; } = new();
+
     }
 
 
@@ -1161,7 +1241,7 @@
 
     private List<ControlAccModel> ControlAccList = new();
 
-    private async Task LoadCustomerControlAcc(string businessName)
+    private async Task LoadCustomerControlAcc(string busID)
     {
         ControlAccList.Clear();
 
@@ -1169,7 +1249,7 @@
                                                         FROM         dbo.TBLSTCBUYDETLS7 INNER JOIN
                                                                               dbo.TBLSTC7000253766 ON dbo.TBLSTCBUYDETLS7.Bus_ID = dbo.TBLSTC7000253766.Bus_ID INNER JOIN
                                                                               dbo.TBLACC110050500 ON dbo.TBLSTCBUYDETLS7.ControlAC = dbo.TBLACC110050500.AHead
-                                                        WHERE     (dbo.TBLSTC7000253766.Bus_Name = @BusName)
+                                                        WHERE     (dbo.TBLSTC7000253766.Bus_ID = @Bus_ID)
                                                         ORDER BY dbo.TBLSTCBUYDETLS7.ControlAC";
 
         using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
@@ -1177,7 +1257,7 @@
         {
             await con.OpenAsync();
 
-            cmd.Parameters.AddWithValue("@BusName", businessName);
+            cmd.Parameters.AddWithValue("@Bus_ID", busID);
 
             using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
             {
@@ -1185,8 +1265,8 @@
                 {
                     ControlAccList.Add(new ControlAccModel
                     {
-                        Id = reader.GetInt32(reader.GetOrdinal("Id")), 
-                        ControlAC = reader["ControlAC"]?.ToString() ?? string.Empty 
+                        Id = reader.GetInt32(reader.GetOrdinal("Id")),
+                        ControlAC = reader["ControlAC"]?.ToString() ?? string.Empty
                     });
                 }
             }
@@ -1194,14 +1274,17 @@
     }
 
 
-    private async Task BusinessChanged(ChangeEventArgs e, DealerVisitRow row) 
+    private async Task BusinessChanged(ChangeEventArgs e, DealerVisitRow row)
     {
-        var business = e.Value?.ToString();
+        var busId = e.Value?.ToString();
 
-        row.Business = business;          // keep the selected business in sync
+        row.BusID = busId;
+
         row.DealerName = string.Empty;    // clears the bound input
 
-        await LoadCustomerControlAcc(business);
+        await LoadCustomerControlAcc(busId);
+
+
     }
 
     private void ValidateDealer(ChangeEventArgs e, DealerVisitRow row)
@@ -1273,7 +1356,7 @@
             con.Open();
             using (SqlCommand command = new SqlCommand(@"SELECT     MAX(Ref) AS Ref
                                                             FROM         dbo.comTourExpensesDetails
-                                                            WHERE     (Ref LIKE '%' + @Ref + '%') AND (Status = N'Review' OR Status = N'Rejected')", con))
+                                                            WHERE     (Ref LIKE '%' + @Ref + '%')", con))
             {
                 command.Parameters.AddWithValue("@Ref", myRef);
 
@@ -1298,15 +1381,140 @@
 
 
 
+    public string FindUserID(string UserName)
+    {
+        string myUserID = null;
+
+        using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+        {
+            conn.Open();
+
+            string query = "SELECT     UserID FROM   dbo.TBLCOM110070300  WHERE  (UserName =  @UserName)";
+
+            using (SqlCommand cmd = new SqlCommand(query, conn))
+            {
+                cmd.Parameters.AddWithValue("@UserName", UserName);
+
+                object result = cmd.ExecuteScalar();
+
+                if (result != DBNull.Value && result != null)
+                {
+                    myUserID = Convert.ToString(result);
+                }
+            }
+        }
+
+        return myUserID;
+    }
+
+
+    public class BusinessModel
+    {
+        public int Id { get; set; } = 0;
+        public String BusinessName { get; set; } = "";
+    }
+
+    private List<BusinessModel> LoadBusiness()
+    {
+        var list = new List<BusinessModel>();
+
+        using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+        {
+            conn.Open();
+            using (SqlCommand cmd = new SqlCommand(@"SELECT     TOP (100) PERCENT Bus_ID, Bus_Name
+                                                        FROM         dbo.TBLSTC7000253766
+                                                        ORDER BY Bus_Name", conn))
+            using (SqlDataReader rdr = cmd.ExecuteReader())
+            {
+                while (rdr.Read())
+                {
+                    list.Add(new BusinessModel
+                    {
+                        Id = rdr.GetInt32(0),
+                        BusinessName = rdr.GetString(1)
+                    });
+                }
+            }
+        }
+        return list;
+    }
+
+
+    public class TourExpRelatedWith
+    {
+        public int ExpID { get; set; }
+        public string ExpDetails { get; set; }
+    }
+
+    public List<TourExpRelatedWith> ExpRelatedWithList { get; set; } = new();
+
+
+    private List<TourExpRelatedWith> FindTourExpRelatedWith(string? expDetails)
+    {
+        var list = new List<TourExpRelatedWith>();
+
+        if (string.IsNullOrWhiteSpace(expDetails))
+            return list;
+
+        const string query = @"
+        SELECT ExpID, ExpDetails
+        FROM dbo.comTourExpRelatedWith
+        WHERE ExpDetails = @ExpDetails
+        ORDER BY ExpID;";
+
+        using var conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionString"));
+        using var cmd = new SqlCommand(query, conn);
+
+        // Add parameter BEFORE calling ExecuteReader()
+        cmd.Parameters.AddWithValue("@ExpDetails", expDetails);
+
+
+        conn.Open();
+        using SqlDataReader rdr = cmd.ExecuteReader();
+
+        while (rdr.Read())
+        {
+            list.Add(new TourExpRelatedWith
+            {
+                ExpID = rdr.GetInt32(0),
+                ExpDetails = rdr.IsDBNull(1) ? string.Empty : rdr.GetString(1)
+            });
+        }
+
+        return list;
+    }
 
 
 
 
+    public string FindTourExpRelatedWithID(string? expDetails)
+    {
+        string myID = null;
 
+        using (SqlConnection conn = new SqlConnection(_configuration.GetConnectionString("MyConnectionSting")))
+        {
+            conn.Open();
 
+            string query = @"   SELECT ExpID, ExpDetails
+                        FROM dbo.comTourExpRelatedWith
+                        WHERE ExpDetails = @ExpDetails
+                        ORDER BY ExpID;";
 
+            using (SqlCommand cmd = new SqlCommand(query, conn))
+            {
+                cmd.Parameters.AddWithValue("@ExpDetails", expDetails);
 
+                object result = cmd.ExecuteScalar();
 
+                if (result != DBNull.Value && result != null)
+                {
+                    myID = Convert.ToString(result);
+                }
+            }
+        }
+
+        return myID;
+    }
 
 
 

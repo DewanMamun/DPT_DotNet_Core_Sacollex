@@ -51,11 +51,17 @@
 
                         <div class="mb-3">
                             <label for="Product" class="form-label fw-medium">Product <span class="text-danger">*</span></label>
-                            <input type="text" id="Product" class="form-control" list="productSuggestions" placeholder="e.g., IPS, Battery" />
-                            <datalist id="productSuggestions">
+                            
+                           @*  <input type="text" id="Product" class="form-control" list="productSuggestions" placeholder="e.g., IPS, Battery" /> *@
+                            
+                            <select id="Product" class="form-select">
+                                <option value="Battery" selected>Battery</option>
+                                <option value="IPS">IPS</option>
+                            </select>
+                           @*  <datalist id="productSuggestions">
                                 <option value="IPS"></option>
                                 <option value="Battery"></option>
-                            </datalist>
+                            </datalist> *@
                         </div>
 
                         <div class="mb-3">
@@ -179,8 +185,10 @@
             data: JSON.stringify(paraMeter),
             success: function (data) {
                 alert(data.message || "Product info saved successfully!");
-                resetForm();
-                loadTableData();
+                //resetForm();
+                //loadTableData();
+                window.location = '/Settings/ProductInfo';
+                
             },
             error: function (xhr, status, error) {
                 console.error("Save error:", status, error, xhr.responseText);

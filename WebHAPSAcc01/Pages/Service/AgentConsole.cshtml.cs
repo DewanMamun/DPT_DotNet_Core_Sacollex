@@ -9,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using System.ComponentModel.DataAnnotations;
 using System.Data;
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using static WebSacollex.Pages.Home.RepTourVoucherModel;
@@ -47,10 +48,17 @@ namespace WebSacollex.Pages.CallCenter
                 jobDate = DateTime.Now;
             }
 
+            var product = FindProduct(jobNo ?? "Battery");
+
+            if (string.IsNullOrWhiteSpace(product))
+            {
+                product = "Battery";
+            }
+
             branchList = await LoadBranchesAsync();
             PendingJobList = await LoadPendingJobAsync();
             JobRefNumber = await GetLastJobRefNumberAsync(jobDate);
-            myComplainCategories = await LoadComplainCategoriesAsync();
+            myComplainCategories = await LoadComplainCategoriesAsync(product);
             TechnicianList = await LoadTechniciansAsync();
             UserMobileList = await LoadUserMobilesAsync();
             TransportList = await LoadTransportsAsync();
@@ -329,18 +337,21 @@ namespace WebSacollex.Pages.CallCenter
             public string ComplainTypeName { get; set; } = string.Empty;
         }
 
-        public async Task<List<ComplainCategories>> LoadComplainCategoriesAsync()
+        public async Task<List<ComplainCategories>> LoadComplainCategoriesAsync(string prdGroup)
         {
+           
             var categories = new List<ComplainCategories>();
 
             const string query = @"
-                                SELECT     TOP (100) PERCENT ComplainTypeCode, ComplainTypeName
-                                FROM         dbo.JobCardComplainType
-                                WHERE     (IsActive = 1)
-                                ORDER BY ComplainTypeCode";
+                                 SELECT     TOP (100) PERCENT ComplainTypeCode, ComplainTypeName, ComplainTypeGroup
+                            FROM         dbo.JobCardComplainType
+                            WHERE     (IsActive = 1) AND (ComplainTypeGroup = @Group)
+                            ORDER BY ComplainTypeCode";
 
             await using var conn = (SqlConnection)CreateConnection();
             await using var cmd = new SqlCommand(query, conn);
+
+            cmd.Parameters.Add("@Group", SqlDbType.NVarChar, 100).Value = prdGroup;
 
             await conn.OpenAsync();
             await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
@@ -357,8 +368,17 @@ namespace WebSacollex.Pages.CallCenter
             return categories;
         }
 
+        // GET: ?handler=ComplainCategories&product=IPS
+        public async Task<IActionResult> OnGetComplainCategoriesAsync(string? product)
+        {
+            var group = (!string.IsNullOrWhiteSpace(product) && product.Contains("IPS", StringComparison.OrdinalIgnoreCase))
+                ? "IPS"
+                : "Battery";
 
-       
+            var rows = await LoadComplainCategoriesAsync(group);
+            return new JsonResult(rows);
+        }
+
 
 
         public class UpdateBarcodeRequest
@@ -1168,8 +1188,36 @@ namespace WebSacollex.Pages.CallCenter
         }
 
 
-       
 
+
+
+        public string FindProduct(string jobNo)
+        {
+            string myProduct = null;
+
+            using (SqlConnection conn = new SqlConnection(_config.GetConnectionString("MyConnectionSting")))
+            {
+                conn.Open();
+
+                string query = @"SELECT     TOP (100) PERCENT Segment
+                            FROM         dbo.JobCard
+                            WHERE     (JobNo = @JobNo)";
+
+                using (SqlCommand cmd = new SqlCommand(query, conn))
+                {
+                    cmd.Parameters.AddWithValue("@jobNo", jobNo);
+
+                    object result = cmd.ExecuteScalar();
+
+                    if (result != DBNull.Value && result != null)
+                    {
+                        myProduct = Convert.ToString(result);
+                    }
+                }
+            }
+
+            return myProduct;
+        }
 
 
 
