@@ -600,7 +600,9 @@ namespace WebSacollex.Pages.CallCenter
             public string? Brand { get; set; }
             public string? Segment { get; set; }
             public string Model { get; set; } = string.Empty;
+            public string ModelOptional { get; set; } = string.Empty;
             public string? Barcode { get; set; }
+            public string? PCBBarcode { get; set; }
             public string? DealerCode { get; set; }
             public string? DealerName { get; set; }
             public string? DealerAddress { get; set; }
@@ -676,7 +678,7 @@ namespace WebSacollex.Pages.CallCenter
         SET [ReceivedDateTime] = @ReceivedDateTime,[BrID] = @BrID, [ServiceCenterName] = @ServiceCenterName,[ServiceLocationType] = @ServiceLocationType, [ComplainType] = @ComplainType,
             [OthersComplain] = @OthersComplain, [CustomerType] = @CustomerType,  [CustomerName] = @CustomerName, [Address] = @Address,
             [CustomerMobile] = @CustomerMobile, [CustomerMobileAlt] = @CustomerMobileAlt, [Brand] = @Brand,
-            [Segment] = @Segment, [Model] = @Model, [Barcode] = @Barcode, [DealerCode] = @DealerCode,
+            [Segment] = @Segment, [Model] = @Model, [ModelOptional] = @ModelOptional,[Barcode] = @Barcode,[PCBBarcode] = @PCBBarcode, [DealerCode] = @DealerCode,
             [DealerName] = @DealerName, [DealerAddress] = @DealerAddress, [DealerContactNumber] = @DealerContactNumber,
             [WarrantyStatus] = @WarrantyStatus, [DisplayProduct] = @DisplayProduct, [ProductionDate] = @ProductionDate,
             [FactoryWarehouseDeliveryDate] = @FactoryWarehouseDeliveryDate, [SalesDate] = @SalesDate,
@@ -697,7 +699,7 @@ namespace WebSacollex.Pages.CallCenter
             const string insertSql = @"
         INSERT INTO dbo.JobCard
             ([JobNo], [ReceivedDateTime], [BrID], [ServiceCenterName], [ServiceLocationType], [ComplainType], [OthersComplain],[CustomerType],  [CustomerName],
-             [Address], [CustomerMobile], [CustomerMobileAlt], [Brand], [Segment], [Model], [Barcode], [DealerCode],
+             [Address], [CustomerMobile], [CustomerMobileAlt], [Brand], [Segment], [Model],[ModelOptional], [Barcode],[PCBBarcode], [DealerCode],
              [DealerName], [DealerAddress], [DealerContactNumber], [WarrantyStatus], [DisplayProduct],
              [ProductionDate], [FactoryWarehouseDeliveryDate], [SalesDate], [WarrantyCardSalesDate], [CustomerProblem],
              [ServiceEngineerAssignDate], [TechnicianID], [TechnicianName], [ProblematicPCBBarcode], [TechnicianFoundProblem],
@@ -707,7 +709,7 @@ namespace WebSacollex.Pages.CallCenter
              [ReceiverName], [ProductSource], [CreatedDateTime], [UpdatedDateTime])
         VALUES
             (@JobNo, @ReceivedDateTime, @BrID, @ServiceCenterName, @ServiceLocationType, @ComplainType, @OthersComplain, @CustomerType, @CustomerName, @Address,
-             @CustomerMobile, @CustomerMobileAlt, @Brand, @Segment, @Model, @Barcode, @DealerCode, @DealerName,
+             @CustomerMobile, @CustomerMobileAlt, @Brand, @Segment, @Model,@ModelOptional, @Barcode,@PCBBarcode, @DealerCode, @DealerName,
              @DealerAddress, @DealerContactNumber, @WarrantyStatus, @DisplayProduct, @ProductionDate,
              @FactoryWarehouseDeliveryDate, @SalesDate, @WarrantyCardSalesDate, @CustomerProblem, @ServiceEngineerAssignDate,
              @TechnicianID, @TechnicianName, @ProblematicPCBBarcode, @TechnicianFoundProblem, @TechnicianSolution,
@@ -756,7 +758,9 @@ namespace WebSacollex.Pages.CallCenter
                     cmd.Parameters.Add("@Brand", SqlDbType.NVarChar, 100).Value = (object?)item.Brand ?? DBNull.Value;
                     cmd.Parameters.Add("@Segment", SqlDbType.NVarChar, 100).Value = (object?)item.Segment ?? DBNull.Value;
                     cmd.Parameters.Add("@Model", SqlDbType.NVarChar, 100).Value = (object?)item.Model ?? DBNull.Value;
+                    cmd.Parameters.Add("@ModelOptional", SqlDbType.NVarChar, 100).Value = (object?)item.ModelOptional ?? DBNull.Value;
                     cmd.Parameters.Add("@Barcode", SqlDbType.VarChar, 100).Value = (object?)item.Barcode ?? DBNull.Value;
+                    cmd.Parameters.Add("@PCBBarcode", SqlDbType.VarChar, 100).Value = (object?)item.PCBBarcode ?? DBNull.Value;
                     cmd.Parameters.Add("@DealerCode", SqlDbType.VarChar, 50).Value = (object?)item.DealerCode ?? DBNull.Value;
                     cmd.Parameters.Add("@DealerName", SqlDbType.NVarChar, 150).Value = (object?)item.DealerName ?? DBNull.Value;
                     cmd.Parameters.Add("@DealerAddress", SqlDbType.NVarChar, 300).Value = (object?)item.DealerAddress ?? DBNull.Value;
@@ -851,7 +855,7 @@ namespace WebSacollex.Pages.CallCenter
                 await conn.OpenAsync();
 
                 string sql = @"SELECT JobNo, ReceivedDateTime, BrID, ServiceCenterName, ServiceLocationType, ComplainType, OthersComplain, CustomerType,
-                              CustomerName, Address, CustomerMobile, CustomerMobileAlt, Brand, Segment, Model, Barcode,
+                              CustomerName, Address, CustomerMobile, CustomerMobileAlt, Brand, Segment, Model, ModelOptional, Barcode,PCBBarcode,
                               DealerCode, DealerName, DealerAddress, DealerContactNumber, WarrantyStatus, DisplayProduct,
                               ProductionDate, FactoryWarehouseDeliveryDate, SalesDate, WarrantyCardSalesDate, CustomerProblem,
                               ServiceEngineerAssignDate, TechnicianID, TechnicianName, ProblematicPCBBarcode, TechnicianFoundProblem,
@@ -889,7 +893,9 @@ namespace WebSacollex.Pages.CallCenter
 
                                 Segment = reader["Segment"] == DBNull.Value ? null : reader["Segment"].ToString(),
                                 Model = reader["Model"]?.ToString() ?? string.Empty,
+                                ModelOptional = reader["ModelOptional"]?.ToString() ?? string.Empty,
                                 Barcode = reader["Barcode"] == DBNull.Value ? null : reader["Barcode"].ToString(),
+                                PCBBarcode = reader["PCBBarcode"] == DBNull.Value ? null : reader["PCBBarcode"].ToString(),
                                 DealerCode = reader["DealerCode"] == DBNull.Value ? null : reader["DealerCode"].ToString(),
                                 DealerName = reader["DealerName"] == DBNull.Value ? null : reader["DealerName"].ToString(),
 
@@ -956,9 +962,10 @@ namespace WebSacollex.Pages.CallCenter
 
             string query;
             query = @"
-                            SELECT     TOP (100) PERCENT TechnicianID, TechnicianName
-                FROM         dbo.JobCardTechnician
-                ORDER BY TechnicianID";
+                         SELECT     TOP (100) PERCENT UserID AS TechnicianID, UserName AS TechnicianName
+                FROM         dbo.TBLCOM110070300
+                WHERE     (UserGroup = N'Service')
+                ORDER BY UserName";
 
 
             await using var conn = (SqlConnection)CreateConnection();
@@ -973,7 +980,7 @@ namespace WebSacollex.Pages.CallCenter
             {
                 technicians.Add(new Technician
                 {
-                    TechnicianID = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
+                    TechnicianID = reader.IsDBNull(0) ? string.Empty : reader.GetInt64(0).ToString(),
                     TechnicianName = reader.IsDBNull(1) ? string.Empty : reader.GetString(1)
                 });
             }

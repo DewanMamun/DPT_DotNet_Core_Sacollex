@@ -28,10 +28,14 @@
     string getBarcodeForEdit = !string.IsNullOrWhiteSpace(barcode)
         ? barcode
         : (editJob?.Barcode ?? string.Empty);
+
+    string getPCBBarcodeForEdit = editJob?.PCBBarcode ?? string.Empty;
+
     string getDisplayProductForEdit = editJob?.DisplayProduct ?? "No";
     string getBrandForEdit = editJob?.Brand ?? string.Empty;
     string getSegmentForEdit = editJob?.Segment ?? string.Empty;
     string getModelForEdit = editJob?.Model ?? string.Empty;
+    string getModelOptionalForEdit = editJob?.ModelOptional ?? string.Empty;
 
     string getDealerCodeForEdit = editJob?.DealerCode ?? string.Empty;
     string getDealerNameForEdit = editJob?.DealerName ?? string.Empty;
@@ -74,6 +78,8 @@
     bool hasBrand = !string.IsNullOrWhiteSpace(getBrandForEdit);
     bool hasSegment = !string.IsNullOrWhiteSpace(getSegmentForEdit);
     bool hasModel = !string.IsNullOrWhiteSpace(getModelForEdit);
+  
+
     bool hasProductionDate = !string.IsNullOrWhiteSpace(getProductionDateForEdit);
     bool hasFactoryDeliveryDate = !string.IsNullOrWhiteSpace(getFactoryDeliveryDateForEdit);
     bool hasSalesDate = !string.IsNullOrWhiteSpace(getSalesDateForEdit);
@@ -257,11 +263,11 @@
             <div class="row g-3 align-items-end">
                 <div class="col-md-5 col-lg-4">
                     <label for="serviceLocationType" class="form-label fw-semibold">
-                        Type <span class="text-danger">*</span>
+                        Complain Type <span class="text-danger">*</span>
                     </label>
                     <select id="serviceLocationType" name="ServiceLocationType" form="callCenterForm" class="form-select fw-semibold shadow-sm">
-                        <option value="Indoor" selected="@(getServiceLocationTypeForEdit == "Indoor")">🏢 Indoor (Service Center)</option>
-                        <option value="Outdoor" selected="@(getServiceLocationTypeForEdit == "Outdoor")">🚚 Outdoor (Home Service)</option>
+                        <option value="Indoor" selected="@(getServiceLocationTypeForEdit == "Indoor")">🏢 Indoor </option>
+                        <option value="Outdoor" selected="@(getServiceLocationTypeForEdit == "Outdoor")">🚚 Outdoor </option>
                     </select>
                 </div>
 
@@ -297,7 +303,7 @@
 
                 <div class="d-flex align-items-center gap-2 ms-auto">
                     <label for="AgentMobile" class="form-label mb-0 text-nowrap">
-                        Agent Mobile <span class="required-star">*</span>:
+                        Mobile <span class="required-star">*</span>:
                     </label>
                     <select id="AgentMobile" name="AgentMobile" form="callCenterForm" class="form-select form-select-sm fw-semibold text-dark border shadow-sm" style="min-width: 215px;" required>
                         @foreach (var item in Model.UserMobileList)
@@ -355,7 +361,8 @@
                     <div class="col-md-4 col-lg-3">
                         <label for="CustomerType" class="form-label">Customer Type <span class="required-star">*</span></label>
                         <select id="CustomerType" name="CustomerType" class="form-select" required>
-                            <option value="Retail / Individual" selected="@(getCustomerTypeForEdit == "Retail / Individual")">Retail / Individual</option>
+                            <option value="Customer" selected="@(getCustomerTypeForEdit == "Customer")">Customer</option>
+                            <option value="Retailer" selected="@(getCustomerTypeForEdit == "Retailer")">Retailer</option>
                             <option value="Dealer" selected="@(getCustomerTypeForEdit == "Dealer")">Dealer</option>
                             <option value="Corporate" selected="@(getCustomerTypeForEdit == "Corporate")">Corporate</option>
                         </select>
@@ -388,23 +395,39 @@
         <!-- 3. PRODUCT & WARRANTY DETAILS -->
         <div class="card shadow-sm border-0 mb-4">
             <div class="card-header card-header-custom py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <span><i class="bi bi-box-seam text-primary me-2"></i>Product &amp; Warranty Information</span>
+                <span class="fw-semibold">
+                    <i class="bi bi-box-seam text-primary me-2"></i>Product &amp; Warranty Information
+                </span>
                 @* <span id="barcodeSearchStatus" class="small text-muted d-none d-md-inline"></span> *@
             </div>
+
             <div class="card-body">
-                <div class="row g-3 mb-3 align-items-end">
-                    <div class="col-lg-6 col-md-8">
-                        <label for="Barcode" class="form-label">Barcode / Serial Number <span class="required-star">*</span></label>
+                <!-- 1. Lookup & Source Status -->
+                <div class="row g-3 pb-3 mb-4 border-bottom align-items-end">
+                    <div class="col-lg-7 col-md-6">
+                        <label for="Barcode" class="form-label">
+                            Barcode / Serial Number <span class="required-star">*</span>
+                        </label>
                         <div class="input-group">
                             <span class="input-group-text bg-light"><i class="bi bi-upc-scan"></i></span>
-                            <input type="text" value="@getBarcodeForEdit" disabled="@hasBarcode" id="Barcode" name="Barcode" class="form-control" placeholder="Scan or type serial / product ID..." required />
-                            <button type="button" id="btnBarcodeSearch" class="btn btn-primary text-nowrap px-3 fw-semibold" title="Lookup Product by Serial / Product ID">
+                            <input type="text"
+                                   id="Barcode"
+                                   name="Barcode"
+                                   value="@getBarcodeForEdit"
+                                   disabled="@hasBarcode"
+                                   class="form-control"
+                                   placeholder="Scan or type serial / product ID..."
+                                   required />
+                            <button type="button"
+                                    id="btnBarcodeSearch"
+                                    class="btn btn-primary text-nowrap px-3 fw-semibold"
+                                    title="Lookup Product by Serial / Product ID">
                                 <i class="bi bi-search me-1"></i>Search
                             </button>
                         </div>
                     </div>
 
-                    <div class="col-lg-6 col-md-4">
+                    <div class="col-lg-5 col-md-6">
                         <label class="form-label d-block">Product Source</label>
                         <div class="product-source-box" id="productSourceBox" role="status" aria-live="polite">
                             <span class="product-source-text" id="productSourceText">-- Not Searched --</span>
@@ -414,66 +437,142 @@
                     </div>
                 </div>
 
-                <div class="row g-3 mb-3">
-                    <div class="col-lg-3 col-sm-6">
+                <!-- 2. Product Details & Barcodes -->
+                <h6 class="text-uppercase text-muted fw-semibold small mb-3">Product Details</h6>
+                <div class="row g-3 pb-3 mb-4 border-bottom">
+                    <div class="col-lg-3 col-md-4 col-sm-6">
+                        <label for="Brand" class="form-label">
+                            Brand <span class="required-star">*</span>
+                        </label>
+                        <input type="text"
+                               id="Brand"
+                               name="Brand"
+                               value="@getBrandForEdit"
+                               disabled="@hasBrand"
+                               class="form-control"
+                               placeholder="Type or select brand..."
+                               autocomplete="off"
+                               required />
+                    </div>
+
+                    <div class="col-lg-3 col-md-4 col-sm-6">
+                        <label for="Product" class="form-label">
+                            Product <span class="required-star">*</span>
+                        </label>
+                        <input type="text"
+                               id="Product"
+                               name="Product"
+                               value="@getSegmentForEdit"
+                               disabled="@hasSegment"
+                               class="form-control"
+                               placeholder="Type or select product..."
+                               autocomplete="off"
+                               required />
+                    </div>
+
+                    <div class="col-lg-3 col-md-4 col-sm-6">
+                        <label for="Model" class="form-label">
+                            Model <span class="required-star">*</span>
+                        </label>
+                        <input type="text"
+                               id="Model"
+                               name="Model"
+                               value="@getModelForEdit"
+                               disabled="@hasModel"
+                               class="form-control"
+                               placeholder="Type or select model..."
+                               autocomplete="off"
+                               required />
+                    </div>
+
+                    <div class="col-lg-3 col-md-4 col-sm-6">
+                        <label for="ModelOptional" class="form-label">Model (Optional)</label>
+                        <input type="text"
+                               id="ModelOptional"
+                               name="ModelOptional"
+                               value="@getModelOptionalForEdit"
+                               class="form-control"
+                               placeholder="Optional model..."
+                               autocomplete="off" />
+                    </div>
+
+                    <div class="col-lg-6 col-md-8 col-sm-6">
+                        <label for="PCBBarcode" class="form-label">PCB Barcode</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="bi bi-cpu"></i></span>
+                            <input type="text"
+                                   id="PCBBarcode"
+                                   name="PCBBarcode"
+                                   value="@getPCBBarcodeForEdit"
+                                   class="form-control"
+                                   placeholder="Optional PCB serial..."
+                                   autocomplete="off" />
+                        </div>
+                    </div>
+
+                    <div class="col-lg-3 col-md-4 col-sm-6">
                         <label for="DisplayProduct" class="form-label">Display Product?</label>
                         <select id="DisplayProduct" name="DisplayProduct" class="form-select">
                             <option value="No" selected>No</option>
                             <option value="Yes">Yes</option>
                         </select>
                     </div>
-
-                    <div class="col-lg-3 col-sm-6">
-                        <label for="Brand" class="form-label">Brand <span class="required-star">*</span></label>
-                        <input type="text" value="@getBrandForEdit" disabled="@hasBrand" id="Brand" name="Brand" class="form-control" placeholder="Type or select brand..." autocomplete="off" required />
-                    </div>
-
-                    <div class="col-lg-3 col-sm-6">
-                        <label for="Product" class="form-label">Product <span class="required-star">*</span></label>
-                        <input type="text" value="@getSegmentForEdit" disabled="@hasSegment" id="Product" name="Product" class="form-control" placeholder="Type or select product..." autocomplete="off" required />
-                    
-                    </div>
-
-                    <div class="col-lg-3 col-sm-6">
-                        <label for="Model" class="form-label">Model <span class="required-star">*</span></label>
-                        <input type="text" value="@getModelForEdit" disabled="@hasModel" id="Model" name="Model" class="form-control" placeholder="Type or select model..." autocomplete="off" required />
-                    </div>
                 </div>
 
-                <div class="row g-3 mb-3">
-                    <div class="col-lg-3 col-sm-6">
-                        <label for="WarrantyStatus" class="form-label">Warranty Status <span class="required-star">*</span></label>
+                <!-- 3. Warranty & Lifecycle Dates -->
+                <h6 class="text-uppercase text-muted fw-semibold small mb-3">Warranty &amp; Dates</h6>
+                <div class="row g-3">
+                    <div class="col-lg-3 col-md-4 col-sm-6">
+                        <label for="WarrantyStatus" class="form-label">
+                            Warranty Status <span class="required-star">*</span>
+                        </label>
                         <select id="WarrantyStatus" name="WarrantyStatus" class="form-select" required>
                             <option value="No" selected="@(getWarrantyStatusForEdit == "No")">No</option>
                             <option value="Yes" selected="@(getWarrantyStatusForEdit == "Yes")">Yes</option>
                         </select>
                     </div>
 
-                    <div class="col-lg-3 col-sm-6">
+                    <div class="col-lg-3 col-md-4 col-sm-6">
                         <label for="ProductionDate" class="form-label">Production Date</label>
-                        <input type="date" value="@getProductionDateForEdit" disabled="@hasProductionDate" id="ProductionDate" name="ProductionDate" class="form-control" />
+                        <input type="date"
+                               id="ProductionDate"
+                               name="ProductionDate"
+                               value="@getProductionDateForEdit"
+                               disabled="@hasProductionDate"
+                               class="form-control" />
                     </div>
 
-                    <div class="col-lg-3 col-sm-6">
-                        <label for="FactoryDeliveryDate" class="form-label">Factory/Warehouse Delivery</label>
-                        <input type="date" value="@getFactoryDeliveryDateForEdit" disabled="@hasFactoryDeliveryDate" id="FactoryDeliveryDate" name="FactoryDeliveryDate" class="form-control" />
+                    <div class="col-lg-3 col-md-4 col-sm-6">
+                        <label for="FactoryDeliveryDate" class="form-label">Factory / Warehouse Delivery</label>
+                        <input type="date"
+                               id="FactoryDeliveryDate"
+                               name="FactoryDeliveryDate"
+                               value="@getFactoryDeliveryDateForEdit"
+                               disabled="@hasFactoryDeliveryDate"
+                               class="form-control" />
                     </div>
 
-                    <div class="col-lg-3 col-sm-6">
+                    <div class="col-lg-3 col-md-4 col-sm-6">
                         <label for="SalesDate" class="form-label">Sales Date</label>
-                        <input type="date" value="@getSalesDateForEdit" disabled="@hasSalesDate" id="SalesDate" name="SalesDate" class="form-control" />
+                        <input type="date"
+                               id="SalesDate"
+                               name="SalesDate"
+                               value="@getSalesDateForEdit"
+                               disabled="@hasSalesDate"
+                               class="form-control" />
                     </div>
-                </div>
 
-                <div class="row g-3">
-                    <div class="col-lg-3 col-sm-6">
+                    <div class="col-lg-3 col-md-4 col-sm-6">
                         <label for="WarrantyCardSalesDate" class="form-label">Warranty Card Sales Date</label>
-                        <input type="date" value="@getWarrantyCardSalesDateForEdit" id="WarrantyCardSalesDate" name="WarrantyCardSalesDate" class="form-control" />
+                        <input type="date"
+                               id="WarrantyCardSalesDate"
+                               name="WarrantyCardSalesDate"
+                               value="@getWarrantyCardSalesDateForEdit"
+                               class="form-control" />
                     </div>
                 </div>
             </div>
         </div>
-
         <!-- 4. DEALER INFORMATION -->
         <div class="card shadow-sm border-0 mb-4">
             <div class="card-header card-header-custom py-3">
@@ -598,10 +697,10 @@
                         </div>
                     </div>
 
-                    <div class="col-12">
+                   @*  <div class="col-12">
                         <label for="CustomerProblem" class="form-label">Customer Problem / Reported Issue <span class="required-star">*</span></label>
                         <textarea id="CustomerProblem" name="CustomerProblem" class="form-control" rows="2" placeholder="Describe the issue reported by the customer..." required>@getCustomerProblemForEdit</textarea>
-                    </div>
+                    </div> *@
 
                     <div class="col-md-6">
                         <label for="TechnicianIdName" class="form-label">Technician ID &amp; Name</label>
@@ -751,11 +850,15 @@
             // 0. SHARED HELPERS & CONFIGURATION
             // =========================================================
 
-            // Dependent reason lists for Job Status ("Open" vs. "Close")
-           
-
             // Fields that become editable when Product Source is "Outside"
             const OUTSIDE_EDITABLE_SELECTOR = "#Brand, #Product, #Model, .dealer-input";
+
+            // All barcode/product/date fields that should reset before a new lookup
+            const BARCODE_FIELDS = [
+                "DealerCode", "DealerName", "DealerContactNumber", "DealerAddress",
+                "Brand", "Product", "Model", "ModelOptional", "PCBBarcode",
+                "SalesDate", "FactoryDeliveryDate", "WarrantyCardSalesDate", "ProductionDate"
+            ];
 
             // Safely reads the first non-null/non-undefined property matching any provided key
             function pickValue(obj, ...keys) {
@@ -854,6 +957,20 @@
                 }
             }
 
+            // Clears stale barcode/product values and autocomplete caches
+            function clearBarcodeFields(triggerChange = false) {
+                BARCODE_FIELDS.forEach(id => {
+                    setFieldValueAndLock(id, "", false);
+                    if (window.jQuery) {
+                        window.jQuery("#" + id).data("lastValid", "");
+                    }
+                });
+
+                if (triggerChange) {
+                    triggerProductChange();
+                }
+            }
+
             // =========================================================
             // 1. SERVICE MODE, DEFAULTS & DUE AMOUNT CALCULATION
             // =========================================================
@@ -862,7 +979,6 @@
                 const indoorLogisticsSection = document.getElementById("indoorLogisticsSection");
                 const indoorFields = document.querySelectorAll(".indoor-field");
 
-                // Shows/hides Indoor Logistics fields based on Service Location Type
                 function toggleServiceMode() {
                     if (!serviceLocationSelect || !indoorLogisticsSection) return;
                     const isIndoor = serviceLocationSelect.value === "Indoor";
@@ -879,7 +995,6 @@
                     toggleServiceMode();
                 }
 
-                // Default Complain Received Date/Time to current local datetime if empty
                 const complainDateInput = document.getElementById("ComplainReceivedDateTime");
                 if (complainDateInput && !complainDateInput.value) {
                     const now = new Date();
@@ -887,7 +1002,6 @@
                     complainDateInput.value = now.toISOString().slice(0, 16);
                 }
 
-                // Recalculate Due Amount = max(0, ServiceCharge + PartsCharge - TakenAmount)
                 const serviceChargeEl = document.getElementById("ServiceCharge");
                 const partsChargeEl = document.getElementById("PartsCharge");
                 const takenAmountEl = document.getElementById("TakenAmount");
@@ -1064,8 +1178,6 @@
             // =========================================================
             // 3. PRODUCT SOURCE STATUS, BADGE COLOR & OUTSIDE FIELD EDITING
             // =========================================================
-
-            // Updates badge color based on status text: In-House (Green), Pending (Gray), Else (Yellow)
             function updateProductSourceBadgeColor() {
                 const badge = document.getElementById("productSourceBadge");
                 if (!badge) return;
@@ -1089,7 +1201,6 @@
                 }
             }
 
-            // Enables product/dealer inputs when Outside; restores initial Razor disabled state otherwise
             function setOutsideFieldsEditable(isOutside) {
                 const inputs = document.querySelectorAll(OUTSIDE_EDITABLE_SELECTOR);
                 inputs.forEach((input) => {
@@ -1208,6 +1319,9 @@
                     return;
                 }
 
+                // Clear stale values immediately while loading
+                clearBarcodeFields(false);
+
                 const originalBtnHtml = searchBtn ? searchBtn.innerHTML : "";
                 if (searchBtn) {
                     searchBtn.disabled = true;
@@ -1219,19 +1333,18 @@
                 }
 
                 try {
-                    const response = await fetch(
-                        `?handler=BarcodeInfo&productID=${encodeURIComponent(productID)}`,
-                        { headers: { "Accept": "application/json" } }
-                    );
+                    const url = `${window.location.pathname}?handler=BarcodeInfo&productID=${encodeURIComponent(productID)}`;
+                    const response = await fetch(url, {
+                        method: "GET",
+                        headers: {
+                            "Accept": "application/json",
+                            "X-Requested-With": "XMLHttpRequest"
+                        }
+                    });
 
                     if (response.status === 404) {
                         window.setProductSource(false);
-
-                        [
-                            "DealerCode", "DealerName", "DealerContactNumber", "DealerAddress",
-                            "Brand", "Product", "Model", "SalesDate",
-                            "FactoryDeliveryDate", "WarrantyCardSalesDate", "ProductionDate"
-                        ].forEach(id => setFieldValueAndLock(id, "", false));
+                        clearBarcodeFields(true);
 
                         if (statusEl) {
                             statusEl.className = "small text-warning-emphasis fw-semibold d-none d-md-inline";
@@ -1240,11 +1353,18 @@
                         return;
                     }
 
+                    const rawText = await response.text();
                     if (!response.ok) {
-                        throw new Error(`HTTP ${response.status}`);
+                        throw new Error(`HTTP ${response.status}: ${rawText.slice(0, 200)}`);
                     }
 
-                    const result = await response.json();
+                    let result;
+                    try {
+                        result = JSON.parse(rawText);
+                    } catch {
+                        throw new Error(`Non-JSON response (possible auth redirect): ${rawText.slice(0, 200)}`);
+                    }
+
                     window.setProductSource(true);
 
                     const formattedDate = toDateInput(pickValue(result, "tDate", "TDate"));
@@ -1267,6 +1387,7 @@
                     setFieldValueAndLock("FactoryDeliveryDate", formattedDate, Boolean(formattedDate));
 
                     await loadProductionDateForBarcode(productID, true);
+                    triggerProductChange();
 
                     if (statusEl) {
                         statusEl.className = "small text-success fw-semibold d-none d-md-inline";
@@ -1276,14 +1397,27 @@
                     console.error("Barcode lookup error:", err);
                     if (statusEl) {
                         statusEl.className = "small text-danger fw-semibold d-none d-md-inline";
-                        statusEl.textContent = "Error searching barcode. Please try again.";
+                        statusEl.textContent = err.message || "Error searching barcode. Please try again.";
                     }
-                    alert("Error searching Barcode / Serial No. Please try again.");
+                    alert(`Error searching Barcode / Serial No.: ${err.message}`);
                 } finally {
                     if (searchBtn) {
                         searchBtn.disabled = false;
                         searchBtn.innerHTML = originalBtnHtml;
                     }
+                }
+            }
+
+            function triggerProductChange() {
+                const productEl = document.getElementById("Product");
+                if (!productEl) return;
+
+                const $product = window.jQuery ? window.jQuery(productEl) : null;
+                if ($product) {
+                    $product.data("lastValid", productEl.value || "");
+                    $product.trigger("change");
+                } else {
+                    productEl.dispatchEvent(new Event("change", { bubbles: true }));
                 }
             }
 
@@ -1370,22 +1504,14 @@
             }
 
             // =========================================================
-            // 6. JOB STATUS & DEPENDENT STATUS REASON DROPDOWN
-            // =========================================================
-          
-         
-
-            // =========================================================
             // 7. PENDING JOBS MODAL: SEARCH, SERIAL EDIT & LOAD JOB CARD
             // =========================================================
             function cleanupModalAndPageLocks() {
-                // 1. Remove any stuck Bootstrap modal backdrops and body lock classes
                 document.querySelectorAll(".modal-backdrop").forEach((backdrop) => backdrop.remove());
                 document.body.classList.remove("modal-open");
                 document.body.style.removeProperty("overflow");
                 document.body.style.removeProperty("padding-right");
 
-                // 2. Remove any inert/disabled/overlay states on the main layout or form
                 document.querySelectorAll("[inert]").forEach((el) => el.removeAttribute("inert"));
 
                 const form = document.getElementById("callCenterForm");
@@ -1395,7 +1521,6 @@
                     form.style.removeProperty("opacity");
                 }
 
-                // 3. Re-enable inputs/selects/textareas (except JobNo and DueAmount)
                 const isIndoor = document.getElementById("serviceLocationType")?.value === "Indoor";
                 document.querySelectorAll("#callCenterForm input, #callCenterForm select, #callCenterForm textarea").forEach((el) => {
                     if (el.id === "JobNo" || el.id === "DueAmount") return;
@@ -1432,7 +1557,6 @@
             function populateJobCardForm(data) {
                 if (!data || typeof data !== "object") return;
 
-                // Normalize keys case-insensitively so camelCase / PascalCase both work
                 const map = {};
                 Object.entries(data).forEach(([k, v]) => {
                     if (v !== null && v !== undefined) {
@@ -1505,7 +1629,6 @@
                     el.dispatchEvent(new Event("change", { bubbles: true }));
                 };
 
-                // Map JobCardInputModel properties -> AgentConsole.cshtml field IDs
                 const fieldMap = {
                     JobNo: getVal("JobNo"),
                     ComplainReceivedDateTime: getVal("ReceivedDateTime", "ComplainReceivedDateTime"),
@@ -1547,7 +1670,6 @@
 
                 Object.entries(fieldMap).forEach(([elId, val]) => setInputOrSelect(elId, val));
 
-                // Sync Complain Type checkboxes if ComplainType string is returned
                 const complainRaw = getVal("ComplainType");
                 if (typeof complainRaw === "string") {
                     const selectedSet = new Set(
@@ -1566,7 +1688,6 @@
                     }
                 }
 
-                // Trigger DueAmount recalculation if present
                 document.getElementById("TakenAmount")?.dispatchEvent(new Event("input", { bubbles: true }));
             }
 
@@ -1835,7 +1956,6 @@
             // 8. SAVE JOB CARD TO DATABASE
             // =========================================================
             window.StoreJobCard2DB = function () {
-
                 const jobNo = ($("#JobNo").val() || "").trim();
                 const receivedDateTime = ($("#ComplainReceivedDateTime").val() || "").trim();
                 const serviceCenterName = ($("#ddlBranch option:selected").text() || "").trim();
@@ -1844,10 +1964,7 @@
                 const agentMobile = ($("#AgentMobile").val() || "").trim();
 
                 const otherComplainType = ($("#txtOtherComplainType").val() || "").trim();
-               
                 const customerType = ($("#CustomerType").val() || "").trim();
-      
-
                 const customerName = ($("#CustomerName").val() || "").trim();
                 const address = ($("#Address").val() || "").trim();
                 const customerMobile = ($("#CustomerMobile").val() || "").trim();
@@ -1857,7 +1974,10 @@
                 const brand = ($("#Brand").val() || "").trim();
                 const segment = ($("#Product").val() || "").trim();
                 const model = ($("#Model").val() || "").trim();
+                const modelOptional = ($("#ModelOptional").val() || "").trim();
+
                 const barcode = ($("#Barcode").val() || "").trim();
+                const pcbBarcode = ($("#PCBBarcode").val() || "").trim();
 
                 const dealerCode = ($("#DealerCode").val() || "").trim();
                 const dealerName = ($("#DealerName").val() || "").trim();
@@ -1899,10 +2019,10 @@
                     if (receiverRaw) {
                         const receiverParts = receiverRaw.split("|").map(s => s.trim());
                         receiverId = receiverParts[0] || null;
-                        receiverName = receiverParts[1] || null; // Avoids duplicating full "ID | Name"
+                        receiverName = receiverParts[1] || null;
                     }
                 }
-              
+
                 const technicianFoundProblem = ($("#txtTechnicianFoundProblem").val() || "").trim();
                 const technicianSolution = ($("#txtTechnicianSolution").val() || "").trim();
                 const replacementBatteryBarcode = ($("#txtReplacementBatteryBarcode").val() || "").trim();
@@ -1919,7 +2039,6 @@
                 });
                 const complainType = selectedComplains.join(", ");
 
-                // Required field validation
                 if (!jobNo) {
                     alert("Job number is required.");
                     $("#JobNo").focus();
@@ -1952,7 +2071,7 @@
                 }
                 if (!segment) {
                     alert("Please enter Product Segment.");
-                    $("#Segment").focus();
+                    $("#Product").focus();
                     return false;
                 }
                 if (!model) {
@@ -1996,7 +2115,9 @@
                     Brand: brand || null,
                     Segment: segment || null,
                     Model: model,
+                    ModelOptional:modelOptional,
                     Barcode: barcode || null,
+                    PCBBarcode:pcbBarcode,
                     DealerCode: dealerCode || null,
                     DealerName: dealerName || null,
                     DealerAddress: dealerAddress || null,
@@ -2099,98 +2220,127 @@
         })();
     </script>
 }
+
 <script>
     $(function () {
-        var availableTags = [];
+        function initPersonAutocomplete(options) {
+            var $input = $(options.inputSelector);
+            var $hiddenId = $(options.hiddenSelector);
+            var items = options.items || [];
 
+            if (!$input.length) return;
+
+            function extractId(text) {
+                if (!text) return "";
+                if (text.indexOf(" - ") !== -1) return text.split(" - ")[0].trim();
+                if (text.indexOf("|") !== -1) return text.split("|")[0].trim();
+                return text.trim();
+            }
+
+            function findMatch(text) {
+                var normalized = (text || "").trim().toLowerCase();
+                if (!normalized) return null;
+                return items.find(function (item) {
+                    return item.value.toLowerCase() === normalized ||
+                           item.id.toLowerCase() === normalized;
+                }) || null;
+            }
+
+            if ($input.val()) {
+                var existing = findMatch($input.val());
+                $hiddenId.val(existing ? existing.id : extractId($input.val()));
+            }
+
+            $input.autocomplete({
+                source: function (request, response) {
+                    var term = (request.term || "").trim().toLowerCase();
+                    if (!term) {
+                        response(items);
+                        return;
+                    }
+                    response(items.filter(function (item) {
+                        return item.label.toLowerCase().indexOf(term) !== -1;
+                    }));
+                },
+                minLength: 0,
+                delay: 120,
+                autoFocus: false,
+                select: function (event, ui) {
+                    $input.val(ui.item.value);
+                    $hiddenId.val(ui.item.id);
+                    return false;
+                },
+                change: function (event, ui) {
+                    if (ui.item) {
+                        $hiddenId.val(ui.item.id);
+                        return;
+                    }
+                    var matched = findMatch($input.val());
+                    if (matched) {
+                        $input.val(matched.value);
+                        $hiddenId.val(matched.id);
+                    } else {
+                        $input.val("");
+                        $hiddenId.val("");
+                    }
+                }
+            });
+
+            $input.on("click", function () {
+                if (!$(this).prop("disabled") && !$(this).prop("readonly")) {
+                    $(this).autocomplete("search", $(this).val());
+                }
+            });
+        }
+
+        var technicianItems = [];
         @if (Model.TechnicianList != null)
         {
                 foreach (var item in Model.TechnicianList)
                 {
-                        var combined = $"{item.TechnicianID} | {item.TechnicianName}";
+                        var display = $"{item.TechnicianID} | {item.TechnicianName}";
                         <text>
-                        availableTags.push({
-                            label: @Html.Raw(Json.Serialize(combined)),
-                            value: @Html.Raw(Json.Serialize(combined)),
-                            technicianId: @Html.Raw(Json.Serialize(item.TechnicianID))
+                        technicianItems.push({
+                            id: @Html.Raw(Json.Serialize(item.TechnicianID)),
+                            label: @Html.Raw(Json.Serialize(display)),
+                            value: @Html.Raw(Json.Serialize(display))
                         });
                         </text>
                 }
         }
 
-        var $input = $("#TechnicianIdName");
-        var $hiddenId = $("#hdnTechnicianIdName");
-
-        // Pre-fill hidden ID on load if editing an existing record
-        if ($input.val()) {
-            var existing = availableTags.find(function (t) { return t.value === $input.val(); });
-            $hiddenId.val(existing ? existing.technicianId : $input.val().split("|")[0].trim());
-        }
-
-        $input.autocomplete({
-            source: availableTags,
-            minLength: 1,
-            select: function (event, ui) {
-                $input.val(ui.item.label);
-                $hiddenId.val(ui.item.technicianId);
-                return false;
-            },
-            change: function (event, ui) {
-                if (!ui.item) {
-                    $input.val("");
-                    $hiddenId.val("");
-                }
-            }
-        });
-    });
-</script>
-<script>
-    $(function () {
-        var availableTags = [];
-
+        var receiverItems = [];
         @if (Model.ReceiverList != null)
         {
-                    foreach (var item in Model.ReceiverList)
-                    {
-                                var combined = $"{item.ReceiverID} | {item.ReceiverName}";
-                                <text>
-                                availableTags.push({
-                                    label: @Html.Raw(Json.Serialize(combined)),
-                                    value: @Html.Raw(Json.Serialize(combined)),
-                                    receiverId: @Html.Raw(Json.Serialize(item.ReceiverID))
-                                });
-                                </text>
-                    }
-        }
-
-        var $input = $("#ReceiverIdName");
-        var $hiddenId = $("#hdnReceiverIdName");
-
-        // Pre-fill hidden ID on load if editing an existing record
-        if ($input.val()) {
-            var existing = availableTags.find(function (t) { return t.value === $input.val(); });
-            $hiddenId.val(existing ? existing.receiverId : $input.val().split("|")[0].trim());
-        }
-
-        $input.autocomplete({
-            source: availableTags,
-            minLength: 1,
-            select: function (event, ui) {
-                $input.val(ui.item.label);
-                $hiddenId.val(ui.item.receiverId);
-                return false;
-            },
-            change: function (event, ui) {
-                if (!ui.item) {
-                    $input.val("");
-                    $hiddenId.val("");
+                foreach (var item in Model.ReceiverList)
+                {
+                        var display = $"{item.ReceiverID} | {item.ReceiverName}";
+                        <text>
+                        receiverItems.push({
+                            id: @Html.Raw(Json.Serialize(item.ReceiverID)),
+                            label: @Html.Raw(Json.Serialize(display)),
+                            value: @Html.Raw(Json.Serialize(display))
+                        });
+                        </text>
                 }
-            }
+        }
+
+        initPersonAutocomplete({
+            inputSelector: "#TechnicianIdName",
+            hiddenSelector: "#hdnTechnicianIdName",
+            items: technicianItems
+        });
+
+        initPersonAutocomplete({
+            inputSelector: "#ReceiverIdName",
+            hiddenSelector: "#hdnReceiverIdName",
+            items: receiverItems
         });
     });
 </script>
+
 <script>
-        $(function () {
+    $(function () {
         var productCatalog = @Html.Raw(Json.Serialize(Model.ProductInfoList ?? new()));
 
         function normalize(str) {
@@ -2251,12 +2401,10 @@
         var $product = $("#Product");
         var $model = $("#Model");
 
-        // Seed initial last-valid values (useful when editing an existing record)
         $brand.data("lastValid", $brand.val() || "");
         $product.data("lastValid", $product.val() || "");
         $model.data("lastValid", $model.val() || "");
 
-        // Brand autocomplete
         $brand.autocomplete({
             minLength: 0,
             source: function (request, response) {
@@ -2285,7 +2433,6 @@
             }
         });
 
-        // Product autocomplete (strictly restricted to allowed products for Brand)
         $product.autocomplete({
             minLength: 0,
             source: function (request, response) {
@@ -2315,7 +2462,6 @@
                         $model.val("").data("lastValid", "");
                     }
                 } else {
-                    // Revert any text outside the allowed list
                     var fallback = $product.data("lastValid") || "";
                     if (findCanonicalMatch(fallback, allowed) === null) {
                         fallback = "";
@@ -2328,7 +2474,6 @@
                 $(this).autocomplete("search", $(this).val());
             }
         }).on("blur", function () {
-            // Extra guard for programmatic/paste edits that didn't trigger autocompletechange
             if ($product.prop("disabled")) return;
             var allowed = getProductsForBrand($brand.val());
             var matched = findCanonicalMatch($product.val(), allowed);
@@ -2343,7 +2488,6 @@
             }
         });
 
-        // Model autocomplete (filtered by Brand + Product)
         $model.autocomplete({
             minLength: 0,
             source: function (request, response) {
@@ -2360,7 +2504,6 @@
             }
         });
 
-        // When Brand changes manually, clear invalid Product & Model
         $brand.on("change", function () {
             var allowedBrands = getUniqueBrands();
             var matchedBrand = findCanonicalMatch($brand.val(), allowedBrands);
@@ -2377,7 +2520,9 @@
             }
         });
 
-        $product.on("change", function () {
+        // Skip clearing Model on programmatic triggers (like SearchBarcodeBySerial)
+        $product.on("change", function (event) {
+            if (!event.originalEvent) return;
             var validModels = getModelsForBrandAndProduct($brand.val(), $product.val()).map(normalize);
             if (!$model.prop("disabled") && $model.val() && !validModels.includes(normalize($model.val()))) {
                 $model.val("").data("lastValid", "");
@@ -2385,8 +2530,8 @@
         });
     });
 </script>
+
 <script>
-   
     (function () {
         function toggleOtherComplainInput() {
             const chk = document.getElementById("chkComplain_OTHER");
@@ -2413,20 +2558,19 @@
 
         document.addEventListener("DOMContentLoaded", toggleOtherComplainInput);
     })();
-
-
 </script>
-<script>
 
+<script>
     $(function () {
-      
         function loadComplains(product) {
             var $grid = $("#complainTypeGrid");
             var $othersCol = $("#chkComplain_OTHER").closest(".col-xl-3");
 
-            // Clear previous items immediately (both Razor-rendered and JS-loaded)
+            // Clear previous items & chip states immediately
             $grid.children().not($othersCol).not("#otherComplainInputWrapper").remove();
             $grid.find(".complain-chk").prop("checked", false);
+            $grid.find(".form-check").removeClass("is-checked");
+            $("#complainSelectedCount").text("0 Selected");
 
             $.getJSON(window.location.pathname, {
                 handler: "ComplainCategories",
@@ -2450,15 +2594,17 @@
                         </div>`;
                     $othersCol.before(html);
                 });
+            }).fail(function (xhr, status, err) {
+                console.error("Failed to load complain categories:", status, err);
             });
         }
 
-        // Hook into Product autocomplete selection
+        window.loadComplains = loadComplains;
+
         $("#Product").on("autocompleteselect", function (e, ui) {
             loadComplains(ui.item.value);
         });
 
-        // Hook into manual typing / blur
         $("#Product").on("change", function () {
             loadComplains($(this).val());
         });

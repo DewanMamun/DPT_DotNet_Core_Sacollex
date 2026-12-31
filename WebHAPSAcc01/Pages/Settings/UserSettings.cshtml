@@ -1,0 +1,375 @@
+﻿@page
+@model WebSacollex.Pages.Settings.UserSettingsModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "User Settings Update";
+}
+
+<div class="container py-5">
+    <!-- Top Navigation & Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 pb-3 border-bottom gap-3">
+        <div class="d-flex align-items-center">
+            <div class="bg-primary bg-opacity-10 text-primary rounded-3 d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px; font-size: 1.5rem;">
+                <i class="bi bi-phone"></i>
+            </div>
+            <div>
+                <h2 class="fw-bold text-dark mb-0">User Settings</h2>
+                <p class="text-muted small mb-0">Update mobile number and user level for Service users.</p>
+            </div>
+        </div>
+        <a href="/Settings/SettingsMaster" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back to Settings Master
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <!-- Update Form Card -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="card-title fw-semibold mb-0" id="formHeaderTitle">
+                        <i class="bi bi-pencil-square text-primary me-2"></i>Update User Details
+                    </h5>
+                    <span class="badge bg-warning text-dark d-none" id="editBadge">Editing</span>
+                </div>
+                <div class="card-body p-4">
+                    <form id="userSettingsForm" onsubmit="return false;">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label for="UserID" class="form-label fw-medium">Service User <span class="text-danger">*</span></label>
+                            <select id="UserID" class="form-select">
+                                <option value="">-- Select User --</option>
+                            </select>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label fw-medium text-muted small">User Name</label>
+                                <input type="text" id="DisplayUserName" class="form-control bg-light" readonly tabindex="-1" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-medium text-muted small">User Group</label>
+                                <input type="text" id="DisplayUserGroup" class="form-control bg-light" readonly tabindex="-1" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="UserLevel" class="form-label fw-medium">User Level <span class="text-danger">*</span></label>
+                            <select id="UserLevel" class="form-select">
+                                <option value="">-- Select Level --</option>
+                                <option value="Level-01">Level-01</option>
+                                <option value="Level-02">Level-02</option>
+                               @*  <option value="Level-03">Level-03</option>
+                                <option value="Level-04">Level-04</option>
+                                <option value="Level-05">Level-05</option> *@
+                                <option value="Level-06">Level-06</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="UserMobile" class="form-label fw-medium">Mobile Number <span class="text-danger">*</span></label>
+                            <input type="text" id="UserMobile" maxlength="50" class="form-control" placeholder="e.g., 017XXXXXXXX" />
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <button type="button" class="btn btn-light border" onclick="resetForm()">Clear</button>
+                            <button type="button" id="btnSave" class="btn btn-primary px-4" onclick="StoreData2DB()">
+                                <i class="bi bi-check-lg me-1"></i> Update User
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Existing Records List -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center gap-2">
+                    <h5 class="card-title fw-semibold mb-0">Service Users</h5>
+                    <div class="d-flex align-items-center gap-2">
+                        <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="Search ID, name, level, mobile..." style="width: 220px;" />
+                        <span class="badge bg-primary bg-opacity-10 text-primary text-nowrap" id="totalCountBadge">0 Total</span>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-4">User ID</th>
+                                    <th>User Name</th>
+                                    <th>Group</th>
+                                    <th>Level</th>
+                                    <th>Mobile Number</th>
+                                    <th class="text-end pe-4">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="userSettingsTableBody">
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-4">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let allUsers = [];
+
+    $(document).ready(function () {
+        loadUserDropdown();
+        loadTableData();
+
+        $("#UserID").on("change", function () {
+            const selectedId = ($(this).val() || "").trim();
+            if (!selectedId) {
+                clearReadonlyAndInputs();
+                $("#editBadge").addClass("d-none");
+                return;
+            }
+
+            const matched = allUsers.find(u => String(u.UserID ?? u.userID ?? "") === selectedId);
+            if (matched) {
+                populateForm(matched);
+            }
+        });
+
+        $("#searchInput").on("keyup", function () {
+            const term = ($(this).val() || "").toLowerCase().trim();
+            const filtered = allUsers.filter(item => {
+                const userId = String(item.UserID ?? item.userID ?? "").toLowerCase();
+                const name = String(item.UserName ?? item.userName ?? "").toLowerCase();
+                const group = String(item.UserGroup ?? item.userGroup ?? "").toLowerCase();
+                const level = String(item.UserLevel ?? item.userLevel ?? "").toLowerCase();
+                const mobile = String(item.UserMobile ?? item.userMobile ?? "").toLowerCase();
+                return userId.includes(term) || name.includes(term) || group.includes(term) || level.includes(term) || mobile.includes(term);
+            });
+            renderTableRows(filtered);
+        });
+    });
+
+    function ensureLevelOption(levelValue) {
+        if (!levelValue) return;
+        const ddl = $("#UserLevel");
+        if (ddl.find(`option[value="${escapeAttr(levelValue)}"]`).length === 0) {
+            ddl.append($("<option></option>").val(levelValue).text(levelValue));
+        }
+    }
+
+    function populateForm(item) {
+        const userId = String(item.UserID ?? item.userID ?? "");
+        const userName = item.UserName ?? item.userName ?? "";
+        const userGroup = item.UserGroup ?? item.userGroup ?? "Service";
+        const userLevel = item.UserLevel ?? item.userLevel ?? "";
+        const userMobile = item.UserMobile ?? item.userMobile ?? "";
+
+        $("#UserID").val(userId);
+        $("#DisplayUserName").val(userName);
+        $("#DisplayUserGroup").val(userGroup);
+
+        ensureLevelOption(userLevel);
+        $("#UserLevel").val(userLevel);
+        $("#UserMobile").val(userMobile);
+
+        $("#editBadge").removeClass("d-none");
+        $("#btnSave")
+            .removeClass("btn-primary")
+            .addClass("btn-warning")
+            .html('<i class="bi bi-check-lg me-1"></i> Update User');
+    }
+
+    function clearReadonlyAndInputs() {
+        $("#DisplayUserName").val("");
+        $("#DisplayUserGroup").val("");
+        $("#UserLevel").val("");
+        $("#UserMobile").val("");
+    }
+
+    // LOAD Dropdown (UserGroup = 'Service') via AJAX
+    function loadUserDropdown() {
+        $.ajax({
+            url: window.location.pathname + '?handler=LoadDropdown',
+            type: 'GET',
+            success: function (response) {
+                const items = Array.isArray(response) ? response : (response.data || []);
+                const ddl = $("#UserID");
+                ddl.empty().append('<option value="">-- Select User --</option>');
+
+                items.forEach(function (item) {
+                    const id = item.UserID ?? item.userID;
+                    const name = item.UserName ?? item.userName ?? "";
+                    if (id !== undefined && id !== null && name) {
+                        ddl.append($("<option></option>").val(String(id)).text(`${name} (${id})`));
+                    }
+                });
+            },
+            error: function (xhr, status, error) {
+                console.error("Failed to load user dropdown:", status, error, xhr.responseText);
+            }
+        });
+    }
+
+    // UPDATE UserLevel & UserMobile via AJAX
+    function StoreData2DB() {
+        const userId = parseInt(($("#UserID").val() || "").trim(), 10);
+        const userLevel = ($("#UserLevel").val() || "").trim();
+        const userMobile = ($("#UserMobile").val() || "").trim();
+
+        if (!userId || Number.isNaN(userId)) {
+            alert("Please select a Service User.");
+            $("#UserID").focus();
+            return false;
+        }
+
+        if (!userLevel) {
+            alert("Please select a User Level.");
+            $("#UserLevel").focus();
+            return false;
+        }
+
+        if (!userMobile) {
+            alert("Please enter a Mobile Number.");
+            $("#UserMobile").focus();
+            return false;
+        }
+
+        const paraMeter = [{
+            UserID: userId,
+            UserLevel: userLevel,
+            UserMobile: userMobile
+        }];
+
+        const antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
+
+        $.ajax({
+            url: window.location.pathname + '?handler=SaveData',
+            type: 'POST',
+            contentType: 'application/json; charset=utf-8',
+            headers: {
+                "RequestVerificationToken": antiForgeryToken
+            },
+            data: JSON.stringify(paraMeter),
+            success: function (data) {
+                alert(data.message || "User settings updated successfully!");
+                resetForm();
+                loadUserDropdown();
+                loadTableData();
+            },
+            error: function (xhr, status, error) {
+                console.error("Error " + error);
+                alert("An error occurred: " + (xhr.responseText || error));
+            }
+        });
+    }
+
+    // READ Table via AJAX
+    function loadTableData() {
+        $.ajax({
+            url: window.location.pathname + '?handler=LoadData',
+            type: 'GET',
+            success: function (response) {
+                allUsers = Array.isArray(response) ? response : (response.data || []);
+                $("#searchInput").val("");
+                renderTableRows(allUsers);
+            },
+            error: function (xhr, status, error) {
+                console.error("Failed to load data:", status, error, xhr.responseText);
+                $("#userSettingsTableBody").html(
+                    '<tr><td colspan="6" class="text-center text-danger py-4">Failed to load data.</td></tr>'
+                );
+            }
+        });
+    }
+
+    function renderTableRows(rows) {
+        const tbody = $("#userSettingsTableBody");
+        tbody.empty();
+        $("#totalCountBadge").text((rows ? rows.length : 0) + " Total");
+
+        if (!rows || rows.length === 0) {
+            tbody.append(
+                '<tr><td colspan="6" class="text-center text-muted py-4">No users found.</td></tr>'
+            );
+            return;
+        }
+
+        rows.forEach(function (item) {
+            const userId = item.UserID ?? item.userID ?? "";
+            const userName = item.UserName ?? item.userName ?? "";
+            const userGroup = item.UserGroup ?? item.userGroup ?? "";
+            const userLevel = item.UserLevel ?? item.userLevel ?? "";
+            const userMobile = item.UserMobile ?? item.userMobile ?? "";
+
+            const tr = $("<tr></tr>");
+            tr.append($("<td></td>").addClass("ps-4 text-muted small").text(userId || "-"));
+            tr.append($("<td></td>").addClass("fw-semibold text-dark").text(userName || "-"));
+            tr.append($("<td></td>").addClass("text-muted small").text(userGroup || "-"));
+            tr.append(
+                $("<td></td>").html(
+                    userLevel
+                        ? `<span class="badge bg-secondary bg-opacity-10 text-dark">${escapeHtml(userLevel)}</span>`
+                        : `<span class="text-muted fst-italic small">Not set</span>`
+                )
+            );
+            tr.append(
+                $("<td></td>").html(
+                    userMobile
+                        ? `<span class="text-dark">${escapeHtml(userMobile)}</span>`
+                        : `<span class="text-muted fst-italic small">Not set</span>`
+                )
+            );
+
+            const actionTd = $("<td></td>").addClass("text-end pe-4 text-nowrap");
+            const editBtn = $("<button></button>")
+                .addClass("btn btn-sm btn-outline-primary btn-edit")
+                .attr("type", "button")
+                .attr("title", "Edit Level & Mobile")
+                .html('<i class="bi bi-pencil me-1"></i> Edit')
+                .data("userid", userId);
+
+            actionTd.append(editBtn);
+            tr.append(actionTd);
+            tbody.append(tr);
+        });
+    }
+
+    // EDIT button click from table
+    $("#userSettingsTableBody").on("click", ".btn-edit", function () {
+        const userId = String($(this).data("userid"));
+        const matched = allUsers.find(u => String(u.UserID ?? u.userID ?? "") === userId);
+        if (matched) {
+            populateForm(matched);
+            $("#UserLevel").focus();
+        }
+    });
+
+    function resetForm() {
+        $("#UserID").val("");
+        clearReadonlyAndInputs();
+        $("#editBadge").addClass("d-none");
+        $("#btnSave")
+            .removeClass("btn-warning")
+            .addClass("btn-primary")
+            .html('<i class="bi bi-check-lg me-1"></i> Update User');
+    }
+
+    function escapeAttr(text) {
+        return String(text).replace(/"/g, '\\"');
+    }
+
+    function escapeHtml(text) {
+        if (!text) return "";
+        return String(text)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+</script>

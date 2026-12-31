@@ -56,7 +56,7 @@ namespace WebSacollex.Pages.Service
             public string JobNo { get; set; } = string.Empty;
             public string PrimaryPhone { get; set; } = string.Empty;
             public string CustomerName { get; set; } = string.Empty;
-            public string ProductName { get; set; } = string.Empty;
+            public string TechnicianName { get; set; } = string.Empty;
             public string SerialNumber { get; set; } = string.Empty;
             public string Status { get; set; } = string.Empty;
         }
@@ -68,23 +68,36 @@ namespace WebSacollex.Pages.Service
         {
             var pendingJobs = new List<PendingJob>();
 
-            const string query = @"
-                        SELECT TOP (100)
-                            JobNo,
-                            CustomerMobile AS PrimaryPhone,
-                            CustomerName,
-                            Brand AS ProductName,
-                            Barcode AS SerialNumber,
-                            JobStatus AS Status,
-                            ReceivedDateTime
-                        FROM dbo.JobCard
-                        WHERE JobStatus IN ('Open', 'Close')
-                          AND ReceivedDateTime >= @FromDate
-                          AND ReceivedDateTime < @ToDateExclusive
-                        ORDER BY JobNo;";
+            var username = HttpContext.Session.GetString("Username");
+            var userLevel = FindUserLevel(username);
+
+            string query = "";
+
+            if (userLevel == "Level-06")
+            {
+                query = @"
+                                 SELECT     TOP (100) JobNo, CustomerMobile AS PrimaryPhone, CustomerName, TechnicianName, Barcode AS SerialNumber, JobStatus AS Status, ReceivedDateTime
+                            FROM         dbo.JobCard
+                            WHERE     (JobStatus IN ('Open', 'Close')) AND (ReceivedDateTime >= @FromDate) AND (ReceivedDateTime < @ToDateExclusive)
+                            ORDER BY JobNo";
+            }
+            else
+            {
+                query = @"
+                                 SELECT     TOP (100) JobNo, CustomerMobile AS PrimaryPhone, CustomerName, TechnicianName, Barcode AS SerialNumber, JobStatus AS Status, ReceivedDateTime
+                            FROM         dbo.JobCard
+                            WHERE     (JobStatus IN ('Open', 'Close')) AND (ReceivedDateTime >= @FromDate) AND (ReceivedDateTime < @ToDateExclusive) AND (TechnicianName = @UserName)
+                            ORDER BY JobNo";
+            }
+                       
 
             await using var conn = (SqlConnection)CreateConnection();
             await using var cmd = new SqlCommand(query, conn);
+
+            if (userLevel != "Level-06")
+            {
+                cmd.Parameters.AddWithValue("@UserName", username ?? "");
+            }
 
             var effectiveStart = (startDate ?? DateTime.Today).Date;
             var effectiveEndExclusive = endDateExclusive ?? effectiveStart.AddDays(1);
@@ -98,7 +111,7 @@ namespace WebSacollex.Pages.Service
             int jobNoOrd = reader.GetOrdinal("JobNo");
             int phoneOrd = reader.GetOrdinal("PrimaryPhone");
             int customerNameOrd = reader.GetOrdinal("CustomerName");
-            int productNameOrd = reader.GetOrdinal("ProductName");
+            int technicianNameOrd = reader.GetOrdinal("TechnicianName");
             int serialNumberOrd = reader.GetOrdinal("SerialNumber");
             int statusOrd = reader.GetOrdinal("Status");
 
@@ -109,13 +122,40 @@ namespace WebSacollex.Pages.Service
                     JobNo = reader.IsDBNull(jobNoOrd) ? string.Empty : reader[jobNoOrd]?.ToString() ?? string.Empty,
                     PrimaryPhone = reader.IsDBNull(phoneOrd) ? string.Empty : reader[phoneOrd]?.ToString() ?? string.Empty,
                     CustomerName = reader.IsDBNull(customerNameOrd) ? string.Empty : reader[customerNameOrd]?.ToString() ?? string.Empty,
-                    ProductName = reader.IsDBNull(productNameOrd) ? string.Empty : reader[productNameOrd]?.ToString() ?? string.Empty,
+                    TechnicianName = reader.IsDBNull(technicianNameOrd) ? string.Empty : reader[technicianNameOrd]?.ToString() ?? string.Empty,
                     SerialNumber = reader.IsDBNull(serialNumberOrd) ? string.Empty : reader[serialNumberOrd]?.ToString() ?? string.Empty,
                     Status = reader.IsDBNull(statusOrd) ? string.Empty : reader[statusOrd]?.ToString() ?? string.Empty
                 });
             }
 
             return pendingJobs;
+        }
+
+
+        public string FindUserLevel(string UserName)
+        {
+            string myUserName = null;
+
+            using (SqlConnection conn = new SqlConnection(_config.GetConnectionString("MyConnectionSting")))
+            {
+                conn.Open();
+
+                string query = "SELECT     UserLevel, UserName  FROM   dbo.TBLCOM110070300  WHERE  (UserName =  @UserName)";
+
+                using (SqlCommand cmd = new SqlCommand(query, conn))
+                {
+                    cmd.Parameters.AddWithValue("@UserName", UserName);
+
+                    object result = cmd.ExecuteScalar();
+
+                    if (result != DBNull.Value && result != null)
+                    {
+                        myUserName = Convert.ToString(result);
+                    }
+                }
+            }
+
+            return myUserName;
         }
 
 
