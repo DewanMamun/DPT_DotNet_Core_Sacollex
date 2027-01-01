@@ -1370,17 +1370,17 @@
             <div class="card-body">
                 <div class="row g-3">
 
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label asp-for="Input.FaultyType" class="form-label fw-medium">Faulty Type</label>
                         <input id="Input_FaultyType" asp-for="Input.FaultyType" class="form-control" placeholder="e.g., Inverter / PCB" />
                     </div>
 
-                    <div class="col-md-3">
+                   @*  <div class="col-md-3">
                         <label for="CourierDelivery" class="form-label">Courier Identification (Delivery)</label>
                         <input type="text" value="@getCourierDelvForEdit" id="CourierDelivery" name="CourierDelivery" class="form-control indoor-field" placeholder="Delivery CN / Tracking No." />
-                    </div>
+                    </div> *@
 
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label for="JobStatus" class="form-label">Job Status <span class="required-star">*</span></label>
                         <select id="JobStatus" name="JobStatus" class="form-select" required>
                             <option value="Open" >Open</option>
@@ -1388,7 +1388,7 @@
                         </select>
                     </div>
 
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label for="JobStatusReason" class="form-label">Job Status Reason <span class="required-star">*</span></label>
                         <select id="JobStatusReason" name="JobStatusReason" class="form-select" required>
                            @foreach (var item in Model.JobStatusReasonList)
@@ -2849,7 +2849,7 @@
                     TechnicianID: technicianId || null,
                     TechnicianName: technicianName || null,
                     JobStatus: ($("#JobStatus").val() || "Open").trim(),
-                    CourierIdentificationDelv:($("#CourierDelivery").val() || "").trim(),
+                    //CourierIdentificationDelv:($("#CourierDelivery").val() || "").trim(),
                     JobStatusReason: ($("#JobStatusReason").val() || "").trim(),
                     ProductSource: ($("#ProductSourceStatus").val() || "").trim() || null,
                     CreatedDateTime: new Date().toISOString(),

@@ -839,7 +839,7 @@ namespace WebSacollex.Pages.Service
             [AgentMobile] = @AgentMobile, [FaultyType] = @FaultyType, [JobStatus] = @JobStatus,[JobStatusReason] = @JobStatusReason,
             [JobCompletedDate] = @JobCompletedDate, [DeliveryDateTime] = @DeliveryDateTime,
             [TransportType] = @TransportType, [CourierIdentificationRecv] = @CourierIdentificationRecv,
-            [CourierIdentificationDelv] = @CourierIdentificationDelv, [ReceiverID] = @ReceiverID,
+            [ReceiverID] = @ReceiverID,
             [ReceiverName] = @ReceiverName,[ProductSource] = @ProductSource, [UpdatedDateTime] = @UpdatedDateTime
         WHERE [JobNo] = @JobNo;";
 
@@ -853,7 +853,7 @@ namespace WebSacollex.Pages.Service
              [ServiceEngineerAssignDate], [TechnicianID], [TechnicianName], [ProblematicPCBBarcode], [TechnicianFoundProblem],
              [TechnicianSolution], [ReplacementBatteryBarcode], [TechnicianRemarks], [ServiceCharge], [PartsCharge],
              [TakenAmount], [AgentMobile], [FaultyType], [JobStatus], [JobStatusReason], [JobCompletedDate],
-             [DeliveryDateTime], [TransportType], [CourierIdentificationRecv], [CourierIdentificationDelv], [ReceiverID],
+             [DeliveryDateTime], [TransportType], [CourierIdentificationRecv], [ReceiverID],
              [ReceiverName], [ProductSource], [CreatedDateTime], [UpdatedDateTime])
         VALUES
             (@JobNo, @ReceivedDateTime, @BrID, @ServiceCenterName, @ServiceLocationType, @ComplainType, @OthersComplain, @CustomerType, @CustomerName, @Address,
@@ -863,7 +863,7 @@ namespace WebSacollex.Pages.Service
              @TechnicianID, @TechnicianName, @ProblematicPCBBarcode, @TechnicianFoundProblem, @TechnicianSolution,
              @ReplacementBatteryBarcode, @TechnicianRemarks, @ServiceCharge, @PartsCharge, @TakenAmount, @AgentMobile,
              @FaultyType, @JobStatus, @JobStatusReason, @JobCompletedDate, @DeliveryDateTime, @TransportType,
-             @CourierIdentificationRecv, @CourierIdentificationDelv, @ReceiverID, @ReceiverName, @ProductSource,
+             @CourierIdentificationRecv, @ReceiverID, @ReceiverName, @ProductSource,
              @CreatedDateTime, @UpdatedDateTime)";
 
             try
@@ -953,7 +953,7 @@ namespace WebSacollex.Pages.Service
                     cmd.Parameters.Add("@DeliveryDateTime", SqlDbType.DateTime).Value = (object?)item.DeliveryDateTime ?? DBNull.Value;
                     cmd.Parameters.Add("@TransportType", SqlDbType.VarChar, 50).Value = (object?)item.TransportType ?? DBNull.Value;
                     cmd.Parameters.Add("@CourierIdentificationRecv", SqlDbType.NVarChar, 200).Value = (object?)item.CourierIdentificationRecv ?? DBNull.Value;
-                    cmd.Parameters.Add("@CourierIdentificationDelv", SqlDbType.NVarChar, 200).Value = (object?)item.CourierIdentificationDelv ?? DBNull.Value;
+                  
                     cmd.Parameters.Add("@ReceiverID", SqlDbType.VarChar, 30).Value = (object?)receiverId ?? DBNull.Value;
                     cmd.Parameters.Add("@ReceiverName", SqlDbType.NVarChar, 150).Value = (object?)item.ReceiverName ?? DBNull.Value;
                     cmd.Parameters.Add("@ProductSource", SqlDbType.NVarChar, 100).Value = (object?)item.ProductSource ?? DBNull.Value;

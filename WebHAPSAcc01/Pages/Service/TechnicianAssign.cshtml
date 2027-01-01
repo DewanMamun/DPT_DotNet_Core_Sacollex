@@ -1,0 +1,153 @@
+﻿@page
+@model WebSacollex.Pages.Service.TechnicianAssignModel
+@{
+    Layout = "_Layout";
+}
+
+@Html.AntiForgeryToken()
+
+<div class="container py-3">
+    <div class="d-flex align-items-center gap-2 mb-3">
+        <h4 class="mb-0">Technician Assignment</h4>
+
+        <div class="d-flex align-items-center gap-2 ms-auto">
+            <label for="AgentMobile" class="form-label mb-0 text-nowrap">
+                Mobile <span class="required-star">*</span>:
+            </label>
+            <select id="AgentMobile"
+                    name="Input.AgentMobile"
+                    form="callCenterForm"
+                    class="form-select form-select-sm fw-semibold text-dark border shadow-sm"
+                    style="min-width: 215px;"
+                    required>
+                @foreach (var item in Model.UserMobileList)
+                {
+                    <option value="@item.UserMobile">@item.UserMobile</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+    {
+        <div class="alert @(Model.IsError ? "alert-danger" : "alert-success")" role="alert">
+            @Model.StatusMessage
+        </div>
+    }
+
+    <form id="callCenterForm" method="post" class="card shadow-sm p-3">
+        @Html.AntiForgeryToken()
+
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label for="JobNo" class="form-label">Job No *</label>
+                <select id="JobNo" name="Input.JobNo" class="form-select form-select-sm" required>
+                    <option value="">-- Select Open Job --</option>
+                    @foreach (var job in Model.OpenJobs)
+                    {
+                        <option value="@job.JobNo">@job.JobNo</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label for="CustomerName" class="form-label">Customer Name</label>
+                <input id="CustomerName" type="text" class="form-control form-control-sm" readonly />
+            </div>
+
+            <div class="col-md-4">
+                <label for="CustomerMobile" class="form-label">Customer Mobile</label>
+                <input id="CustomerMobile" type="text" class="form-control form-control-sm" readonly />
+            </div>
+
+            <div class="col-md-6">
+                <label for="CurrentTechnician" class="form-label">Current Technician</label>
+                <input id="CurrentTechnician" type="text" class="form-control form-control-sm" readonly />
+            </div>
+
+            <div class="col-md-6">
+                <label for="NewTechID" class="form-label">Assign Technician *</label>
+                <select id="NewTechID" name="Input.NewTechID" class="form-select form-select-sm" required>
+                    <option value="">-- Select Technician --</option>
+                    @foreach (var tech in Model.Technicians)
+                    {
+                        <option value="@tech.UserID">@tech.Technician</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <div class="mt-3 d-flex justify-content-end">
+            <button type="submit" class="btn btn-primary btn-sm">Update &amp; Log Technician</button>
+        </div>
+    </form>
+</div>
+
+<script>
+      
+    document.addEventListener("DOMContentLoaded", () => {
+        const jobSelect = document.getElementById("JobNo");
+        const customerNameInput = document.getElementById("CustomerName");
+        const customerMobileInput = document.getElementById("CustomerMobile");
+        const currentTechInput = document.getElementById("CurrentTechnician");
+        const agentMobileSelect = document.getElementById("AgentMobile");
+
+        if (!jobSelect) return;
+
+        const clearFields = () => {
+            if (customerNameInput) customerNameInput.value = "";
+            if (customerMobileInput) customerMobileInput.value = "";
+            if (currentTechInput) currentTechInput.value = "";
+        };
+
+        const loadJobInfo = async (jobNo) => {
+            clearFields();
+            if (!jobNo) return;
+
+            // Show subtle loading text while fetching from DB
+            if (customerNameInput) customerNameInput.value = "Loading...";
+            if (customerMobileInput) customerMobileInput.value = "Loading...";
+            if (currentTechInput) currentTechInput.value = "Loading...";
+
+            try {
+                const url = `${window.location.pathname}?handler=JobInfo&jobNo=${encodeURIComponent(jobNo)}`;
+                const response = await fetch(url, {
+                    headers: { "X-Requested-With": "XMLHttpRequest" }
+                });
+
+                if (!response.ok) {
+                    clearFields();
+                    return;
+                }
+
+                const data = await response.json();
+
+                if (customerNameInput) customerNameInput.value = data.customerName ?? "";
+                if (customerMobileInput) customerMobileInput.value = data.customerMobile ?? "";
+
+                const currentTech = [data.technicianID, data.technicianName]
+                    .map(s => (s ?? "").trim())
+                    .filter(Boolean)
+                    .join(" - ");
+
+                if (currentTechInput) currentTechInput.value = currentTech;
+
+                if (agentMobileSelect && data.agentMobile) {
+                    const exists = Array.from(agentMobileSelect.options)
+                        .some(opt => opt.value === data.agentMobile);
+                    if (exists) agentMobileSelect.value = data.agentMobile;
+                }
+            } catch (err) {
+                console.error("Failed to load JobInfo:", err);
+                clearFields();
+            }
+        };
+
+        jobSelect.addEventListener("change", () => loadJobInfo(jobSelect.value));
+
+        // If a JobNo is already selected on initial load (e.g., after postback), load its DB info
+        if (jobSelect.value) {
+            loadJobInfo(jobSelect.value);
+        }
+    });
+</script>
