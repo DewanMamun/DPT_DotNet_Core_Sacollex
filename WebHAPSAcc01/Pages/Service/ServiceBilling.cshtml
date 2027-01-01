@@ -485,14 +485,7 @@
 
 <script>
     // Master data table for IPS installation charges
-    const installationRates = [
-        { sl: 1, product: "IPS", brand: "Luminous", capacity: "400-800",     installation: 1000, opening: 500,  fitting: 1000 },
-        { sl: 2, product: "IPS", brand: "Luminous", capacity: "801-1500",    installation: 1500, opening: 800,  fitting: 1200 },
-        { sl: 3, product: "IPS", brand: "Tandhan",   capacity: "1501-2500",   installation: 2000, opening: 1000, fitting: 1500 },
-        { sl: 4, product: "IPS", brand: "Tandhan",   capacity: "2501 -4000",  installation: 2500, opening: 1000, fitting: 2000 },
-        { sl: 5, product: "IPS", brand: "Livguard",  capacity: "4001-7500",   installation: 3000, opening: 1500, fitting: 2500 },
-        { sl: 6, product: "IPS", brand: "Livguard",  capacity: "7501-15000",  installation: 4000, opening: 2000, fitting: 5000 }
-    ];
+    const installationRates = @Html.Raw(Model.InstallationRatesJson);
 
     // DOM Elements
     const billRefInput = document.getElementById("billRef");

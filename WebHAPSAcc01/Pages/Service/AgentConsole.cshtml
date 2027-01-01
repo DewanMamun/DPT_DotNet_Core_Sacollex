@@ -29,8 +29,6 @@
         ? barcode
         : (editJob?.Barcode ?? string.Empty);
 
-    string getPCBBarcodeForEdit = editJob?.PCBBarcode ?? string.Empty;
-
     string getDisplayProductForEdit = editJob?.DisplayProduct ?? "No";
     string getBrandForEdit = editJob?.Brand ?? string.Empty;
     string getSegmentForEdit = editJob?.Segment ?? string.Empty;
@@ -50,6 +48,7 @@
 
     string getComplainTypeForEdit = editJob?.ComplainType ?? string.Empty;
     string getCustomerProblemForEdit = editJob?.CustomerProblem ?? string.Empty;
+    string getSelfLifeForEdit = editJob?.SelfLife?.ToString() ?? string.Empty;
 
     string getTechnicianCombinedForEdit = string.Join(" | ", new[] { editJob?.TechnicianID, editJob?.TechnicianName }
         .Where(s => !string.IsNullOrWhiteSpace(s)));
@@ -402,9 +401,8 @@
             </div>
 
             <div class="card-body">
-                <!-- 1. Lookup & Source Status -->
-                <div class="row g-3 pb-3 mb-4 border-bottom align-items-end">
-                    <div class="col-lg-7 col-md-6">
+                <div class="row g-3">
+                    <div class="col-lg-7 col-md-6 align-self-end">
                         <label for="Barcode" class="form-label">
                             Barcode / Serial Number <span class="required-star">*</span>
                         </label>
@@ -427,7 +425,7 @@
                         </div>
                     </div>
 
-                    <div class="col-lg-5 col-md-6">
+                    <div class="col-lg-5 col-md-6 align-self-end">
                         <label class="form-label d-block">Product Source</label>
                         <div class="product-source-box" id="productSourceBox" role="status" aria-live="polite">
                             <span class="product-source-text" id="productSourceText">-- Not Searched --</span>
@@ -435,11 +433,7 @@
                         </div>
                         <input type="hidden" id="ProductSourceStatus" name="ProductSourceStatus" value="@getProductSourceForEdit" />
                     </div>
-                </div>
 
-                <!-- 2. Product Details & Barcodes -->
-                <h6 class="text-uppercase text-muted fw-semibold small mb-3">Product Details</h6>
-                <div class="row g-3 pb-3 mb-4 border-bottom">
                     <div class="col-lg-3 col-md-4 col-sm-6">
                         <label for="Brand" class="form-label">
                             Brand <span class="required-star">*</span>
@@ -496,39 +490,11 @@
                                autocomplete="off" />
                     </div>
 
-                    <div class="col-lg-6 col-md-8 col-sm-6">
-                        <label for="PCBBarcode" class="form-label">PCB Barcode</label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-light"><i class="bi bi-cpu"></i></span>
-                            <input type="text"
-                                   id="PCBBarcode"
-                                   name="PCBBarcode"
-                                   value="@getPCBBarcodeForEdit"
-                                   class="form-control"
-                                   placeholder="Optional PCB serial..."
-                                   autocomplete="off" />
-                        </div>
-                    </div>
-
                     <div class="col-lg-3 col-md-4 col-sm-6">
                         <label for="DisplayProduct" class="form-label">Display Product?</label>
                         <select id="DisplayProduct" name="DisplayProduct" class="form-select">
                             <option value="No" selected>No</option>
                             <option value="Yes">Yes</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- 3. Warranty & Lifecycle Dates -->
-                <h6 class="text-uppercase text-muted fw-semibold small mb-3">Warranty &amp; Dates</h6>
-                <div class="row g-3">
-                    <div class="col-lg-3 col-md-4 col-sm-6">
-                        <label for="WarrantyStatus" class="form-label">
-                            Warranty Status <span class="required-star">*</span>
-                        </label>
-                        <select id="WarrantyStatus" name="WarrantyStatus" class="form-select" required>
-                            <option value="No" selected="@(getWarrantyStatusForEdit == "No")">No</option>
-                            <option value="Yes" selected="@(getWarrantyStatusForEdit == "Yes")">Yes</option>
                         </select>
                     </div>
 
@@ -553,7 +519,7 @@
                     </div>
 
                     <div class="col-lg-3 col-md-4 col-sm-6">
-                        <label for="SalesDate" class="form-label">Sales Date</label>
+                        <label for="SalesDate" class="form-label">Sales/Invoice Date</label>
                         <input type="date"
                                id="SalesDate"
                                name="SalesDate"
@@ -570,7 +536,36 @@
                                value="@getWarrantyCardSalesDateForEdit"
                                class="form-control" />
                     </div>
+
+                    <div class="col-lg-3 col-md-4 col-sm-6">
+                        <label for="SelfLife" class="form-label">
+                            Self Life
+                        </label>
+                        <select id="SelfLife" name="SelfLife" class="form-select" required>
+                            <option value="1" selected="@(getSelfLifeForEdit == "1")">1 Month</option>
+                            <option value="3" selected="@(getSelfLifeForEdit == "3")">3 Months</option>
+                            <option value="6" selected="@(getSelfLifeForEdit == "6")">6 Months</option>
+                            <option value="12" selected="@(getSelfLifeForEdit == "12")">12 Months</option>
+                            <option value="18" selected="@(getSelfLifeForEdit == "18")">18 Months</option>
+                            <option value="24" selected="@(getSelfLifeForEdit == "24")">24 Months</option>
+                            <option value="30" selected="@(getSelfLifeForEdit == "30")">30 Months</option>
+                            <option value="36" selected="@(getSelfLifeForEdit == "36")">36 Months</option>
+                            <option value="60" selected="@(getSelfLifeForEdit == "60")">60 Months</option>
+                        </select>
+                    </div>
+
+                    <div class="col-lg-3 col-md-4 col-sm-6">
+                        <label for="WarrantyStatus" class="form-label">
+                            Warranty Status <span class="required-star">*</span>
+                        </label>
+                        <select disabled id="WarrantyStatus" name="WarrantyStatus" class="form-select" required>
+                            <option value="No" selected="@(getWarrantyStatusForEdit == "No")">No</option>
+                            <option value="Yes" selected="@(getWarrantyStatusForEdit == "Yes")">Yes</option>
+                        </select>
+                    </div>
+
                 </div>
+
             </div>
         </div>
         <!-- 4. DEALER INFORMATION -->
@@ -705,7 +700,7 @@
                     <div class="col-md-6">
                         <label for="TechnicianIdName" class="form-label">Technician ID &amp; Name</label>
 
-                        <input id="TechnicianIdName"
+                        <input  id="TechnicianIdName"
                                name="TechnicianIdName"
                                value="@getTechnicianCombinedForEdit"
                                class="form-control form-control technician-input"
@@ -856,7 +851,7 @@
             // All barcode/product/date fields that should reset before a new lookup
             const BARCODE_FIELDS = [
                 "DealerCode", "DealerName", "DealerContactNumber", "DealerAddress",
-                "Brand", "Product", "Model", "ModelOptional", "PCBBarcode",
+                "Brand", "Product", "Model", "ModelOptional", 
                 "SalesDate", "FactoryDeliveryDate", "WarrantyCardSalesDate", "ProductionDate"
             ];
 
@@ -1956,6 +1951,7 @@
             // 8. SAVE JOB CARD TO DATABASE
             // =========================================================
             window.StoreJobCard2DB = function () {
+
                 const jobNo = ($("#JobNo").val() || "").trim();
                 const receivedDateTime = ($("#ComplainReceivedDateTime").val() || "").trim();
                 const serviceCenterName = ($("#ddlBranch option:selected").text() || "").trim();
@@ -1977,7 +1973,7 @@
                 const modelOptional = ($("#ModelOptional").val() || "").trim();
 
                 const barcode = ($("#Barcode").val() || "").trim();
-                const pcbBarcode = ($("#PCBBarcode").val() || "").trim();
+               
 
                 const dealerCode = ($("#DealerCode").val() || "").trim();
                 const dealerName = ($("#DealerName").val() || "").trim();
@@ -1990,6 +1986,7 @@
                 const salesDate = ($("#SalesDate").val() || "").trim();
                 const warrantyCardSalesDate = ($("#WarrantyCardSalesDate").val() || "").trim();
                 const customerProblem = ($("#CustomerProblem").val() || "").trim();
+                 const selfLife = ($("#SelfLife").val() || "").trim();
 
                 const technicianRaw = ($("#TechnicianIdName").val() || "").trim();
                 const techParts = technicianRaw.split("|").map(s => s.trim());
@@ -2117,7 +2114,6 @@
                     Model: model,
                     ModelOptional:modelOptional,
                     Barcode: barcode || null,
-                    PCBBarcode:pcbBarcode,
                     DealerCode: dealerCode || null,
                     DealerName: dealerName || null,
                     DealerAddress: dealerAddress || null,
@@ -2129,6 +2125,7 @@
                     SalesDate: toNullableDate(salesDate),
                     WarrantyCardSalesDate: toNullableDate(warrantyCardSalesDate),
                     CustomerProblem: customerProblem || null,
+                    selfLife: selfLife || null,
                     ServiceEngineerAssignDate: serviceEngineerAssignDate ? new Date(serviceEngineerAssignDate).toISOString() : null,
                     TechnicianID: technicianId || null,
                     TechnicianName: technicianName || null,
@@ -2609,4 +2606,79 @@
             loadComplains($(this).val());
         });
     });
+</script>
+
+<script>
+
+    (function () {
+        const SALES_DATE_SELECTOR = '#SalesDate';
+        const CARD_DATE_SELECTOR = '#WarrantyCardSalesDate';
+        const SHELF_LIFE_SELECTOR = '#SelfLife';
+        const RECEIVED_DT_SELECTOR = '#ComplainReceivedDateTime';
+        const STATUS_SELECTOR = '#WarrantyStatus';
+
+        function parseInputDate(value) {
+            if (!value) return null;
+            // Handles both "YYYY-MM-DD" and "YYYY-MM-DDTHH:mm..."
+            const datePart = value.slice(0, 10);
+            const [y, m, d] = datePart.split('-').map(Number);
+            if (!y || !m || !d) return null;
+            return new Date(Date.UTC(y, m - 1, d));
+        }
+
+        function addMonthsUtc(date, months) {
+            const y = date.getUTCFullYear();
+            const m = date.getUTCMonth() + months;
+            const d = date.getUTCDate();
+            const lastDayOfTargetMonth = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+            return new Date(Date.UTC(y, m, Math.min(d, lastDayOfTargetMonth)));
+        }
+
+        function monthsBetweenUtc(startDate, endDate) {
+            return (
+                (endDate.getUTCFullYear() - startDate.getUTCFullYear()) * 12 +
+                (endDate.getUTCMonth() - startDate.getUTCMonth())
+            );
+        }
+
+        function evaluateWarrantyStatus() {
+            const salesDate = parseInputDate(document.querySelector(SALES_DATE_SELECTOR)?.value);
+            const cardDate = parseInputDate(document.querySelector(CARD_DATE_SELECTOR)?.value);
+            const referenceDate = parseInputDate(document.querySelector(RECEIVED_DT_SELECTOR)?.value);
+            const shelfMonths = parseInt(document.querySelector(SHELF_LIFE_SELECTOR)?.value || '0', 10);
+            const statusEl = document.querySelector(STATUS_SELECTOR);
+
+            if (!statusEl || !salesDate || !shelfMonths || !referenceDate) return;
+
+            let expiryDate = addMonthsUtc(salesDate, shelfMonths);
+
+            if (cardDate) {
+                const diffMonths = monthsBetweenUtc(salesDate, cardDate);
+                if (diffMonths < shelfMonths) {
+                    expiryDate = cardDate;
+                }
+            }
+
+            const isInWarranty = expiryDate >= referenceDate;
+            statusEl.value = isInWarranty ? 'Yes' : 'No';
+            statusEl.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const selectors = [
+                SALES_DATE_SELECTOR,
+                SHELF_LIFE_SELECTOR,
+                CARD_DATE_SELECTOR,
+                RECEIVED_DT_SELECTOR
+            ];
+
+            selectors.forEach(function (selector) {
+                const el = document.querySelector(selector);
+                if (el) el.addEventListener('change', evaluateWarrantyStatus);
+            });
+
+            // Evaluate once on load if ComplainReceivedDateTime is already pre-filled
+            evaluateWarrantyStatus();
+        });
+    })();
 </script>

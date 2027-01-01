@@ -1,0 +1,311 @@
+﻿@page
+@model WebSacollex.Pages.Settings.InstallationInfoModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Job Card Installation Charge";
+}
+<div class="container py-5">
+    <!-- Top Navigation & Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 pb-3 border-bottom gap-3">
+        <div class="d-flex align-items-center">
+            <div class="bg-success bg-opacity-10 text-success rounded-3 d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px; font-size: 1.5rem;">
+                <i class="bi bi-cash-stack"></i>
+            </div>
+            <div>
+                <h2 class="fw-bold text-dark mb-0">Installation Charge</h2>
+                <p class="text-muted small mb-0">Manage capacity ranges and installation, opening, and fitting charges.</p>
+            </div>
+        </div>
+        <a href="/Settings/SettingsMaster" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back to Settings Master
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <!-- Input Form Card -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="card-title fw-semibold mb-0" id="formHeaderTitle">
+                        <i class="bi bi-plus-circle text-primary me-2"></i>Add Installation Charge
+                    </h5>
+                    <span class="badge bg-warning text-dark d-none" id="editBadge">Editing</span>
+                </div>
+                <div class="card-body p-4">
+                    <form id="installationChargeForm" onsubmit="return false;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" id="SL" />
+
+                        <div class="mb-3">
+                            <label for="Product" class="form-label fw-medium">Product <span class="text-danger">*</span></label>
+                            <select id="Product" class="form-select">
+                                <option value="IPS" selected>IPS</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="Brand" class="form-label fw-medium">Brand <span class="text-danger">*</span></label>
+                            <select id="Brand" class="form-select">
+                                <option value="Luminous">Luminous</option>
+                                <option value="Tandhan">Tandhan</option>
+                                <option value="Livguard">Livguard</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="CapacityRange" class="form-label fw-medium">Capacity Range <span class="text-danger">*</span></label>
+                            <input type="text" id="CapacityRange" maxlength="50" class="form-control" placeholder="e.g., 400-800" />
+                        </div>
+
+                        <div class="row g-2 mb-4">
+                            <div class="col-md-4">
+                                <label for="InstallationCharge" class="form-label fw-medium">Install <span class="text-danger">*</span></label>
+                                <input type="number" step="0.01" min="0" id="InstallationCharge" class="form-control" value="0" />
+                            </div>
+                            <div class="col-md-4">
+                                <label for="OpeningCharge" class="form-label fw-medium">Opening <span class="text-danger">*</span></label>
+                                <input type="number" step="0.01" min="0" id="OpeningCharge" class="form-control" value="0" />
+                            </div>
+                            <div class="col-md-4">
+                                <label for="FittingCharge" class="form-label fw-medium">Fitting <span class="text-danger">*</span></label>
+                                <input type="number" step="0.01" min="0" id="FittingCharge" class="form-control" value="0" />
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <button type="button" class="btn btn-light border" onclick="resetForm()">Clear</button>
+                            <button type="button" id="btnSave" class="btn btn-primary px-4" onclick="StoreData2DB()">
+                                <i class="bi bi-save me-1"></i> Save Charge
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Existing Records List -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="card-title fw-semibold mb-0">Existing Installation Charges</h5>
+                    <span class="badge bg-primary bg-opacity-10 text-primary" id="totalCountBadge">0 Total</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-3">SL</th>
+                                    <th>Product</th>
+                                    <th>Brand</th>
+                                    <th>Capacity</th>
+                                    <th class="text-end">Install</th>
+                                    <th class="text-end">Opening</th>
+                                    <th class="text-end">Fitting</th>
+                                    <th class="text-end pe-3">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="installationChargeTableBody">
+                                <tr>
+                                    <td colspan="8" class="text-center text-muted py-4">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function () {
+        loadTableData();
+    });
+
+    function getAntiForgeryHeaders() {
+        const token = $('input[name="__RequestVerificationToken"]').val();
+        return token ? { "RequestVerificationToken": token } : {};
+    }
+
+    function StoreData2DB() {
+        const slVal = $("#SL").val();
+        const product = ($("#Product").val() || "").trim();
+        const brand = ($("#Brand").val() || "").trim();
+        const capacityRange = ($("#CapacityRange").val() || "").trim();
+        const installationCharge = parseFloat($("#InstallationCharge").val());
+        const openingCharge = parseFloat($("#OpeningCharge").val());
+        const fittingCharge = parseFloat($("#FittingCharge").val());
+
+        if (!product || !brand) {
+            alert("Please select Product and Brand.");
+            return false;
+        }
+        if (!capacityRange) {
+            alert("Please enter Capacity Range.");
+            $("#CapacityRange").focus();
+            return false;
+        }
+        if (isNaN(installationCharge) || isNaN(openingCharge) || isNaN(fittingCharge)) {
+            alert("Please enter valid numeric charges.");
+            return false;
+        }
+
+        const payload = [{
+            SL: slVal ? parseInt(slVal, 10) : null,
+            Product: product,
+            Brand: brand,
+            CapacityRange: capacityRange,
+            InstallationCharge: installationCharge,
+            OpeningCharge: openingCharge,
+            FittingCharge: fittingCharge
+        }];
+
+        $.ajax({
+            url: window.location.pathname + '?handler=SaveData',
+            type: 'POST',
+            contentType: 'application/json; charset=utf-8',
+            headers: getAntiForgeryHeaders(),
+            data: JSON.stringify(payload),
+            success: function (data) {
+                alert(data.message || "Saved successfully!");
+                resetForm();
+                loadTableData();
+            },
+            error: function (xhr, status, error) {
+                console.error("Save error:", status, error, xhr.responseText);
+                alert("An error occurred: " + (xhr.responseText || error));
+            }
+        });
+    }
+
+    function loadTableData() {
+        $.ajax({
+            url: window.location.pathname + '?handler=LoadData',
+            type: 'GET',
+            success: function (response) {
+                const rows = Array.isArray(response) ? response : (response.data || []);
+                renderTableRows(rows);
+            },
+            error: function (xhr, status, error) {
+                console.error("Load error:", status, error, xhr.responseText);
+                $("#installationChargeTableBody").html(
+                    '<tr><td colspan="8" class="text-center text-danger py-4">Failed to load data.</td></tr>'
+                );
+            }
+        });
+    }
+
+    function renderTableRows(rows) {
+        const tbody = $("#installationChargeTableBody");
+        tbody.empty();
+        $("#totalCountBadge").text((rows ? rows.length : 0) + " Total");
+
+        if (!rows || rows.length === 0) {
+            tbody.append(
+                '<tr><td colspan="8" class="text-center text-muted py-4">No records found.</td></tr>'
+            );
+            return;
+        }
+
+        rows.forEach(function (item) {
+            const sl = item.SL ?? item.sl ?? "";
+            const product = item.Product ?? item.product ?? "";
+            const brand = item.Brand ?? item.brand ?? "";
+            const capacity = item.CapacityRange ?? item.capacityRange ?? "";
+            const install = item.InstallationCharge ?? item.installationCharge ?? 0;
+            const opening = item.OpeningCharge ?? item.openingCharge ?? 0;
+            const fitting = item.FittingCharge ?? item.fittingCharge ?? 0;
+
+            const tr = $("<tr></tr>");
+            tr.append($("<td></td>").addClass("ps-3 text-muted").text(sl));
+            tr.append($("<td></td>").text(product));
+            tr.append($("<td></td>").text(brand));
+            tr.append($("<td></td>").addClass("fw-semibold text-dark").text(capacity));
+            tr.append($("<td></td>").addClass("text-end").text(install));
+            tr.append($("<td></td>").addClass("text-end").text(opening));
+            tr.append($("<td></td>").addClass("text-end").text(fitting));
+
+            const actionTd = $("<td></td>").addClass("text-end pe-3 text-nowrap");
+
+            const editBtn = $("<button></button>")
+                .addClass("btn btn-sm btn-outline-primary me-1 btn-edit")
+                .attr("type", "button")
+                .attr("title", "Edit")
+                .html('<i class="bi bi-pencil"></i>')
+                .data({ sl, product, brand, capacity, install, opening, fitting });
+
+            const deleteBtn = $("<button></button>")
+                .addClass("btn btn-sm btn-outline-danger btn-delete")
+                .attr("type", "button")
+                .attr("title", "Delete")
+                .html('<i class="bi bi-trash"></i>')
+                .data({ sl, brand, capacity });
+
+            actionTd.append(editBtn, deleteBtn);
+            tr.append(actionTd);
+            tbody.append(tr);
+        });
+    }
+
+    $("#installationChargeTableBody").on("click", ".btn-edit", function () {
+        const d = $(this).data();
+        $("#SL").val(d.sl);
+        $("#Product").val(d.product || "IPS");
+        $("#Brand").val(d.brand || "Luminous");
+        $("#CapacityRange").val(d.capacity);
+        $("#InstallationCharge").val(d.install);
+        $("#OpeningCharge").val(d.opening);
+        $("#FittingCharge").val(d.fitting);
+
+        $("#formHeaderTitle").html('<i class="bi bi-pencil-square text-warning me-2"></i>Edit Installation Charge');
+        $("#editBadge").removeClass("d-none");
+        $("#btnSave")
+            .removeClass("btn-primary")
+            .addClass("btn-warning")
+            .html('<i class="bi bi-check-lg me-1"></i> Update Charge');
+    });
+
+    $("#installationChargeTableBody").on("click", ".btn-delete", function () {
+        const d = $(this).data();
+        if (!confirm(`Delete ${d.brand} (${d.capacity})?`)) {
+            return;
+        }
+
+        $.ajax({
+            url: window.location.pathname + '?handler=DeleteData',
+            type: 'POST',
+            contentType: 'application/json; charset=utf-8',
+            headers: getAntiForgeryHeaders(),
+            data: JSON.stringify({ SL: d.sl }),
+            success: function (data) {
+                alert(data.message || "Deleted successfully!");
+                if ($("#SL").val() == d.sl) {
+                    resetForm();
+                }
+                loadTableData();
+            },
+            error: function (xhr, status, error) {
+                console.error("Delete error:", status, error, xhr.responseText);
+                alert("Delete failed (" + xhr.status + "): " + (xhr.responseText || error));
+            }
+        });
+    });
+
+    function resetForm() {
+        $("#SL").val("");
+        $("#Product").val("IPS");
+        $("#Brand").val("Luminous");
+        $("#CapacityRange").val("");
+        $("#InstallationCharge").val("0");
+        $("#OpeningCharge").val("0");
+        $("#FittingCharge").val("0");
+
+        $("#formHeaderTitle").html('<i class="bi bi-plus-circle text-primary me-2"></i>Add Installation Charge');
+        $("#editBadge").addClass("d-none");
+        $("#btnSave")
+            .removeClass("btn-warning")
+            .addClass("btn-primary")
+            .html('<i class="bi bi-save me-1"></i> Save Charge');
+    }
+</script>

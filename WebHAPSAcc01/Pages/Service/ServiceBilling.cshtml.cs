@@ -43,7 +43,7 @@ namespace WebSacollex.Pages.Service
         public string? BillBrand { get; set; }
         public string? CapacityRange { get; set; }
 
-
+        public string InstallationRatesJson { get; private set; } = "[]";
         public async Task OnGetAsync(string? billRef, string? customerName, string? mobile)
         {
             if (!string.IsNullOrWhiteSpace(BillRef))
@@ -70,6 +70,42 @@ namespace WebSacollex.Pages.Service
 
             await LoadJobCardBillingAsync(BillRef);
 
+
+            await LoadInstallationRatesAsync();
+
+
+
+        }
+
+        private async Task LoadInstallationRatesAsync()
+        {
+            var rates = new List<object>();
+
+            await using var conn = (SqlConnection)CreateConnection();
+            const string sql = @"
+                SELECT SL, Product, Brand, CapacityRange, InstallationCharge, OpeningCharge, FittingCharge
+                FROM [dbo].[JobCardInstallationCharge]
+                ORDER BY ISNULL(SL, 999999), Brand, CapacityRange";
+
+            await using var cmd = new SqlCommand(sql, conn);
+            await conn.OpenAsync();
+
+            await using var reader = await cmd.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                rates.Add(new
+                {
+                    sl = reader["SL"] == DBNull.Value ? 0 : Convert.ToInt32(reader["SL"]),
+                    product = reader["Product"]?.ToString() ?? "",
+                    brand = reader["Brand"]?.ToString() ?? "",
+                    capacity = reader["CapacityRange"]?.ToString() ?? "",
+                    installation = reader["InstallationCharge"] == DBNull.Value ? 0.0 : Convert.ToDouble(reader["InstallationCharge"]),
+                    opening = reader["OpeningCharge"] == DBNull.Value ? 0.0 : Convert.ToDouble(reader["OpeningCharge"]),
+                    fitting = reader["FittingCharge"] == DBNull.Value ? 0.0 : Convert.ToDouble(reader["FittingCharge"])
+                });
+            }
+
+            InstallationRatesJson = System.Text.Json.JsonSerializer.Serialize(rates);
         }
 
         private async Task LoadJobCardBillingAsync(string jobNo)

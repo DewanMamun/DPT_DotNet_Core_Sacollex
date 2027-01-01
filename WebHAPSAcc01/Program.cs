@@ -87,6 +87,7 @@ app.MapRazorPages();
 
 app.MapControllers();
 
+
 // Default MVC Route
 app.MapControllerRoute(
     name: "default",

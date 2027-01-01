@@ -602,7 +602,6 @@ namespace WebSacollex.Pages.CallCenter
             public string Model { get; set; } = string.Empty;
             public string ModelOptional { get; set; } = string.Empty;
             public string? Barcode { get; set; }
-            public string? PCBBarcode { get; set; }
             public string? DealerCode { get; set; }
             public string? DealerName { get; set; }
             public string? DealerAddress { get; set; }
@@ -613,6 +612,7 @@ namespace WebSacollex.Pages.CallCenter
             public DateTime? FactoryWarehouseDeliveryDate { get; set; }
             public DateTime? SalesDate { get; set; }
             public DateTime? WarrantyCardSalesDate { get; set; }
+            public int? SelfLife { get; set; } = 0;
             public string? CustomerProblem { get; set; }
 
             // Technician & Diagnosis Info
@@ -678,11 +678,11 @@ namespace WebSacollex.Pages.CallCenter
         SET [ReceivedDateTime] = @ReceivedDateTime,[BrID] = @BrID, [ServiceCenterName] = @ServiceCenterName,[ServiceLocationType] = @ServiceLocationType, [ComplainType] = @ComplainType,
             [OthersComplain] = @OthersComplain, [CustomerType] = @CustomerType,  [CustomerName] = @CustomerName, [Address] = @Address,
             [CustomerMobile] = @CustomerMobile, [CustomerMobileAlt] = @CustomerMobileAlt, [Brand] = @Brand,
-            [Segment] = @Segment, [Model] = @Model, [ModelOptional] = @ModelOptional,[Barcode] = @Barcode,[PCBBarcode] = @PCBBarcode, [DealerCode] = @DealerCode,
+            [Segment] = @Segment, [Model] = @Model, [ModelOptional] = @ModelOptional,[Barcode] = @Barcode, [DealerCode] = @DealerCode,
             [DealerName] = @DealerName, [DealerAddress] = @DealerAddress, [DealerContactNumber] = @DealerContactNumber,
             [WarrantyStatus] = @WarrantyStatus, [DisplayProduct] = @DisplayProduct, [ProductionDate] = @ProductionDate,
             [FactoryWarehouseDeliveryDate] = @FactoryWarehouseDeliveryDate, [SalesDate] = @SalesDate,
-            [WarrantyCardSalesDate] = @WarrantyCardSalesDate, [CustomerProblem] = @CustomerProblem,
+            [WarrantyCardSalesDate] = @WarrantyCardSalesDate,[SelfLife] = @SelfLife, [CustomerProblem] = @CustomerProblem,
             [ServiceEngineerAssignDate] = @ServiceEngineerAssignDate, [TechnicianID] = @TechnicianID,
             [TechnicianName] = @TechnicianName, [ProblematicPCBBarcode] = @ProblematicPCBBarcode,
             [TechnicianFoundProblem] = @TechnicianFoundProblem, [TechnicianSolution] = @TechnicianSolution,
@@ -699,9 +699,9 @@ namespace WebSacollex.Pages.CallCenter
             const string insertSql = @"
         INSERT INTO dbo.JobCard
             ([JobNo], [ReceivedDateTime], [BrID], [ServiceCenterName], [ServiceLocationType], [ComplainType], [OthersComplain],[CustomerType],  [CustomerName],
-             [Address], [CustomerMobile], [CustomerMobileAlt], [Brand], [Segment], [Model],[ModelOptional], [Barcode],[PCBBarcode], [DealerCode],
+             [Address], [CustomerMobile], [CustomerMobileAlt], [Brand], [Segment], [Model],[ModelOptional], [Barcode], [DealerCode],
              [DealerName], [DealerAddress], [DealerContactNumber], [WarrantyStatus], [DisplayProduct],
-             [ProductionDate], [FactoryWarehouseDeliveryDate], [SalesDate], [WarrantyCardSalesDate], [CustomerProblem],
+             [ProductionDate], [FactoryWarehouseDeliveryDate], [SalesDate], [WarrantyCardSalesDate], [SelfLife], [CustomerProblem],
              [ServiceEngineerAssignDate], [TechnicianID], [TechnicianName], [ProblematicPCBBarcode], [TechnicianFoundProblem],
              [TechnicianSolution], [ReplacementBatteryBarcode], [TechnicianRemarks], [ServiceCharge], [PartsCharge],
              [TakenAmount], [AgentMobile], [FaultyType], [JobStatus], [ServiceType], [JobCompletedDate],
@@ -709,9 +709,9 @@ namespace WebSacollex.Pages.CallCenter
              [ReceiverName], [ProductSource], [CreatedDateTime], [UpdatedDateTime])
         VALUES
             (@JobNo, @ReceivedDateTime, @BrID, @ServiceCenterName, @ServiceLocationType, @ComplainType, @OthersComplain, @CustomerType, @CustomerName, @Address,
-             @CustomerMobile, @CustomerMobileAlt, @Brand, @Segment, @Model,@ModelOptional, @Barcode,@PCBBarcode, @DealerCode, @DealerName,
+             @CustomerMobile, @CustomerMobileAlt, @Brand, @Segment, @Model,@ModelOptional, @Barcode, @DealerCode, @DealerName,
              @DealerAddress, @DealerContactNumber, @WarrantyStatus, @DisplayProduct, @ProductionDate,
-             @FactoryWarehouseDeliveryDate, @SalesDate, @WarrantyCardSalesDate, @CustomerProblem, @ServiceEngineerAssignDate,
+             @FactoryWarehouseDeliveryDate, @SalesDate, @WarrantyCardSalesDate, @SelfLife, @CustomerProblem, @ServiceEngineerAssignDate,
              @TechnicianID, @TechnicianName, @ProblematicPCBBarcode, @TechnicianFoundProblem, @TechnicianSolution,
              @ReplacementBatteryBarcode, @TechnicianRemarks, @ServiceCharge, @PartsCharge, @TakenAmount, @AgentMobile,
              @FaultyType, @JobStatus, @ServiceType, @JobCompletedDate, @DeliveryDateTime, @TransportType,
@@ -760,7 +760,7 @@ namespace WebSacollex.Pages.CallCenter
                     cmd.Parameters.Add("@Model", SqlDbType.NVarChar, 100).Value = (object?)item.Model ?? DBNull.Value;
                     cmd.Parameters.Add("@ModelOptional", SqlDbType.NVarChar, 100).Value = (object?)item.ModelOptional ?? DBNull.Value;
                     cmd.Parameters.Add("@Barcode", SqlDbType.VarChar, 100).Value = (object?)item.Barcode ?? DBNull.Value;
-                    cmd.Parameters.Add("@PCBBarcode", SqlDbType.VarChar, 100).Value = (object?)item.PCBBarcode ?? DBNull.Value;
+                  
                     cmd.Parameters.Add("@DealerCode", SqlDbType.VarChar, 50).Value = (object?)item.DealerCode ?? DBNull.Value;
                     cmd.Parameters.Add("@DealerName", SqlDbType.NVarChar, 150).Value = (object?)item.DealerName ?? DBNull.Value;
                     cmd.Parameters.Add("@DealerAddress", SqlDbType.NVarChar, 300).Value = (object?)item.DealerAddress ?? DBNull.Value;
@@ -771,6 +771,7 @@ namespace WebSacollex.Pages.CallCenter
                     cmd.Parameters.Add("@FactoryWarehouseDeliveryDate", SqlDbType.DateTime).Value = (object?)item.FactoryWarehouseDeliveryDate ?? DBNull.Value;
                     cmd.Parameters.Add("@SalesDate", SqlDbType.DateTime).Value = (object?)item.SalesDate ?? DBNull.Value;
                     cmd.Parameters.Add("@WarrantyCardSalesDate", SqlDbType.DateTime).Value = (object?)item.WarrantyCardSalesDate ?? DBNull.Value;
+                    cmd.Parameters.Add("@SelfLife", SqlDbType.Int).Value = (object?)item.SelfLife ?? DBNull.Value;
                     cmd.Parameters.Add("@CustomerProblem", SqlDbType.NVarChar, 1000).Value = (object?)item.CustomerProblem ?? DBNull.Value;
                     cmd.Parameters.Add("@ServiceEngineerAssignDate", SqlDbType.DateTime).Value = (object?)item.ServiceEngineerAssignDate ?? DBNull.Value;
                     cmd.Parameters.Add("@TechnicianID", SqlDbType.VarChar, 30).Value = (object?)item.TechnicianID ?? DBNull.Value;
@@ -855,9 +856,9 @@ namespace WebSacollex.Pages.CallCenter
                 await conn.OpenAsync();
 
                 string sql = @"SELECT JobNo, ReceivedDateTime, BrID, ServiceCenterName, ServiceLocationType, ComplainType, OthersComplain, CustomerType,
-                              CustomerName, Address, CustomerMobile, CustomerMobileAlt, Brand, Segment, Model, ModelOptional, Barcode,PCBBarcode,
+                              CustomerName, Address, CustomerMobile, CustomerMobileAlt, Brand, Segment, Model, ModelOptional, Barcode,
                               DealerCode, DealerName, DealerAddress, DealerContactNumber, WarrantyStatus, DisplayProduct,
-                              ProductionDate, FactoryWarehouseDeliveryDate, SalesDate, WarrantyCardSalesDate, CustomerProblem,
+                              ProductionDate, FactoryWarehouseDeliveryDate, SalesDate, WarrantyCardSalesDate, SelfLife, CustomerProblem,
                               ServiceEngineerAssignDate, TechnicianID, TechnicianName, ProblematicPCBBarcode, TechnicianFoundProblem,
                               TechnicianSolution, ReplacementBatteryBarcode, TechnicianRemarks, ServiceCharge, PartsCharge,
                               TakenAmount, AgentMobile, FaultyType, JobStatus, ServiceType, JobCompletedDate, DeliveryDateTime,
@@ -884,6 +885,7 @@ namespace WebSacollex.Pages.CallCenter
                                 ComplainType = reader["ComplainType"] == DBNull.Value ? null : reader["ComplainType"].ToString(),
                                 OthersComplain = reader["OthersComplain"] == DBNull.Value ? null : reader["OthersComplain"].ToString(),
                                 CustomerType = reader["CustomerType"] == DBNull.Value ? null : reader["CustomerType"].ToString(),
+                                SelfLife = reader["SelfLife"] == DBNull.Value ? null : Convert.ToInt32(reader["SelfLife"]),
 
                                 CustomerName = reader["CustomerName"]?.ToString() ?? string.Empty,
                                 Address = reader["Address"] == DBNull.Value ? null : reader["Address"].ToString(),
@@ -895,7 +897,7 @@ namespace WebSacollex.Pages.CallCenter
                                 Model = reader["Model"]?.ToString() ?? string.Empty,
                                 ModelOptional = reader["ModelOptional"]?.ToString() ?? string.Empty,
                                 Barcode = reader["Barcode"] == DBNull.Value ? null : reader["Barcode"].ToString(),
-                                PCBBarcode = reader["PCBBarcode"] == DBNull.Value ? null : reader["PCBBarcode"].ToString(),
+                               
                                 DealerCode = reader["DealerCode"] == DBNull.Value ? null : reader["DealerCode"].ToString(),
                                 DealerName = reader["DealerName"] == DBNull.Value ? null : reader["DealerName"].ToString(),
 

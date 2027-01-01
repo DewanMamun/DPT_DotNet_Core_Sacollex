@@ -55,10 +55,17 @@ namespace WebSacollex.Pages.Service
                 jobDate = DateTime.Now;
             }
 
+            var product = FindProduct(jobNo ?? "Battery");
+
+            if (string.IsNullOrWhiteSpace(product))
+            {
+                product = "Battery";
+            }
+
             branchList = await LoadBranchesAsync();
             PendingJobList = await LoadPendingJobAsync();
             //JobRefNumber = await GetLastJobRefNumberAsync(jobDate);
-            myComplainCategories = await LoadComplainCategoriesAsync();
+            myComplainCategories = await LoadComplainCategoriesAsync(product);
             TechnicianList = await LoadTechniciansAsync();
 
             ProductSchemeList = await LoadProductSchemeAsync();// Load first product schemes for the dropdown
@@ -68,6 +75,8 @@ namespace WebSacollex.Pages.Service
             TechnicianSolutionList = await LoadTechnicianSolutionListAsync();
             FaultyTypeList= await LoadFaultyTypeListAsync();
             JobStatusReasonList = await LoadJobStatusReasonListAsync();
+
+            VehicleTypeList = await LoadVehicleTypeListAsync();
 
         }
 
@@ -440,18 +449,21 @@ namespace WebSacollex.Pages.Service
             public string ComplainTypeName { get; set; } = string.Empty;
         }
 
-        public async Task<List<ComplainCategories>> LoadComplainCategoriesAsync()
+        public async Task<List<ComplainCategories>> LoadComplainCategoriesAsync(string prdGroup)
         {
+
             var categories = new List<ComplainCategories>();
 
             const string query = @"
-                                SELECT     TOP (100) PERCENT ComplainTypeCode, ComplainTypeName
-                                FROM         dbo.JobCardComplainType
-                                WHERE     (IsActive = 1)
-                                ORDER BY ComplainTypeCode";
+                                 SELECT     TOP (100) PERCENT ComplainTypeCode, ComplainTypeName, ComplainTypeGroup
+                            FROM         dbo.JobCardComplainType
+                            WHERE     (IsActive = 1) AND (ComplainTypeGroup = @Group)
+                            ORDER BY ComplainTypeCode";
 
             await using var conn = (SqlConnection)CreateConnection();
             await using var cmd = new SqlCommand(query, conn);
+
+            cmd.Parameters.Add("@Group", SqlDbType.NVarChar, 100).Value = prdGroup;
 
             await conn.OpenAsync();
             await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
@@ -468,51 +480,51 @@ namespace WebSacollex.Pages.Service
             return categories;
         }
 
-
-
-
-
-
-
-        public List<Technician> TechnicianList { get; set; } = new();
-
-        public class Technician
+        // GET: ?handler=ComplainCategories&product=IPS
+        public async Task<IActionResult> OnGetComplainCategoriesAsync(string? product)
         {
-            public string TechnicianID { get; set; } = string.Empty;
-            public string TechnicianName { get; set; } = string.Empty;
+            var group = (!string.IsNullOrWhiteSpace(product) && product.Contains("IPS", StringComparison.OrdinalIgnoreCase))
+                ? "IPS"
+                : "Battery";
+
+            var rows = await LoadComplainCategoriesAsync(group);
+            return new JsonResult(rows);
         }
 
-        private async Task<List<Technician>> LoadTechniciansAsync()
+
+
+        public string FindProduct(string jobNo)
         {
-            var technicians = new List<Technician>();
+            string myProduct = null;
 
-
-            string query;
-            query = @"
-                            SELECT     TOP (100) PERCENT TechnicianID, TechnicianName
-                FROM         dbo.JobCardTechnician
-                ORDER BY TechnicianID";
-
-
-            await using var conn = (SqlConnection)CreateConnection();
-            await using var cmd = new SqlCommand(query, conn);
-
-
-
-            await conn.OpenAsync();
-            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
-
-            while (await reader.ReadAsync())
+            using (SqlConnection conn = new SqlConnection(_config.GetConnectionString("MyConnectionSting")))
             {
-                technicians.Add(new Technician
+                conn.Open();
+
+                string query = @"SELECT     TOP (100) PERCENT Segment
+                            FROM         dbo.JobCard
+                            WHERE     (JobNo = @JobNo)";
+
+                using (SqlCommand cmd = new SqlCommand(query, conn))
                 {
-                    TechnicianID = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
-                    TechnicianName = reader.IsDBNull(1) ? string.Empty : reader.GetString(1)
-                });
+                    cmd.Parameters.AddWithValue("@jobNo", jobNo);
+
+                    object result = cmd.ExecuteScalar();
+
+                    if (result != DBNull.Value && result != null)
+                    {
+                        myProduct = Convert.ToString(result);
+                    }
+                }
             }
 
-            return technicians;
+            return myProduct;
         }
+
+
+
+
+
 
 
 
@@ -736,6 +748,7 @@ namespace WebSacollex.Pages.Service
             public string? Segment { get; set; }
             public string Model { get; set; } = string.Empty;
             public string? Barcode { get; set; }
+            public string? PCBBarcode { get; set; }
             public string? DealerCode { get; set; }
             public string? DealerName { get; set; }
             public string? DealerAddress { get; set; }
@@ -746,6 +759,7 @@ namespace WebSacollex.Pages.Service
             public DateTime? FactoryWarehouseDeliveryDate { get; set; }
             public DateTime? SalesDate { get; set; }
             public DateTime? WarrantyCardSalesDate { get; set; }
+            public int? SelfLife { get; set; } = 0;
             public string? CustomerProblem { get; set; }
 
             // Technician & Diagnosis Info
@@ -812,11 +826,11 @@ namespace WebSacollex.Pages.Service
         SET [ReceivedDateTime] = @ReceivedDateTime,[BrID] = @BrID, [ServiceCenterName] = @ServiceCenterName,[ServiceLocationType] = @ServiceLocationType, [ComplainType] = @ComplainType,
             [OthersComplain] = @OthersComplain, [CustomerType] = @CustomerType, [CustomerName] = @CustomerName, [Address] = @Address,
             [CustomerMobile] = @CustomerMobile, [CustomerMobileAlt] = @CustomerMobileAlt, [Brand] = @Brand,
-            [Segment] = @Segment, [Model] = @Model, [Barcode] = @Barcode, [DealerCode] = @DealerCode,
+            [Segment] = @Segment, [Model] = @Model, [Barcode] = @Barcode, [PCBBarcode] = @PCBBarcode,[DealerCode] = @DealerCode,
             [DealerName] = @DealerName, [DealerAddress] = @DealerAddress, [DealerContactNumber] = @DealerContactNumber,
             [WarrantyStatus] = @WarrantyStatus, [DisplayProduct] = @DisplayProduct, [ProductionDate] = @ProductionDate,
             [FactoryWarehouseDeliveryDate] = @FactoryWarehouseDeliveryDate, [SalesDate] = @SalesDate,
-            [WarrantyCardSalesDate] = @WarrantyCardSalesDate, [CustomerProblem] = @CustomerProblem,
+            [WarrantyCardSalesDate] = @WarrantyCardSalesDate, [CustomerProblem] = @CustomerProblem,[SelfLife] = @SelfLife,
             [ServiceEngineerAssignDate] = @ServiceEngineerAssignDate, [TechnicianID] = @TechnicianID,
             [TechnicianName] = @TechnicianName, [ProblematicPCBBarcode] = @ProblematicPCBBarcode,
             [TechnicianFoundProblem] = @TechnicianFoundProblem, [TechnicianSolution] = @TechnicianSolution,
@@ -833,9 +847,9 @@ namespace WebSacollex.Pages.Service
             const string insertSql = @"
         INSERT INTO dbo.JobCard
             ([JobNo], [ReceivedDateTime], [BrID], [ServiceCenterName], [ServiceLocationType], [ComplainType], [OthersComplain], [CustomerType], [CustomerName],
-             [Address], [CustomerMobile], [CustomerMobileAlt], [Brand], [Segment], [Model], [Barcode], [DealerCode],
+             [Address], [CustomerMobile], [CustomerMobileAlt], [Brand], [Segment], [Model], [Barcode], [PCBBarcode], [DealerCode],
              [DealerName], [DealerAddress], [DealerContactNumber], [WarrantyStatus], [DisplayProduct],
-             [ProductionDate], [FactoryWarehouseDeliveryDate], [SalesDate], [WarrantyCardSalesDate], [CustomerProblem],
+             [ProductionDate], [FactoryWarehouseDeliveryDate], [SalesDate], [WarrantyCardSalesDate], [CustomerProblem],[SelfLife],
              [ServiceEngineerAssignDate], [TechnicianID], [TechnicianName], [ProblematicPCBBarcode], [TechnicianFoundProblem],
              [TechnicianSolution], [ReplacementBatteryBarcode], [TechnicianRemarks], [ServiceCharge], [PartsCharge],
              [TakenAmount], [AgentMobile], [FaultyType], [JobStatus], [JobStatusReason], [JobCompletedDate],
@@ -843,9 +857,9 @@ namespace WebSacollex.Pages.Service
              [ReceiverName], [ProductSource], [CreatedDateTime], [UpdatedDateTime])
         VALUES
             (@JobNo, @ReceivedDateTime, @BrID, @ServiceCenterName, @ServiceLocationType, @ComplainType, @OthersComplain, @CustomerType, @CustomerName, @Address,
-             @CustomerMobile, @CustomerMobileAlt, @Brand, @Segment, @Model, @Barcode, @DealerCode, @DealerName,
+             @CustomerMobile, @CustomerMobileAlt, @Brand, @Segment, @Model, @Barcode, @PCBBarcode, @DealerCode, @DealerName,
              @DealerAddress, @DealerContactNumber, @WarrantyStatus, @DisplayProduct, @ProductionDate,
-             @FactoryWarehouseDeliveryDate, @SalesDate, @WarrantyCardSalesDate, @CustomerProblem, @ServiceEngineerAssignDate,
+             @FactoryWarehouseDeliveryDate, @SalesDate, @WarrantyCardSalesDate, @CustomerProblem, @SelfLife, @ServiceEngineerAssignDate,
              @TechnicianID, @TechnicianName, @ProblematicPCBBarcode, @TechnicianFoundProblem, @TechnicianSolution,
              @ReplacementBatteryBarcode, @TechnicianRemarks, @ServiceCharge, @PartsCharge, @TakenAmount, @AgentMobile,
              @FaultyType, @JobStatus, @JobStatusReason, @JobCompletedDate, @DeliveryDateTime, @TransportType,
@@ -894,6 +908,7 @@ namespace WebSacollex.Pages.Service
                     cmd.Parameters.Add("@Segment", SqlDbType.NVarChar, 100).Value = (object?)item.Segment ?? DBNull.Value;
                     cmd.Parameters.Add("@Model", SqlDbType.NVarChar, 100).Value = (object?)item.Model ?? DBNull.Value;
                     cmd.Parameters.Add("@Barcode", SqlDbType.VarChar, 100).Value = (object?)item.Barcode ?? DBNull.Value;
+                    cmd.Parameters.Add("@PCBBarcode", SqlDbType.VarChar, 100).Value = (object?)item.PCBBarcode ?? DBNull.Value;
                     cmd.Parameters.Add("@DealerCode", SqlDbType.VarChar, 50).Value = (object?)item.DealerCode ?? DBNull.Value;
                     cmd.Parameters.Add("@DealerName", SqlDbType.NVarChar, 150).Value = (object?)item.DealerName ?? DBNull.Value;
                     cmd.Parameters.Add("@DealerAddress", SqlDbType.NVarChar, 300).Value = (object?)item.DealerAddress ?? DBNull.Value;
@@ -905,6 +920,7 @@ namespace WebSacollex.Pages.Service
                     cmd.Parameters.Add("@SalesDate", SqlDbType.DateTime).Value = (object?)item.SalesDate ?? DBNull.Value;
                     cmd.Parameters.Add("@WarrantyCardSalesDate", SqlDbType.DateTime).Value = (object?)item.WarrantyCardSalesDate ?? DBNull.Value;
                     cmd.Parameters.Add("@CustomerProblem", SqlDbType.NVarChar, 1000).Value = (object?)item.CustomerProblem ?? DBNull.Value;
+                    cmd.Parameters.Add("@SelfLife", SqlDbType.Int).Value = (object?)item.SelfLife ?? DBNull.Value;
                     cmd.Parameters.Add("@ServiceEngineerAssignDate", SqlDbType.DateTime).Value = (object?)item.ServiceEngineerAssignDate ?? DBNull.Value;
                     cmd.Parameters.Add("@TechnicianID", SqlDbType.VarChar, 30).Value = (object?)item.TechnicianID ?? DBNull.Value;
                     cmd.Parameters.Add("@TechnicianName", SqlDbType.NVarChar, 150).Value = (object?)item.TechnicianName ?? DBNull.Value;
@@ -987,9 +1003,9 @@ namespace WebSacollex.Pages.Service
                 await conn.OpenAsync();
 
                 string sql = @"SELECT JobNo, ReceivedDateTime, BrID, ServiceCenterName, ServiceLocationType, ComplainType, OthersComplain, CustomerType,
-                              CustomerName, Address, CustomerMobile, CustomerMobileAlt, Brand, Segment, Model, Barcode,
+                              CustomerName, Address, CustomerMobile, CustomerMobileAlt, Brand, Segment, Model, Barcode, PCBBarcode,
                               DealerCode, DealerName, DealerAddress, DealerContactNumber, WarrantyStatus, DisplayProduct,
-                              ProductionDate, FactoryWarehouseDeliveryDate, SalesDate, WarrantyCardSalesDate, CustomerProblem,
+                              ProductionDate, FactoryWarehouseDeliveryDate, SalesDate, WarrantyCardSalesDate, CustomerProblem, SelfLife,
                               ServiceEngineerAssignDate, TechnicianID, TechnicianName, ProblematicPCBBarcode, TechnicianFoundProblem,
                               TechnicianSolution, ReplacementBatteryBarcode, TechnicianRemarks, ServiceCharge, PartsCharge,
                               TakenAmount, AgentMobile, FaultyType, JobStatus,JobStatusReason, JobCompletedDate, DeliveryDateTime,
@@ -1026,6 +1042,7 @@ namespace WebSacollex.Pages.Service
                                 Segment = reader["Segment"] == DBNull.Value ? null : reader["Segment"].ToString(),
                                 Model = reader["Model"]?.ToString() ?? string.Empty,
                                 Barcode = reader["Barcode"] == DBNull.Value ? null : reader["Barcode"].ToString(),
+                                PCBBarcode = reader["PCBBarcode"] == DBNull.Value ? null : reader["PCBBarcode"].ToString(),
                                 DealerCode = reader["DealerCode"] == DBNull.Value ? null : reader["DealerCode"].ToString(),
                                 DealerName = reader["DealerName"] == DBNull.Value ? null : reader["DealerName"].ToString(),
 
@@ -1039,6 +1056,7 @@ namespace WebSacollex.Pages.Service
                                 SalesDate = GetNullableDateTime(reader["SalesDate"]),
                                 WarrantyCardSalesDate = GetNullableDateTime(reader["WarrantyCardSalesDate"]),
                                 CustomerProblem = reader["CustomerProblem"] == DBNull.Value ? null : reader["CustomerProblem"].ToString(),
+                                SelfLife = reader["SelfLife"] == DBNull.Value ? null : Convert.ToInt32(reader["SelfLife"]),
                                 ServiceEngineerAssignDate = GetNullableDateTime(reader["ServiceEngineerAssignDate"]),
 
                                 TechnicianID = reader["TechnicianID"] == DBNull.Value ? null : reader["TechnicianID"].ToString(),
@@ -2483,8 +2501,84 @@ namespace WebSacollex.Pages.Service
 
 
 
+        public List<Technician> TechnicianList { get; set; } = new();
+
+        public class Technician
+        {
+            public string TechnicianID { get; set; } = string.Empty;
+            public string TechnicianName { get; set; } = string.Empty;
+        }
+
+        private async Task<List<Technician>> LoadTechniciansAsync()
+        {
+            var technicians = new List<Technician>();
 
 
+            string query;
+            query = @"
+                         SELECT     TOP (100) PERCENT UserID AS TechnicianID, UserName AS TechnicianName
+                FROM         dbo.TBLCOM110070300
+                WHERE     (UserGroup = N'Service')
+                ORDER BY UserName";
+
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+
+
+
+            await conn.OpenAsync();
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                technicians.Add(new Technician
+                {
+                    TechnicianID = reader.IsDBNull(0) ? string.Empty : reader.GetInt64(0).ToString(),
+                    TechnicianName = reader.IsDBNull(1) ? string.Empty : reader.GetString(1)
+                });
+            }
+
+            return technicians;
+        }
+
+
+
+
+        public List<VehicleType> VehicleTypeList { get; set; } = new();
+
+        public class VehicleType
+        {
+            public string VehicleTypeName { get; set; } = string.Empty;
+
+        }
+
+
+        public async Task<List<VehicleType>> LoadVehicleTypeListAsync()
+        {
+            var vehicleTypes = new List<VehicleType>();
+
+            const string query = @"
+                              SELECT     TOP (100) PERCENT VehicleTypeID, VehicleTypeName
+                FROM         dbo.JobCardVehicleType
+                ORDER BY VehicleTypeID";
+
+            await using var conn = (SqlConnection)CreateConnection();
+            await using var cmd = new SqlCommand(query, conn);
+
+            await conn.OpenAsync();
+            await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                vehicleTypes.Add(new VehicleType
+                {
+                    VehicleTypeName = reader.IsDBNull(1) ? string.Empty : reader.GetString(1)
+                });
+            }
+
+            return vehicleTypes;
+        }
 
 
 
