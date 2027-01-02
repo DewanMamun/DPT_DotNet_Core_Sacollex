@@ -4,8 +4,6 @@
     Layout = "_Layout";
 }
 
-@Html.AntiForgeryToken()
-
 <div class="container py-3">
     <div class="d-flex align-items-center gap-2 mb-3">
         <h4 class="mb-0">Technician Assignment</h4>
@@ -16,7 +14,6 @@
             </label>
             <select id="AgentMobile"
                     name="Input.AgentMobile"
-                    form="callCenterForm"
                     class="form-select form-select-sm fw-semibold text-dark border shadow-sm"
                     style="min-width: 215px;"
                     required>
@@ -28,26 +25,19 @@
         </div>
     </div>
 
-    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
-    {
-        <div class="alert @(Model.IsError ? "alert-danger" : "alert-success")" role="alert">
-            @Model.StatusMessage
-        </div>
-    }
-
-    <form id="callCenterForm" method="post" class="card shadow-sm p-3">
+    <div id="antiForgeryContainer" class="d-none">
         @Html.AntiForgeryToken()
+    </div>
 
+    <div id="callCenterPanel" class="card shadow-sm p-3">
         <div class="row g-3">
             <div class="col-md-4">
                 <label for="JobNo" class="form-label">Job No *</label>
-                <select id="JobNo" name="Input.JobNo" class="form-select form-select-sm" required>
-                    <option value="">-- Select Open Job --</option>
-                    @foreach (var job in Model.OpenJobs)
-                    {
-                        <option value="@job.JobNo">@job.JobNo</option>
-                    }
-                </select>
+                <input id="JobNo"
+                       name="Input.JobNo"
+                       type="text"
+                       class="form-control form-control-sm"
+                       autocomplete="off" />
             </div>
 
             <div class="col-md-4">
@@ -78,36 +68,38 @@
         </div>
 
         <div class="mt-3 d-flex justify-content-end">
-            <button type="submit" class="btn btn-primary btn-sm">Update &amp; Log Technician</button>
+            <button type="button" id="btnSave" class="btn btn-primary btn-sm px-4" onclick="StoreData2DB()">
+                <i class="bi bi-save me-1"></i> Update &amp; Log Technician
+            </button>
         </div>
-    </form>
+    </div>
 </div>
 
 <script>
-      
+    let currentTechInputEl = null;
+
     document.addEventListener("DOMContentLoaded", () => {
-        const jobSelect = document.getElementById("JobNo");
+        const jobInput = document.getElementById("JobNo");
         const customerNameInput = document.getElementById("CustomerName");
         const customerMobileInput = document.getElementById("CustomerMobile");
-        const currentTechInput = document.getElementById("CurrentTechnician");
+        currentTechInputEl = document.getElementById("CurrentTechnician");
         const agentMobileSelect = document.getElementById("AgentMobile");
 
-        if (!jobSelect) return;
+        if (!jobInput) return;
 
         const clearFields = () => {
             if (customerNameInput) customerNameInput.value = "";
             if (customerMobileInput) customerMobileInput.value = "";
-            if (currentTechInput) currentTechInput.value = "";
+            if (currentTechInputEl) currentTechInputEl.value = "";
         };
 
         const loadJobInfo = async (jobNo) => {
             clearFields();
             if (!jobNo) return;
 
-            // Show subtle loading text while fetching from DB
             if (customerNameInput) customerNameInput.value = "Loading...";
             if (customerMobileInput) customerMobileInput.value = "Loading...";
-            if (currentTechInput) currentTechInput.value = "Loading...";
+            if (currentTechInputEl) currentTechInputEl.value = "Loading...";
 
             try {
                 const url = `${window.location.pathname}?handler=JobInfo&jobNo=${encodeURIComponent(jobNo)}`;
@@ -130,7 +122,7 @@
                     .filter(Boolean)
                     .join(" - ");
 
-                if (currentTechInput) currentTechInput.value = currentTech;
+                if (currentTechInputEl) currentTechInputEl.value = currentTech;
 
                 if (agentMobileSelect && data.agentMobile) {
                     const exists = Array.from(agentMobileSelect.options)
@@ -143,11 +135,193 @@
             }
         };
 
-        jobSelect.addEventListener("change", () => loadJobInfo(jobSelect.value));
+        jobInput.addEventListener("change", () => loadJobInfo(jobInput.value));
 
-        // If a JobNo is already selected on initial load (e.g., after postback), load its DB info
-        if (jobSelect.value) {
-            loadJobInfo(jobSelect.value);
+        if (jobInput.value) {
+            loadJobInfo(jobInput.value);
         }
     });
+
+    $(function () {
+        function triggerNativeChange($el) {
+            var el = $el[0];
+            if (!el) return;
+            el.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+
+        function initAutocomplete(options) {
+            var $input = $(options.inputSelector);
+            var $hiddenId = options.hiddenSelector ? $(options.hiddenSelector) : $();
+            var items = options.items || [];
+            var allowFreeText = !!options.allowFreeText;
+
+            if (!$input.length) return;
+
+            function extractId(text) {
+                if (!text) return "";
+                if (text.indexOf(" - ") !== -1) return text.split(" - ")[0].trim();
+                if (text.indexOf("|") !== -1) return text.split("|")[0].trim();
+                return text.trim();
+            }
+
+            function findMatch(text) {
+                var normalized = (text || "").trim().toLowerCase();
+                if (!normalized) return null;
+                return items.find(function (item) {
+                    var itemValue = (item.value || "").toLowerCase();
+                    var itemId = (item.id || "").toLowerCase();
+                    return itemValue === normalized || (itemId && itemId === normalized);
+                }) || null;
+            }
+
+            if ($hiddenId.length && $input.val()) {
+                var existing = findMatch($input.val());
+                $hiddenId.val(existing ? (existing.id || "") : extractId($input.val()));
+            }
+
+            $input.autocomplete({
+                source: function (request, response) {
+                    var term = (request.term || "").trim().toLowerCase();
+                    if (!term) {
+                        response(items);
+                        return;
+                    }
+                    response(items.filter(function (item) {
+                        return (item.label || "").toLowerCase().indexOf(term) !== -1;
+                    }));
+                },
+                minLength: options.minLength !== undefined ? options.minLength : 0,
+                delay: 120,
+                autoFocus: false,
+                select: function (event, ui) {
+                    var changed = $input.val() !== ui.item.value;
+                    $input.val(ui.item.value);
+                    if ($hiddenId.length) {
+                        $hiddenId.val(ui.item.id || "");
+                    }
+                    if (changed) {
+                        triggerNativeChange($input);
+                    }
+                    return false;
+                },
+                change: function (event, ui) {
+                    var prevVal = $input.data("prevJobNoVal");
+                    if (ui.item) {
+                        if ($hiddenId.length) {
+                            $hiddenId.val(ui.item.id || "");
+                        }
+                        if (prevVal !== $input.val()) {
+                            $input.data("prevJobNoVal", $input.val());
+                            triggerNativeChange($input);
+                        }
+                        return;
+                    }
+
+                    var matched = findMatch($input.val());
+                    if (matched) {
+                        $input.val(matched.value);
+                        if ($hiddenId.length) {
+                            $hiddenId.val(matched.id || "");
+                        }
+                    } else if (!allowFreeText) {
+                        $input.val("");
+                        if ($hiddenId.length) {
+                            $hiddenId.val("");
+                        }
+                    } else if ($hiddenId.length) {
+                        $hiddenId.val("");
+                    }
+
+                    if (prevVal !== $input.val()) {
+                        $input.data("prevJobNoVal", $input.val());
+                        triggerNativeChange($input);
+                    }
+                }
+            });
+
+            $input.data("prevJobNoVal", $input.val());
+
+            $input.on("click", function () {
+                if (!$(this).prop("disabled") && !$(this).prop("readonly")) {
+                    $(this).autocomplete("search", $(this).val());
+                }
+            });
+        }
+
+        var jobNoItems = [];
+        @if (Model.JobNoList != null)
+        {
+                foreach (var item in Model.JobNoList)
+                {
+                        var jobRef = item.JobNo ?? "";
+                        <text>
+                        jobNoItems.push({
+                            id: @Html.Raw(Json.Serialize(jobRef)),
+                            label: @Html.Raw(Json.Serialize(jobRef)),
+                            value: @Html.Raw(Json.Serialize(jobRef))
+                        });
+                        </text>
+                }
+        }
+
+        initAutocomplete({
+            inputSelector: "#JobNo",
+            items: jobNoItems,
+            minLength: 0,
+            allowFreeText: true
+        });
+    });
+
+    async function StoreData2DB() {
+        const btnSave = document.getElementById("btnSave");
+        const jobNo = (document.getElementById("JobNo")?.value || "").trim();
+        const newTechId = (document.getElementById("NewTechID")?.value || "").trim();
+        const agentMobile = (document.getElementById("AgentMobile")?.value || "").trim();
+        const currentTechRaw = (currentTechInputEl?.value || "").trim();
+        const currentTechId = currentTechRaw.split(" - ")[0].trim().toLowerCase();
+
+        if (!jobNo || !newTechId || !agentMobile) {
+            alert("JobNo, New Technician, and Agent Mobile are required.");
+            return;
+        }
+
+        if (currentTechId && newTechId.toLowerCase() === currentTechId) {
+            alert("Current Technician and Assign Technician cannot be the same.");
+            document.getElementById("NewTechID")?.focus();
+            return;
+        }
+
+        const token = document.querySelector('#antiForgeryContainer input[name="__RequestVerificationToken"]')?.value || "";
+
+        if (btnSave) btnSave.disabled = true;
+
+        try {
+            const url = `${window.location.pathname}?handler=SaveAssignment`;
+            const response = await fetch(url, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-Requested-With": "XMLHttpRequest",
+                    "RequestVerificationToken": token
+                },
+                body: JSON.stringify({
+                    jobNo: jobNo,
+                    newTechID: newTechId,
+                    agentMobile: agentMobile
+                })
+            });
+
+            const result = await response.json();
+            alert(result.message || (result.success ? "Saved." : "Failed to save."));
+
+            if (response.ok && result.success) {
+                window.location.replace(@Html.Raw(Json.Serialize(Url.Page("./TechnicianAssign"))));
+            }
+        } catch (err) {
+            console.error("SaveAssignment error:", err);
+            alert("Failed to assign technician: network or server error.");
+        } finally {
+            if (btnSave) btnSave.disabled = false;
+        }
+    }
 </script>

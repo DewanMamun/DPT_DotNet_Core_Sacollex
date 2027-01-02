@@ -435,58 +435,11 @@
         })();
     </script>
 }
+
+
 <script>
 
-    document.getElementById("btnDelete")?.addEventListener("click", async function () {
-        const btn = this;
-        const selectedJob = getSelectedPendingJob();
-
-        if (!selectedJob) {
-            alert("Please select a Job No from the table first.");
-            return;
-        }
-
-        const jobNo = selectedJob.jobNo;
-
-        if (!confirm(`Are you sure you want to delete battery details for JobNo "${jobNo}"?`)) {
-            return;
-        }
-
-        const token = document.querySelector("input[name='__RequestVerificationToken']")?.value || "";
-
-        btn.disabled = true;
-        const originalText = btn.textContent;
-        btn.textContent = "Deleting...";
-
-        try {
-            const response = await fetch("?handler=DeleteBatteryDetails", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "RequestVerificationToken": token
-                },
-                body: JSON.stringify({ jobNo })
-            });
-
-            const result = await response.json().catch(() => null);
-
-            if (!response.ok || !result?.success) {
-                throw new Error(result?.message || `Request failed (${response.status})`);
-            }
-
-            alert(`Deleted ${result.deletedRows ?? 0} battery detail row(s) for JobNo "${jobNo}".`);
-
-            // Optional: uncheck radio or remove/refresh the row if the job itself was removed
-            selectedJob.row?.remove();
-
-        } catch (err) {
-            console.error("[DeleteBatteryDetails] Failed:", err);
-            alert(err.message || "Failed to delete battery details.");
-        } finally {
-            btn.disabled = false;
-            btn.textContent = originalText;
-        }
-    });
+      
     function getSelectedPendingJob() {
         const checkedRadio = document.querySelector('#tblPendingJobs input[name="rdoSelectedJob"]:checked');
         if (!checkedRadio) return null;
@@ -568,4 +521,81 @@
 
         if (badge) badge.textContent = `${jobs.length} Jobs`;
     });
+</script>
+
+<script>
+    document.getElementById("btnDelete")?.addEventListener("click", async function () {
+        const btn = this;
+        const job = getSelectedPendingJob();
+        if (!job) return alert("Please select a Job No from the table first.");
+
+        if (!confirm(`Delete battery details for JobNo "${job.jobNo}"?`)) return;
+
+        const token = document.querySelector("input[name='__RequestVerificationToken']")?.value || "";
+        const oldText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = "Deleting...";
+
+        try {
+            const params = new URLSearchParams(window.location.search);
+            params.set("handler", "DeleteBatteryDetails");
+            const url = `${window.location.pathname}?${params.toString()}`;
+
+            const res = await fetch(url, {
+                method: "POST",
+                redirect: "manual",
+                headers: {
+                    "Content-Type": "application/json",
+                    "RequestVerificationToken": token
+                },
+                body: JSON.stringify({ jobNo: job.jobNo })
+            });
+
+            if (res.type === "opaqueredirect" || res.status === 302 || res.status === 401) {
+                throw new Error("Session expired or unauthorized. Please log in again.");
+            }
+
+            const text = await res.text();
+            let data = null;
+            try {
+                data = text ? JSON.parse(text) : null;
+            } catch {
+                const cleanSnippet = text.replace(/\s+/g, " ").trim().slice(0, 180);
+                throw new Error(`Server returned HTML (HTTP ${res.status}): ${cleanSnippet}`);
+            }
+
+            if (!res.ok || !data?.success) {
+                throw new Error(data?.message || `Request failed (${res.status})`);
+            }
+
+            alert(`Deleted ${data.deletedRows ?? 0} row(s) for JobNo "${job.jobNo}".`);
+            job.row?.remove();
+        } catch (err) {
+            console.error("[DeleteBatteryDetails]", err);
+            alert(err.message || "Failed to delete battery details.");
+        } finally {
+            btn.disabled = false;
+            btn.textContent = oldText;
+        }
+    });
+
+    function getSelectedPendingJob() {
+        const checkedRadio = document.querySelector('#tblPendingJobs input[name="rdoSelectedJob"]:checked');
+        if (!checkedRadio) return null;
+
+        const row = checkedRadio.closest("tr.pending-job-row");
+        const jobNo = String(row?.dataset.jobNo || checkedRadio.value || "").trim();
+
+        if (!jobNo) return null;
+
+        return {
+            jobNo,
+            row,
+            primaryPhone: row?.dataset.primaryPhone || "",
+            customerName: row?.dataset.customerName || "",
+            technicianName: row?.dataset.technicianName || "",
+            serialNumber: row?.dataset.serialNumber || "",
+            status: row?.dataset.status || ""
+        };
+    }
 </script>

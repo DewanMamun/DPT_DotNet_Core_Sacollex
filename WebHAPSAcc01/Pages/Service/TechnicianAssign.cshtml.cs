@@ -17,6 +17,7 @@ public class TechnicianAssignModel : PageModel
     public List<OpenJobItem> OpenJobs { get; set; } = new();
     public List<TechnicianItem> Technicians { get; set; } = new();
     public List<UserMobileModel> UserMobileList { get; set; } = new();
+    public List<JobCardRef> JobNoList { get; set; } = new();
 
     [BindProperty]
     public AssignRequest Input { get; set; } = new();
@@ -69,7 +70,6 @@ public class TechnicianAssignModel : PageModel
         var techName = GetStringSafe(reader, 3);
         var agentMobile = GetStringSafe(reader, 4);
 
-        // Optional fallback: if TechnicianName is blank in JobCard, look it up from TBLCOM110070300
         if (string.IsNullOrWhiteSpace(techName) && !string.IsNullOrWhiteSpace(techId))
         {
             techName = await GetTechnicianNameByIdAsync(techId);
@@ -83,6 +83,139 @@ public class TechnicianAssignModel : PageModel
             technicianName = techName,
             agentMobile
         });
+    }
+
+    // AJAX JSON endpoint called by StoreData2DB()
+    // POST: ?handler=SaveAssignment
+    public async Task<IActionResult> OnPostSaveAssignmentAsync([FromBody] AssignRequest? input)
+    {
+        input ??= Input;
+
+        var jobNo = input.JobNo?.Trim();
+        var newTechId = input.NewTechID?.Trim();
+        var agentMobile = input.AgentMobile?.Trim();
+
+        if (string.IsNullOrWhiteSpace(jobNo) ||
+            string.IsNullOrWhiteSpace(newTechId) ||
+            string.IsNullOrWhiteSpace(agentMobile))
+        {
+            return new JsonResult(new
+            {
+                success = false,
+                message = "JobNo, New Technician, and Agent Mobile are required."
+            })
+            { StatusCode = StatusCodes.Status400BadRequest };
+        }
+
+        await using var conn = CreateConnection();
+        await conn.OpenAsync();
+        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync();
+
+        try
+        {
+            string? currentTechId = null;
+            string? currentTechName = null;
+
+            const string selectCurrentSql = @"
+            SELECT TOP (1) TechnicianID, TechnicianName
+            FROM dbo.JobCard
+            WHERE JobNo = @JobNo AND JobStatus = 'Open'";
+
+            await using (var selectCmd = new SqlCommand(selectCurrentSql, conn, tx))
+            {
+                selectCmd.Parameters.Add("@JobNo", SqlDbType.NVarChar, 50).Value = jobNo;
+                await using var reader = await selectCmd.ExecuteReaderAsync();
+                if (!await reader.ReadAsync())
+                {
+                    await tx.RollbackAsync();
+                    return new JsonResult(new
+                    {
+                        success = false,
+                        message = $"Open job '{jobNo}' was not found."
+                    })
+                    { StatusCode = StatusCodes.Status404NotFound };
+                }
+
+                currentTechId = reader.IsDBNull(0) ? null : reader.GetString(0);
+                currentTechName = reader.IsDBNull(1) ? null : reader.GetString(1);
+            }
+
+            if (!string.IsNullOrWhiteSpace(currentTechId) &&
+                string.Equals(currentTechId.Trim(), newTechId, StringComparison.OrdinalIgnoreCase))
+            {
+                await tx.RollbackAsync();
+                return new JsonResult(new
+                {
+                    success = false,
+                    message = "Current Technician and Assign Technician cannot be the same."
+                })
+                { StatusCode = StatusCodes.Status400BadRequest };
+            }
+
+            string? newTechName = null;
+            const string techSql = @"
+            SELECT TOP (1) UserName
+            FROM dbo.TBLCOM110070300
+            WHERE UserGroup = N'Service' AND UserID = @UserID";
+
+            await using (var techCmd = new SqlCommand(techSql, conn, tx))
+            {
+                techCmd.Parameters.Add("@UserID", SqlDbType.NVarChar, 50).Value = newTechId;
+                var result = await techCmd.ExecuteScalarAsync();
+                newTechName = result == null || result == DBNull.Value ? null : result.ToString();
+            }
+
+            const string updateJobSql = @"
+            UPDATE dbo.JobCard
+            SET TechnicianID = @NewTechID,
+                TechnicianName = @NewTechName,
+                AgentMobile = @AgentMobile
+            WHERE JobNo = @JobNo AND JobStatus = 'Open'";
+
+            await using (var updateCmd = new SqlCommand(updateJobSql, conn, tx))
+            {
+                updateCmd.Parameters.Add("@NewTechID", SqlDbType.NVarChar, 50).Value = newTechId;
+                updateCmd.Parameters.Add("@NewTechName", SqlDbType.NVarChar, 100).Value = (object?)newTechName ?? DBNull.Value;
+                updateCmd.Parameters.Add("@AgentMobile", SqlDbType.NVarChar, 50).Value = agentMobile;
+                updateCmd.Parameters.Add("@JobNo", SqlDbType.NVarChar, 50).Value = jobNo;
+                await updateCmd.ExecuteNonQueryAsync();
+            }
+
+            const string insertLogSql = @"
+            INSERT INTO dbo.JobCardTechnicianLog
+                (JobNo, CurrentTecID, CurrentTechName, NewTechID, NewTechName, AgentMobile)
+            VALUES
+                (@JobNo, @CurrentTecID, @CurrentTechName, @NewTechID, @NewTechName, @AgentMobile)";
+
+            await using (var logCmd = new SqlCommand(insertLogSql, conn, tx))
+            {
+                logCmd.Parameters.Add("@JobNo", SqlDbType.NVarChar, 50).Value = jobNo;
+                logCmd.Parameters.Add("@CurrentTecID", SqlDbType.NVarChar, 50).Value = (object?)currentTechId?.Trim() ?? DBNull.Value;
+                logCmd.Parameters.Add("@CurrentTechName", SqlDbType.NVarChar, 100).Value = (object?)currentTechName ?? DBNull.Value;
+                logCmd.Parameters.Add("@NewTechID", SqlDbType.NVarChar, 50).Value = newTechId;
+                logCmd.Parameters.Add("@NewTechName", SqlDbType.NVarChar, 100).Value = (object?)newTechName ?? DBNull.Value;
+                logCmd.Parameters.Add("@AgentMobile", SqlDbType.NVarChar, 50).Value = agentMobile;
+                await logCmd.ExecuteNonQueryAsync();
+            }
+
+            await tx.CommitAsync();
+
+            return new JsonResult(new
+            {
+                success = true,
+                message = $"Success: Technician updated for Job #{jobNo} and logged."
+            });
+        }
+        catch (Exception ex)
+        {
+            await tx.RollbackAsync();
+            return new JsonResult(new
+            {
+                success = false,
+                message = $"Failed to assign technician: {ex.Message}"
+            })
+            { StatusCode = StatusCodes.Status500InternalServerError };
+        }
     }
 
     private async Task<string> GetTechnicianNameByIdAsync(string technicianId)
@@ -100,119 +233,13 @@ public class TechnicianAssignModel : PageModel
         var result = await cmd.ExecuteScalarAsync();
         return result == null || result == DBNull.Value ? "" : result.ToString() ?? "";
     }
-    public async Task<IActionResult> OnPostAsync()
-    {
-        if (string.IsNullOrWhiteSpace(Input.JobNo) ||
-            string.IsNullOrWhiteSpace(Input.NewTechID) ||
-            string.IsNullOrWhiteSpace(Input.AgentMobile))
-        {
-            StatusMessage = "JobNo, New Technician, and Agent Mobile are required.";
-            IsError = true;
-            await LoadDropdownDataAsync();
-            return Page();
-        }
-
-        await using var conn = CreateConnection();
-        await conn.OpenAsync();
-        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync();
-
-        try
-        {
-            // 1. Read current technician snapshot from JobCard
-            string? currentTechId = null;
-            string? currentTechName = null;
-
-            const string selectCurrentSql = @"
-                SELECT TOP (1) TechnicianID, TechnicianName
-                FROM dbo.JobCard
-                WHERE JobNo = @JobNo AND JobStatus = 'Open'";
-
-            await using (var selectCmd = new SqlCommand(selectCurrentSql, conn, tx))
-            {
-                selectCmd.Parameters.Add("@JobNo", SqlDbType.NVarChar, 50).Value = Input.JobNo;
-                await using var reader = await selectCmd.ExecuteReaderAsync();
-                if (!await reader.ReadAsync())
-                {
-                    await tx.RollbackAsync();
-                    StatusMessage = $"Open job '{Input.JobNo}' was not found.";
-                    IsError = true;
-                    await LoadDropdownDataAsync();
-                    return Page();
-                }
-
-                currentTechId = reader.IsDBNull(0) ? null : reader.GetString(0);
-                currentTechName = reader.IsDBNull(1) ? null : reader.GetString(1);
-            }
-
-            // 2. Lookup NewTechName from TBLCOM110070300 (avoids trusting client text)
-            string? newTechName = null;
-            const string techSql = @"
-                SELECT TOP (1) UserName
-                FROM dbo.TBLCOM110070300
-                WHERE UserGroup = N'Service' AND UserID = @UserID";
-
-            await using (var techCmd = new SqlCommand(techSql, conn, tx))
-            {
-                techCmd.Parameters.Add("@UserID", SqlDbType.NVarChar, 50).Value = Input.NewTechID;
-                var result = await techCmd.ExecuteScalarAsync();
-                newTechName = result == null || result == DBNull.Value ? null : result.ToString();
-            }
-
-            // 3. Update dbo.JobCard
-            const string updateJobSql = @"
-                UPDATE dbo.JobCard
-                SET TechnicianID = @NewTechID,
-                    TechnicianName = @NewTechName,
-                    AgentMobile = @AgentMobile
-                WHERE JobNo = @JobNo AND JobStatus = 'Open'";
-
-            await using (var updateCmd = new SqlCommand(updateJobSql, conn, tx))
-            {
-                updateCmd.Parameters.Add("@NewTechID", SqlDbType.NVarChar, 50).Value = Input.NewTechID;
-                updateCmd.Parameters.Add("@NewTechName", SqlDbType.NVarChar, 100).Value = (object?)newTechName ?? DBNull.Value;
-                updateCmd.Parameters.Add("@AgentMobile", SqlDbType.NVarChar, 50).Value = Input.AgentMobile;
-                updateCmd.Parameters.Add("@JobNo", SqlDbType.NVarChar, 50).Value = Input.JobNo;
-                await updateCmd.ExecuteNonQueryAsync();
-            }
-
-            // 4. Insert audit row into dbo.JobCardTechnicianLog
-            const string insertLogSql = @"
-                INSERT INTO dbo.JobCardTechnicianLog
-                    (JobNo, CurrentTecID, CurrentTechName, NewTechID, NewTechName, AgentMobile)
-                VALUES
-                    (@JobNo, @CurrentTecID, @CurrentTechName, @NewTechID, @NewTechName, @AgentMobile)";
-
-            await using (var logCmd = new SqlCommand(insertLogSql, conn, tx))
-            {
-                logCmd.Parameters.Add("@JobNo", SqlDbType.NVarChar, 50).Value = Input.JobNo;
-                logCmd.Parameters.Add("@CurrentTecID", SqlDbType.NVarChar, 50).Value = (object?)currentTechId ?? DBNull.Value;
-                logCmd.Parameters.Add("@CurrentTechName", SqlDbType.NVarChar, 50).Value = (object?)currentTechName ?? DBNull.Value;
-                logCmd.Parameters.Add("@NewTechID", SqlDbType.NVarChar, 50).Value = Input.NewTechID;
-                logCmd.Parameters.Add("@NewTechName", SqlDbType.NVarChar, 50).Value = (object?)newTechName ?? DBNull.Value;
-                logCmd.Parameters.Add("@AgentMobile", SqlDbType.NVarChar, 50).Value = Input.AgentMobile;
-                await logCmd.ExecuteNonQueryAsync();
-            }
-
-            await tx.CommitAsync();
-            StatusMessage = $"Technician updated for Job #{Input.JobNo} and logged.";
-            IsError = false;
-        }
-        catch (Exception ex)
-        {
-            await tx.RollbackAsync();
-            StatusMessage = $"Failed to assign technician: {ex.Message}";
-            IsError = true;
-        }
-
-        await LoadDropdownDataAsync();
-        return Page();
-    }
 
     private async Task LoadDropdownDataAsync()
     {
         OpenJobs = await LoadOpenJobsAsync();
         Technicians = await LoadTechniciansAsync();
         UserMobileList = await LoadUserMobilesAsync();
+        JobNoList = await LoadJobNoListAsync();
     }
 
     private async Task<List<OpenJobItem>> LoadOpenJobsAsync()
@@ -320,7 +347,32 @@ public class TechnicianAssignModel : PageModel
         return new SqlConnection(cs);
     }
 
+    public async Task<List<JobCardRef>> LoadJobNoListAsync()
+    {
+        var jobCards = new List<JobCardRef>();
 
+        const string query = @"
+            SELECT TOP (100) PERCENT JobNo
+            FROM dbo.JobCard
+            WHERE (JobStatus = 'Open')
+            ORDER BY JobNo";
+
+        await using var conn = CreateConnection();
+        await using var cmd = new SqlCommand(query, conn);
+
+        await conn.OpenAsync();
+        await using SqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            jobCards.Add(new JobCardRef
+            {
+                JobNo = reader.IsDBNull(0) ? string.Empty : reader.GetString(0)
+            });
+        }
+
+        return jobCards;
+    }
 
     public class AssignRequest
     {
@@ -349,6 +401,12 @@ public class TechnicianAssignModel : PageModel
     {
         public string UserMobile { get; set; } = string.Empty;
     }
+
+    public class JobCardRef
+    {
+        public string JobNo { get; set; } = string.Empty;
+    }
+
 
 
 
